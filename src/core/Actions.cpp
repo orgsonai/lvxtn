@@ -1,0 +1,212 @@
+#include "Actions.h"
+
+#include <QKeySequence>
+
+namespace {
+
+QString withModifiers(const QString &name, int modifiers)
+{
+    QString text;
+    if (modifiers & int(Qt::ControlModifier))
+        text += QStringLiteral("Ctrl+");
+    if (modifiers & int(Qt::ShiftModifier))
+        text += QStringLiteral("Shift+");
+    if (modifiers & int(Qt::AltModifier))
+        text += QStringLiteral("Alt+");
+    if (modifiers & int(Qt::MetaModifier))
+        text += QStringLiteral("Meta+");
+    return text + name;
+}
+
+QString key(Qt::Key k, int modifiers = 0)
+{
+    return Actions::fromKey(int(k), modifiers);
+}
+
+} // namespace
+
+Actions::Actions(QObject *parent)
+    : QObject(parent)
+    , m_actions(defaults())
+{
+}
+
+QList<Actions::Action> Actions::defaults()
+{
+    const auto text = [](const char *s) { return QString::fromUtf8(s); };
+    const int shift = int(Qt::ShiftModifier);
+    const int ctrl = int(Qt::ControlModifier);
+    const QString left = fromMouse(int(Qt::LeftButton), 0);
+    const QString leftTwice = fromMouse(int(Qt::LeftButton), 0, true);
+
+    return {
+        {text("file.open"), text("ファイルを開く"), Common, {key(Qt::Key_O, ctrl)}},
+        {text("file.openDisc"), text("ディスクを開く"), Common, {key(Qt::Key_D, ctrl)}},
+        {text("play.toggle"), text("再生 / 一時停止"), Common, {key(Qt::Key_Space)}},
+        {text("volume.up"), text("音量を上げる"), Common, {key(Qt::Key_Up)}},
+        {text("volume.down"), text("音量を下げる"), Common, {key(Qt::Key_Down)}},
+        {text("window.fullscreen"), text("全画面"), Common, {key(Qt::Key_F), leftTwice}},
+        {text("window.leaveFullscreen"), text("全画面をやめる"), Common, {key(Qt::Key_Escape)}},
+
+        {text("video.back"), text("5 秒戻る"), Video, {key(Qt::Key_Left)}},
+        {text("video.forward"), text("5 秒進む"), Video, {key(Qt::Key_Right)}},
+        {text("video.volumeUp"), text("音量を上げる（動画）"), Video, {fromWheel(1, 0)}},
+        {text("video.volumeDown"), text("音量を下げる（動画）"), Video, {fromWheel(-1, 0)}},
+        {text("video.nextSection"), text("次の区切り"), Video, {key(Qt::Key_PageDown, shift)}},
+        {text("video.previousSection"), text("前の区切り"), Video, {key(Qt::Key_PageUp, shift)}},
+        {text("video.discMenu"), text("ディスクのメニューへ"), Video, {key(Qt::Key_M)}},
+
+        {text("disc.up"), text("メニュー: 上"), DiscMenu, {key(Qt::Key_Up)}},
+        {text("disc.down"), text("メニュー: 下"), DiscMenu, {key(Qt::Key_Down)}},
+        {text("disc.left"), text("メニュー: 左"), DiscMenu, {key(Qt::Key_Left)}},
+        {text("disc.right"), text("メニュー: 右"), DiscMenu, {key(Qt::Key_Right)}},
+        {text("disc.select"), text("メニュー: 決定"), DiscMenu,
+         {key(Qt::Key_Return), key(Qt::Key_Enter), key(Qt::Key_Space)}},
+        {text("disc.click"), text("メニュー: 指した所を決定"), DiscMenu, {left, leftTwice}},
+        {text("disc.previous"), text("メニュー: 戻る"), DiscMenu, {key(Qt::Key_Backspace)}},
+    };
+}
+
+QString Actions::fromKey(int k, int modifiers)
+{
+    switch (k) {
+    case 0:
+    case Qt::Key_unknown:
+    case Qt::Key_Shift:
+    case Qt::Key_Control:
+    case Qt::Key_Alt:
+    case Qt::Key_AltGr:
+    case Qt::Key_Meta:
+    case Qt::Key_Super_L:
+    case Qt::Key_Super_R:
+    case Qt::Key_CapsLock:
+    case Qt::Key_NumLock:
+        return {};
+    case Qt::Key_Backtab:
+        k = Qt::Key_Tab;
+        modifiers |= int(Qt::ShiftModifier);
+        break;
+    default:
+        break;
+    }
+    return withModifiers(QKeySequence(k).toString(QKeySequence::PortableText), modifiers);
+}
+
+QString Actions::fromMouse(int button, int modifiers, bool doubleClick)
+{
+    QString name;
+    switch (button) {
+    case Qt::LeftButton:
+        name = QStringLiteral("MouseLeft");
+        break;
+    case Qt::RightButton:
+        name = QStringLiteral("MouseRight");
+        break;
+    case Qt::MiddleButton:
+        name = QStringLiteral("MouseMiddle");
+        break;
+    case Qt::BackButton:
+        name = QStringLiteral("MouseBack");
+        break;
+    case Qt::ForwardButton:
+        name = QStringLiteral("MouseForward");
+        break;
+    default:
+        name = QStringLiteral("Mouse%1").arg(button);
+        break;
+    }
+    if (doubleClick)
+        name += QStringLiteral("Double");
+    return withModifiers(name, modifiers);
+}
+
+QString Actions::fromWheel(int delta, int modifiers)
+{
+    if (delta == 0)
+        return {};
+    return withModifiers(delta > 0 ? QStringLiteral("WheelUp") : QStringLiteral("WheelDown"), modifiers);
+}
+
+QString Actions::lookup(int context, const QString &input) const
+{
+    if (input.isEmpty())
+        return {};
+    QString common;
+    for (const Action &action : m_actions) {
+        if (!action.inputs.contains(input))
+            continue;
+        if (action.context == context)
+            return action.id;
+        if (action.context == Common)
+            common = action.id;
+    }
+    return common;
+}
+
+QStringList Actions::ids() const
+{
+    QStringList result;
+    for (const Action &action : m_actions)
+        result << action.id;
+    return result;
+}
+
+const Actions::Action *Actions::find(const QString &id) const
+{
+    for (const Action &action : m_actions) {
+        if (action.id == id)
+            return &action;
+    }
+    return nullptr;
+}
+
+QString Actions::label(const QString &id) const
+{
+    const Action *action = find(id);
+    return action ? action->label : QString();
+}
+
+QStringList Actions::inputs(const QString &id) const
+{
+    const Action *action = find(id);
+    return action ? action->inputs : QStringList();
+}
+
+QStringList Actions::bind(const QString &id, const QString &input, bool replace)
+{
+    const Action *target = find(id);
+    if (!target || input.isEmpty() || target->inputs.contains(input))
+        return {};
+
+    const Context context = target->context;
+    QStringList conflicts;
+    for (const Action &action : m_actions) {
+        if (action.context == context && action.inputs.contains(input))
+            conflicts << action.id;
+    }
+    if (!conflicts.isEmpty() && !replace)
+        return conflicts;
+
+    for (Action &action : m_actions) {
+        if (conflicts.contains(action.id))
+            action.inputs.removeAll(input);
+        if (action.id == id)
+            action.inputs << input;
+    }
+    emit bindingsChanged();
+    return {};
+}
+
+void Actions::unbind(const QString &id, const QString &input)
+{
+    for (Action &action : m_actions) {
+        if (action.id == id && action.inputs.removeAll(input) > 0)
+            emit bindingsChanged();
+    }
+}
+
+void Actions::resetToDefaults()
+{
+    m_actions = defaults();
+    emit bindingsChanged();
+}

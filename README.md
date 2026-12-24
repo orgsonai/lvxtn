@@ -1,15 +1,27 @@
-# mimiru
+# LVXTN（ルクストン）
 
 動画・音楽・画像を、ひとつの窓で開く Linux アプリ。
 
 フォルダを開くと、動画も音楽も画像も同じ一覧に並びます。種類ごとの画面の切り替えはありません。
 音楽を流したまま、写真をめくれます。
 
-**状態: 設計中。まだ動くものはありません。**
+**状態: 開発中。** 今あるのは、動画 1 本か DVD を開いて操作する最初の段階です。一覧・タブ・音楽・画像はこれから作ります。
 
 ## 対象
 
-- ディストリビューションやデスクトップ環境を問わない Linux（X11 / Wayland、x86_64 / aarch64）
+ディストリビューションやデスクトップ環境を問わない Linux（X11 / Wayland、x86_64 / aarch64）
+
+## 組み立て
+
+Qt 6.8 以上、libmpv 0.42 以上、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
+
+```sh
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-wayland mpv
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/lvxtn 動画.mp4        # DVD は ISO・フォルダ・/dev/sr0 を渡す
+```
 
 ## ライセンス
 

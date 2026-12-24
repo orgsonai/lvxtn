@@ -1,0 +1,112 @@
+#pragma once
+
+#include "MpvCore.h"
+
+#include <QObject>
+#include <QPointF>
+#include <QSize>
+#include <QSizeF>
+#include <QUrl>
+#include <QtQml/qqmlregistration.h>
+
+struct mpv_event_property;
+
+// 動画 1 本（またはディスク 1 枚）の再生。
+class MpvPlayer : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
+    Q_PROPERTY(bool ended READ ended NOTIFY endedChanged)
+    Q_PROPERTY(double position READ position NOTIFY positionChanged)
+    Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
+    Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY volumeChanged)
+    Q_PROPERTY(bool disc READ disc NOTIFY discChanged)
+    Q_PROPERTY(bool discMenu READ discMenu NOTIFY discMenuChanged)
+    Q_PROPERTY(QString name READ name NOTIFY nameChanged)
+    Q_PROPERTY(QString decoder READ decoder NOTIFY decoderChanged)
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+
+public:
+    explicit MpvPlayer(QObject *parent = nullptr);
+    ~MpvPlayer() override;
+
+    std::shared_ptr<MpvCore> core() const { return m_core; }
+
+    bool loaded() const { return m_loaded; }
+    bool paused() const { return m_paused; }
+    bool ended() const { return m_ended; }
+    double position() const { return m_position; }
+    double duration() const { return m_duration; }
+    double volume() const { return m_volume; }
+    bool disc() const { return m_disc; }
+    bool discMenu() const { return m_discMenu; }
+    QString name() const { return m_name; }
+    QString decoder() const { return m_decoder; }
+    QString error() const { return m_error; }
+
+    void setVolume(double volume);
+
+    Q_INVOKABLE void openUrl(const QUrl &url);
+    Q_INVOKABLE void openPath(const QString &path);
+    Q_INVOKABLE void openDiscDrive();
+    Q_INVOKABLE void togglePause();
+    Q_INVOKABLE void seekTo(double seconds);
+    Q_INVOKABLE void seekBy(double seconds);
+    Q_INVOKABLE void stepSection(int count);
+    // up / down / left / right / select / menu / prev
+    Q_INVOKABLE void discCommand(const QString &action);
+    // 画面の位置をディスクのメニューへ伝える
+    Q_INVOKABLE void discPointer(QPointF point, QSizeF view, bool click);
+
+signals:
+    void loadedChanged();
+    void pausedChanged();
+    void endedChanged();
+    void positionChanged();
+    void durationChanged();
+    void volumeChanged();
+    void discChanged();
+    void discMenuChanged();
+    void nameChanged();
+    void decoderChanged();
+    void errorChanged();
+
+private slots:
+    void processEvents();
+    void rendererReady();
+    void rendererFailed(const QString &reason);
+
+private:
+    void command(const QList<QByteArray> &arguments);
+    void setFlag(const char *property, bool value);
+    void setError(const QString &error);
+    void load(const QString &target, const QString &discDevice);
+    void onProperty(const mpv_event_property &property);
+
+    template<typename T>
+    void update(T &member, const T &value, void (MpvPlayer::*changed)())
+    {
+        if (member == value)
+            return;
+        member = value;
+        emit (this->*changed)();
+    }
+
+    std::shared_ptr<MpvCore> m_core;
+    bool m_rendererReady = false;
+    QString m_pending; // 描く準備ができる前に頼まれたもの
+    bool m_loaded = false;
+    bool m_paused = false;
+    bool m_ended = false;
+    double m_position = 0;
+    double m_duration = 0;
+    double m_volume = 100;
+    bool m_disc = false;
+    bool m_discMenu = false;
+    QSize m_videoSize;
+    QString m_name;
+    QString m_decoder;
+    QString m_error;
+};

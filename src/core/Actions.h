@@ -1,0 +1,52 @@
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QStringList>
+
+// すべての操作の名前と、キー・マウスの割り当て。
+// 画面側はキーを直接見ず、押されたものをここで操作の名前に変えてから実行する。
+class Actions : public QObject
+{
+    Q_OBJECT
+
+public:
+    enum Context { Common, Video, Image, ImageEdit, Music, DiscMenu };
+    Q_ENUM(Context)
+
+    explicit Actions(QObject *parent = nullptr);
+
+    // 押されたものを "Ctrl+T"・"WheelUp"・"Shift+MouseLeft" のような名前にする。
+    // 修飾キーだけなら空
+    Q_INVOKABLE static QString fromKey(int key, int modifiers);
+    Q_INVOKABLE static QString fromMouse(int button, int modifiers, bool doubleClick = false);
+    Q_INVOKABLE static QString fromWheel(int delta, int modifiers);
+
+    // 場面の割り当て、無ければ共通の割り当て。どちらも無ければ空
+    Q_INVOKABLE QString lookup(int context, const QString &input) const;
+
+    Q_INVOKABLE QStringList ids() const;
+    Q_INVOKABLE QString label(const QString &id) const;
+    Q_INVOKABLE QStringList inputs(const QString &id) const;
+
+    // 同じ場面でほかの操作と重なる時は、その名前を返して何もしない。
+    // replace なら相手から外して割り当てる
+    Q_INVOKABLE QStringList bind(const QString &id, const QString &input, bool replace = false);
+    Q_INVOKABLE void unbind(const QString &id, const QString &input);
+    Q_INVOKABLE void resetToDefaults();
+
+signals:
+    void bindingsChanged();
+
+private:
+    struct Action {
+        QString id;
+        QString label;
+        Context context;
+        QStringList inputs;
+    };
+    static QList<Action> defaults();
+    const Action *find(const QString &id) const;
+
+    QList<Action> m_actions;
+};

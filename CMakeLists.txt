@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.22)
+project(lvxtn VERSION 0.0.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL Test)
+find_package(PkgConfig REQUIRED)
+# 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
+pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
+
+qt_standard_project_setup(REQUIRES 6.8)
+
+# 画面なしでテストできる部分
+qt_add_library(lvxtn_core STATIC
+    src/core/Actions.cpp src/core/Actions.h
+    src/core/Loudness.cpp src/core/Loudness.h
+    src/core/Lyrics.cpp src/core/Lyrics.h
+    src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
+    src/core/ReadAhead.cpp src/core/ReadAhead.h
+    src/core/ViewTransform.cpp src/core/ViewTransform.h
+)
+target_include_directories(lvxtn_core PUBLIC src/core)
+target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui)
+
+qt_add_executable(lvxtn src/main.cpp)
+set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+qt_add_qml_module(lvxtn
+    URI Lvxtn
+    SOURCES
+        src/player/MpvCore.cpp src/player/MpvCore.h
+        src/player/MpvPlayer.cpp src/player/MpvPlayer.h
+        src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
+    QML_FILES
+        src/ui/Main.qml src/ui/ControlBar.qml src/ui/SeekBar.qml src/ui/FlatButton.qml src/ui/Theme.qml
+)
+target_include_directories(lvxtn PRIVATE src/player)
+target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
+target_link_libraries(lvxtn PRIVATE
+    lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL PkgConfig::MPV)
+install(TARGETS lvxtn)
+
+enable_testing()
+foreach(name Actions Loudness Lyrics PlaybackPolicy ReadAhead ViewTransform)
+    qt_add_executable(tst_${name} tests/tst_${name}.cpp)
+    target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
+    add_test(NAME ${name} COMMAND tst_${name})
+endforeach()

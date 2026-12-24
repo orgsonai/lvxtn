@@ -1,0 +1,46 @@
+#include "Actions.h"
+
+#include <QCommandLineParser>
+#include <QFont>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickStyle>
+#include <QQuickWindow>
+
+#include <clocale>
+
+int main(int argc, char *argv[])
+{
+    // libmpv を窓の中に描くには OpenGL が要る
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+
+    QGuiApplication app(argc, argv);
+    // Qt が地域の設定を読んだ後に戻す。libmpv は小数点が「.」でないと動かない
+    std::setlocale(LC_NUMERIC, "C");
+
+    QGuiApplication::setApplicationName(QStringLiteral("lvxtn"));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("LVXTN"));
+    QGuiApplication::setApplicationVersion(QStringLiteral(LVXTN_VERSION));
+    QGuiApplication::setDesktopFileName(QStringLiteral("lvxtn"));
+    // 日本語と英数字の太さが揃うよう、書体を明示する
+    QFont font;
+    font.setFamilies({QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"), QStringLiteral("sans-serif")});
+    QGuiApplication::setFont(font);
+    // デスクトップの見た目の部品に頼らず、どこでも同じ見た目にする
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("動画、DVD の ISO・フォルダ・ドライブ"));
+    parser.process(app);
+
+    qmlRegisterType<Actions>("Lvxtn.Core", 1, 0, "Actions");
+
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{QStringLiteral("startPath"), parser.positionalArguments().value(0)}});
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("Lvxtn", "Main");
+    return app.exec();
+}

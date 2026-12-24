@@ -1,0 +1,123 @@
+#include "MpvVideoItem.h"
+
+#include <QGuiApplication>
+#include <QOpenGLContext>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
+#include <QQuickOpenGLUtils>
+#include <QtGui/qguiapplication_platform.h>
+
+#include <mpv/render_gl.h>
+
+#include <utility>
+
+namespace {
+
+void *glAddress(void *, const char *name)
+{
+    QOpenGLContext *context = QOpenGLContext::currentContext();
+    return context ? reinterpret_cast<void *>(context->getProcAddress(name)) : nullptr;
+}
+
+// ここの関数はすべて描画のスレッドで、OpenGL が使える状態で呼ばれる
+class VideoRenderer : public QQuickFramebufferObject::Renderer
+{
+public:
+    explicit VideoRenderer(std::shared_ptr<MpvCore> core)
+        : m_core(std::move(core))
+    {
+        if (m_core)
+            createContext();
+    }
+
+    ~VideoRenderer() override
+    {
+        // libmpv の本体より先に片付ける決まり
+        if (m_context)
+            mpv_render_context_free(m_context);
+    }
+
+    void render() override
+    {
+        QOpenGLFramebufferObject *target = framebufferObject();
+        if (!m_context) {
+            QOpenGLFunctions *gl = QOpenGLContext::currentContext()->functions();
+            gl->glClearColor(0, 0, 0, 1);
+            gl->glClear(GL_COLOR_BUFFER_BIT);
+            return;
+        }
+        mpv_opengl_fbo fbo{int(target->handle()), target->width(), target->height(), 0};
+        int flip = 0;
+        int block = 0; // 次のコマの時刻を待たない。画面のほかの部分が止まるため
+        mpv_render_param parameters[] = {
+            {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+            {MPV_RENDER_PARAM_FLIP_Y, &flip},
+            {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block},
+            {MPV_RENDER_PARAM_INVALID, nullptr},
+        };
+        QQuickOpenGLUtils::resetOpenGLState();
+        mpv_render_context_render(m_context, parameters);
+        QQuickOpenGLUtils::resetOpenGLState();
+    }
+
+private:
+    void createContext()
+    {
+        mpv_opengl_init_params gl{glAddress, nullptr};
+        mpv_render_param parameters[4] = {
+            {MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)},
+            {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &gl},
+            {MPV_RENDER_PARAM_INVALID, nullptr},
+            {MPV_RENDER_PARAM_INVALID, nullptr},
+        };
+        // GPU で映像を読むために、画面の仕組みへのつながりを渡す
+#if QT_CONFIG(wayland)
+        if (auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>())
+            parameters[2] = {MPV_RENDER_PARAM_WL_DISPLAY, wayland->display()};
+#endif
+#if QT_CONFIG(xcb)
+        if (auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>())
+            parameters[2] = {MPV_RENDER_PARAM_X11_DISPLAY, x11->display()};
+#endif
+        const int error = mpv_render_context_create(&m_context, m_core->handle(), parameters);
+        if (error < 0) {
+            m_context = nullptr;
+            m_core->notifyRendererFailed(mpv_error_string(error));
+            return;
+        }
+        mpv_render_context_set_update_callback(m_context, &MpvCore::onRenderUpdate, m_core.get());
+        m_core->notifyRendererReady();
+    }
+
+    std::shared_ptr<MpvCore> m_core;
+    mpv_render_context *m_context = nullptr;
+};
+
+} // namespace
+
+MpvVideoItem::MpvVideoItem(QQuickItem *parent)
+    : QQuickFramebufferObject(parent)
+{
+}
+
+MpvVideoItem::~MpvVideoItem()
+{
+    if (m_core)
+        m_core->setItem(nullptr);
+}
+
+void MpvVideoItem::setPlayer(MpvPlayer *player)
+{
+    if (m_player || !player)
+        return;
+    m_player = player;
+    m_core = player->core();
+    if (m_core)
+        m_core->setItem(this);
+    emit playerChanged();
+}
+
+QQuickFramebufferObject::Renderer *MpvVideoItem::createRenderer() const
+{
+    return new VideoRenderer(m_core);
+}

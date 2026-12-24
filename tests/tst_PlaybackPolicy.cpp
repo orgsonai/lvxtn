@@ -1,0 +1,175 @@
+#include "PlaybackPolicy.h"
+
+#include <QTest>
+
+using namespace PlaybackPolicy;
+using C = QList<Command>;
+
+namespace {
+
+State playing(State s, Stage stage = Stage::Empty)
+{
+    s.stage = stage;
+    s.hasMusic = true;
+    s.musicPlaying = true;
+    return s;
+}
+
+Event open(Event::Kind kind, bool sound = false)
+{
+    Event e;
+    e.kind = kind;
+    e.hasSound = sound;
+    return e;
+}
+
+Event tab(Stage stage, bool wasPlaying = false, bool sound = true)
+{
+    Event e = open(Event::ShowTab, sound);
+    e.stage = stage;
+    e.wasPlaying = wasPlaying;
+    return e;
+}
+
+} // namespace
+
+// 番号は設計書 §4 の表
+class PlaybackPolicyTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void row1_imageKeepsMusic()
+    {
+        const auto d = decide(playing({}), open(Event::OpenImage));
+        QCOMPARE(d.commands, C{});
+        QVERIFY(d.state.musicPlaying);
+        QCOMPARE(d.state.stage, Stage::Image);
+    }
+
+    void row2_videoPausesMusic()
+    {
+        const auto d = decide(playing({}), open(Event::OpenVideo, true));
+        QCOMPARE(d.commands, C{Command::PauseMusic});
+        QVERIFY(!d.state.musicPlaying);
+        QVERIFY(d.state.musicHeld);
+    }
+
+    void row3_silentVideoKeepsMusic()
+    {
+        const auto d = decide(playing({}), open(Event::OpenVideo, false));
+        QCOMPARE(d.commands, C{});
+        QVERIFY(d.state.musicPlaying);
+    }
+
+    void row4_musicReturnsAfterVideo()
+    {
+        const State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        QCOMPARE(decide(s, open(Event::VideoEnded)).commands, C{Command::ResumeMusic});
+        QCOMPARE(decide(s, open(Event::OpenImage)).commands, C{Command::ResumeMusic});
+    }
+
+    void row4_musicStoppedByHandStaysStopped()
+    {
+        State s = decide(playing({}), open(Event::ToggleMusic)).state;
+        s = decide(s, open(Event::OpenVideo, true)).state;
+        const auto d = decide(s, open(Event::VideoEnded));
+        QCOMPARE(d.commands, C{});
+        QVERIFY(!d.state.musicPlaying);
+    }
+
+    void pausingVideoDoesNotReturnMusic()
+    {
+        State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        auto d = decide(s, open(Event::ToggleVideo));
+        QCOMPARE(d.commands, C{Command::PauseVideo});
+        QVERIFY(d.state.musicHeld);
+        d = decide(d.state, open(Event::ToggleVideo));
+        QCOMPARE(d.commands, C{Command::PlayVideo});
+        QCOMPARE(decide(d.state, open(Event::VideoEnded)).commands, C{Command::ResumeMusic});
+    }
+
+    void row5_musicOverImage()
+    {
+        State s;
+        s.stage = Stage::Image;
+        const auto d = decide(s, open(Event::OpenMusic));
+        QCOMPARE(d.commands, C{Command::StartMusic});
+        QCOMPARE(d.state.stage, Stage::Image);
+    }
+
+    void row6_musicPausesVideo()
+    {
+        const State s = decide({}, open(Event::OpenVideo, true)).state;
+        const auto d = decide(s, open(Event::OpenMusic));
+        QCOMPARE(d.commands, (C{Command::PauseVideo, Command::StartMusic}));
+        QCOMPARE(d.state.stage, Stage::Video);
+        QVERIFY(d.state.musicPlaying);
+        // 動画を再開したら、また音楽が譲る
+        QCOMPARE(decide(d.state, open(Event::ToggleVideo)).commands,
+                 (C{Command::PlayVideo, Command::PauseMusic}));
+    }
+
+    void row8and9_tabs()
+    {
+        const State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        const auto away = decide(s, tab(Stage::Image));
+        QCOMPARE(away.commands, (C{Command::PauseVideo, Command::ResumeMusic}));
+        const auto back = decide(away.state, tab(Stage::Video, true));
+        QCOMPARE(back.commands, (C{Command::PlayVideo, Command::PauseMusic}));
+    }
+
+    void pausedVideoTabStaysPaused()
+    {
+        const auto d = decide(playing({}, Stage::Image), tab(Stage::Video, false));
+        QCOMPARE(d.commands, C{});
+        QVERIFY(d.state.musicPlaying);
+    }
+
+    void closingTabDoesNotPauseIt()
+    {
+        const State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        Event e = tab(Stage::Image);
+        e.closing = true;
+        QCOMPARE(decide(s, e).commands, C{Command::ResumeMusic});
+    }
+
+    void row10_playlistKeepsMusic()
+    {
+        const auto d = decide(playing({}, Stage::Image), open(Event::OpenPlaylist));
+        QCOMPARE(d.commands, C{});
+        QVERIFY(d.state.musicPlaying);
+    }
+
+    void backgroundVideoHoldsMusicUntilItEnds()
+    {
+        Settings settings;
+        settings.keepBackgroundVideo = true;
+        const State s = decide(playing({}), open(Event::OpenVideo, true), settings).state;
+        const auto away = decide(s, tab(Stage::Image), settings);
+        QCOMPARE(away.commands, C{});
+        QCOMPARE(away.state.backgroundSounds, 1);
+        QCOMPARE(decide(away.state, open(Event::BackgroundVideoEnded), settings).commands,
+                 C{Command::ResumeMusic});
+
+        Event back = tab(Stage::Video);
+        back.stillPlaying = true;
+        const auto returned = decide(away.state, back, settings);
+        QCOMPARE(returned.commands, C{});
+        QCOMPARE(returned.state.backgroundSounds, 0);
+        QVERIFY(returned.state.videoPlaying);
+    }
+
+    void musicCanBeLeftStopped()
+    {
+        Settings settings;
+        settings.resumeMusicAfterVideo = false;
+        const State s = decide(playing({}), open(Event::OpenVideo, true), settings).state;
+        const auto d = decide(s, open(Event::VideoEnded), settings);
+        QCOMPARE(d.commands, C{});
+        QVERIFY(!d.state.musicHeld);
+    }
+};
+
+QTEST_APPLESS_MAIN(PlaybackPolicyTest)
+#include "tst_PlaybackPolicy.moc"
