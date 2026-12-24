@@ -14,10 +14,10 @@
 
 int main(int argc, char *argv[])
 {
-    // libmpv を窓の中に描くには OpenGL が要る
-    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
-
     QGuiApplication app(argc, argv);
+    // libmpv を窓の中に描くには OpenGL が要る。必ず QGuiApplication の後で決める。
+    // KDE の部品は、その中で自分の設定（kdeglobals の SceneGraphBackend）に替えてしまう
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     // Qt が地域の設定を読んだ後に戻す。libmpv は小数点が「.」でないと動かない
     std::setlocale(LC_NUMERIC, "C");
 

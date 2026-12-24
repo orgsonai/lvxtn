@@ -24,7 +24,12 @@ public:
 signals:
     void playerChanged();
 
+protected:
+    void itemChange(ItemChange change, const ItemChangeData &data) override;
+
 private:
+    void checkWindow();
+
     MpvPlayer *m_player = nullptr;
     std::shared_ptr<MpvCore> m_core;
 };

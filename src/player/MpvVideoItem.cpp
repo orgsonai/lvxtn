@@ -5,6 +5,8 @@
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions>
 #include <QQuickOpenGLUtils>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QtGui/qguiapplication_platform.h>
 
 #include <mpv/render_gl.h>
@@ -115,6 +117,25 @@ void MpvVideoItem::setPlayer(MpvPlayer *player)
     if (m_core)
         m_core->setItem(this);
     emit playerChanged();
+}
+
+void MpvVideoItem::itemChange(ItemChange change, const ItemChangeData &data)
+{
+    QQuickFramebufferObject::itemChange(change, data);
+    if (change != ItemSceneChange || !data.window)
+        return;
+    if (data.window->isSceneGraphInitialized())
+        QMetaObject::invokeMethod(this, &MpvVideoItem::checkWindow, Qt::QueuedConnection);
+    else
+        connect(data.window, &QQuickWindow::sceneGraphInitialized, this, &MpvVideoItem::checkWindow,
+                Qt::QueuedConnection);
+}
+
+// OpenGL 以外では createRenderer が一度も呼ばれない。黙って待ち続けないように、理由を出す
+void MpvVideoItem::checkWindow()
+{
+    if (m_core && window() && window()->rendererInterface()->graphicsApi() != QSGRendererInterface::OpenGL)
+        m_core->notifyRendererFailed("OpenGL で描いていません");
 }
 
 QQuickFramebufferObject::Renderer *MpvVideoItem::createRenderer() const
