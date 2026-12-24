@@ -134,6 +134,8 @@ public:
     Q_INVOKABLE void videoEnded(int id);
     Q_INVOKABLE void videoFailed(int id, const QString &reason);
     Q_INVOKABLE void musicEnded();
+    // 今の曲の終わりに、次の曲を重ねてよいか
+    Q_INVOKABLE bool canOverlap() const { return m_overlaps; }
     Q_INVOKABLE void musicFailed(const QString &reason);
 
     void setMessage(const QString &message);
@@ -194,6 +196,7 @@ private:
     int rowOfKey(const QString &key) const;
     bool goesOn() const; // 曲が終わったら、次の曲へ進む
     void queueNext();
+    bool m_overlaps = false;
     bool playShuffled(int step, bool byUser);
     QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser);

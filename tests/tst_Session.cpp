@@ -245,8 +245,10 @@ private slots:
         QCOMPARE(next, QStringLiteral("2.mp3"));
         m_session->musicEnded();
         QCOMPARE(next, QStringLiteral("10.mp3"));
+        QVERIFY(m_session->canOverlap());
         m_session->preferences()->set(QStringLiteral("music.playNext"), false);
         QCOMPARE(next, QString());
+        QVERIFY(!m_session->canOverlap());
         m_session->preferences()->set(QStringLiteral("music.playNext"), true);
         QCOMPARE(next, QStringLiteral("10.mp3"));
 

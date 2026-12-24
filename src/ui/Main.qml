@@ -40,6 +40,8 @@ ApplicationWindow {
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
     property ImageState look: null // 今のタブの画像か動画の見せ方
     property string makingAt: "" // 作り始めた時に画面にあったもの
+    readonly property real overlap: prefs["music.crossfade"]
+    onOverlapChanged: music.setOverlap(overlap)
     readonly property var sound: ({ gains: core.equalizer.on ? core.equalizer.gains : [], headroom: core.equalizer.headroom })
     onSoundChanged: music.setEqualizer(sound.gains, sound.headroom)
     readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
@@ -606,6 +608,14 @@ ApplicationWindow {
                 music.pause()
         }
         onFailed: reason => core.musicFailed(reason)
+        // 終わりが近い。次の曲を開くと、前の曲と重なって入れ替わる
+        onOverlapDue: {
+            if (!core.canOverlap())
+                return
+            music.overlapNext(true)
+            core.musicEnded()
+            music.overlapNext(false)
+        }
     }
     // メディアキーと、デスクトップの音楽の表示。相手がいなければ何も起きない
     Mpris {

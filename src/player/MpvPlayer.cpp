@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <numbers>
 #include <utility>
 
 namespace {
@@ -40,7 +41,12 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
         return;
     }
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
+    connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
+    observe();
+}
 
+void MpvPlayer::observe()
+{
     mpv_handle *mpv = m_core->handle();
     mpv_observe_property(mpv, 0, "pause", MPV_FORMAT_FLAG);
     mpv_observe_property(mpv, 0, "eof-reached", MPV_FORMAT_FLAG);
@@ -67,6 +73,88 @@ MpvPlayer::~MpvPlayer()
 {
     if (m_core)
         m_core->setPlayer(nullptr);
+}
+
+// ---- 曲を重ねる
+
+void MpvPlayer::checkOverlap()
+{
+    if (m_overlap <= 0 || !m_loaded || m_paused || m_duration <= 0 || m_loopEnd >= 0)
+        return;
+    // 短い曲では、真ん中まで削らない
+    const double length = std::min(m_overlap * m_speed, m_duration / 3);
+    const double left = m_duration - m_position;
+    if (left > length + 1)
+        m_overlapAsked = false; // 戻って聴き直した
+    if (left > length || left < 0.3 || std::exchange(m_overlapAsked, true))
+        return;
+    emit overlapDue();
+}
+
+void MpvPlayer::swapCores()
+{
+    dropLeaving();
+    const double left = (m_duration - m_position) / m_speed;
+    const bool fresh = !m_other;
+    if (fresh)
+        m_other = MpvCore::create(true);
+    if (!m_other)
+        return; // 重ねずに、普通に替える
+    m_core->setPlayer(nullptr);
+    std::swap(m_core, m_other);
+    const char *clear[] = {"playlist-clear", nullptr};
+    mpv_command_async(m_other->handle(), 0, clear);
+    m_leaving = true;
+    m_fadeLength = std::max(0.1, left);
+    m_fadeClock.invalidate();
+    if (fresh) {
+        observe();
+    } else {
+        // 休んでいた間の知らせは、もう古い
+        while (mpv_wait_event(m_core->handle(), 0)->event_id != MPV_EVENT_NONE) { }
+        m_core->setPlayer(this);
+    }
+    m_advancing = m_eof = false;
+    m_advancedTo.clear();
+    m_filePosition = m_fileDuration = 0;
+    update(m_loaded, false, &MpvPlayer::loadedChanged);
+    updateEnded();
+    command({"set", "speed", QByteArray::number(m_speed, 'f', 3)});
+    sendVolume(*m_core, 0);
+    m_chained = true; // 前に挟んだものが残っていれば外し、要るなら挟む
+    m_chainOld = true;
+}
+
+void MpvPlayer::fade()
+{
+    const double done = !m_fadeClock.isValid() ? 0 : std::min(1.0, double(m_fadeClock.elapsed()) / 1000 / m_fadeLength);
+    if (done >= 1) {
+        dropLeaving();
+        return;
+    }
+    // 2 つの曲を足した大きさが、途中でへこまない曲線
+    sendVolume(*m_core, std::sin(done * std::numbers::pi / 2));
+    sendVolume(*m_other, std::cos(done * std::numbers::pi / 2));
+}
+
+// 前の曲を止めて、今の曲を元の大きさにする
+void MpvPlayer::dropLeaving()
+{
+    m_fading.stop();
+    if (!std::exchange(m_leaving, false))
+        return;
+    const char *stop[] = {"stop", nullptr};
+    mpv_command_async(m_other->handle(), 0, stop);
+    int flag = 0; // 最後まで行くと、一時停止になっている
+    mpv_set_property_async(m_other->handle(), 0, "pause", MPV_FORMAT_FLAG, &flag);
+    sendVolume(*m_core, 1);
+}
+
+void MpvPlayer::sendVolume(MpvCore &core, double part)
+{
+    // libmpv の音量は、3 乗したものが音の大きさになる
+    double value = m_wantedVolume * std::cbrt(part);
+    mpv_set_property_async(core.handle(), 0, "volume", MPV_FORMAT_DOUBLE, &value);
 }
 
 void MpvPlayer::openPart(const QString &path, double gain, double start, double end)
@@ -122,6 +210,11 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     setError({});
     m_sectionTarget = -1;
     stopLoop();
+    if (std::exchange(m_overlapNext, false) && !paused)
+        swapCores();
+    else
+        dropLeaving();
+    m_overlapAsked = false;
     m_queued = false; // 読み込むと、待っていたものは消える
     refreshEqualizer();
     m_advancing = false;
@@ -249,6 +342,7 @@ void MpvPlayer::pause()
     if (!m_core)
         return;
     m_pendingPaused = true;
+    dropLeaving();
     setFlag("pause", true);
 }
 
@@ -452,8 +546,11 @@ void MpvPlayer::setVolume(double volume)
 {
     if (!m_core)
         return;
-    double value = std::clamp(volume, 0.0, 100.0);
-    mpv_set_property_async(m_core->handle(), 0, "volume", MPV_FORMAT_DOUBLE, &value);
+    m_wantedVolume = std::clamp(volume, 0.0, 100.0);
+    if (m_leaving)
+        fade();
+    else
+        sendVolume(*m_core, 1);
 }
 
 void MpvPlayer::discCommand(const QString &action)
@@ -690,6 +787,7 @@ void MpvPlayer::processEvents()
                 break;
             m_queued = false;
             m_part = m_nextPart;
+            m_overlapAsked = false;
             refreshEqualizer();
             char *path = mpv_get_property_string(m_core->handle(), "path");
             m_advancedTo = path ? QFile::decodeName(path) : QString();
@@ -699,6 +797,10 @@ void MpvPlayer::processEvents()
         }
         case MPV_EVENT_FILE_LOADED: {
             update(m_loaded, true, &MpvPlayer::loadedChanged);
+            if (m_leaving && !m_fadeClock.isValid()) {
+                m_fadeClock.start();
+                m_fading.start(20);
+            }
             // 音の無い動画では "no" になる。ディスクは、メニューで音が無くても音のあるものとして扱う
             char *track = mpv_get_property_string(m_core->handle(), "aid");
             int menu = 0;
@@ -787,11 +889,12 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
     } else if (is("time-pos")) {
         m_filePosition = number();
         updateTimes();
+        checkOverlap();
     } else if (is("duration")) {
         m_fileDuration = number();
         updateTimes();
     } else if (is("volume")) {
-        if (present)
+        if (present && !m_leaving)
             update(m_volume, number(), &MpvPlayer::volumeChanged);
     } else if (is("disc-menu-active")) {
         // ディスクを開いている間だけ値がある

@@ -623,6 +623,7 @@ bool Session::goesOn() const
 
 void Session::queueNext()
 {
+    m_overlaps = false;
     if (!m_state.hasMusic)
         return;
     QString path;
@@ -649,6 +650,11 @@ void Session::queueNext()
             path = next > 0 ? m_queue.value(next) : QString();
         }
     }
+    // 1 つのファイルの続きの所なら、もともと切れ目が無い。重ねると同じ所が 2 度鳴る
+    const int now = m_source ? m_source->current() : -1;
+    const bool seamless = now >= 0 && start > 0 && path == m_musicPath
+        && std::abs(m_source->entries().at(now).end - start) < 0.01;
+    m_overlaps = !path.isEmpty() && !seamless;
     // 音量が違う曲を続けると、前の曲の終わりに次の音量がかかる。その時は間をあけて替える
     if (std::abs(gain - currentGain()) > 0.05)
         path.clear();

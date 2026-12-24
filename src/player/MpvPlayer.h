@@ -3,6 +3,7 @@
 #include "MpvCore.h"
 #include "Sections.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -92,6 +93,10 @@ public:
     // ファイルの一部だけを、1 曲として鳴らす。位置と長さは、その曲の頭から数える。end が 0 なら最後まで
     Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end);
     Q_INVOKABLE void setGain(double gain);
+    // 終わりの何秒を、次の曲と重ねるか。その時が来ると overlapDue が出る。
+    // 重ねてよければ overlapNext を呼んでから、次の曲を開く
+    Q_INVOKABLE void setOverlap(double seconds) { m_overlap = seconds; }
+    Q_INVOKABLE void overlapNext(bool on) { m_overlapNext = on; }
     // 帯ごとの量（dB）。空なら切。鳴っている途中で替えても、音は途切れない
     Q_INVOKABLE void setEqualizer(const QVariantList &gains, double headroom);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
@@ -142,6 +147,7 @@ signals:
     // 開き終わった。音の無い動画なら hasSound は偽
     void opened(bool hasSound);
     void failed(const QString &reason);
+    void overlapDue();
     // 先に渡しておいた次のものへ、自分で進んだ
     void advanced();
     void loadedChanged();
@@ -177,6 +183,12 @@ private:
     void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
     QByteArray equalizerChain(const QList<double> &gains, double headroom) const;
     void shapeSound();
+    void observe();
+    void swapCores();
+    void fade();
+    void dropLeaving();
+    void checkOverlap();
+    void sendVolume(MpvCore &core, double part); // part は音の大きさの割合（0〜1）
     void refreshEqualizer();
     void updateTimes();
     void updateEnded();
@@ -200,6 +212,15 @@ private:
     }
 
     std::shared_ptr<MpvCore> m_core;
+    // 曲を重ねる時だけ 2 つ使う。前の曲は m_other で小さくなっていき、終わると次の出番を待つ
+    std::shared_ptr<MpvCore> m_other;
+    bool m_leaving = false; // m_other で前の曲が鳴っている
+    double m_overlap = 0;
+    bool m_overlapNext = false;
+    bool m_overlapAsked = false;
+    double m_fadeLength = 0;
+    QElapsedTimer m_fadeClock; // 次の曲が開けてから数える
+    QTimer m_fading;
     bool m_rendererReady = false;
     // 描く準備ができる前に頼まれたもの
     QString m_pending;
@@ -226,6 +247,7 @@ private:
     double m_position = 0;
     double m_duration = 0;
     double m_volume = 100;
+    double m_wantedVolume = 100;
     bool m_disc = false;
     bool m_discMenu = false;
     QSizeF m_videoSize;
