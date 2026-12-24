@@ -17,6 +17,7 @@ qt_standard_project_setup(REQUIRES 6.8)
 # 画面なしでテストできる部分
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
+    src/core/CubeLut.cpp src/core/CubeLut.h
     src/core/EncodePlan.cpp src/core/EncodePlan.h
     src/core/Loudness.cpp src/core/Loudness.h
     src/core/Lyrics.cpp src/core/Lyrics.h
@@ -30,6 +31,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Sections.cpp src/core/Sections.h
     src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
+    src/app/ColorBook.cpp src/app/ColorBook.h
     src/app/ColorState.cpp src/app/ColorState.h
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
@@ -65,7 +67,7 @@ qt_add_qml_module(lvxtn
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
-qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag)
+qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag)
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
 target_link_libraries(lvxtn PRIVATE
@@ -73,7 +75,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

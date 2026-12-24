@@ -37,7 +37,9 @@ const QList<Item> &table()
          {{0.9, "小さい"}, {1.0, "ふつう"}, {1.15, "大きい"}, {1.3, "とても大きい"}}},
         {"look.hideAfter", "見た目", "一覧と帯が消えるまで", "全画面と、一覧を重ねている時に効きます。", 2,
          {{1, "1 秒"}, {2, "2 秒"}, {4, "4 秒"}, {8, "8 秒"}}},
-        {"color.keep", "見た目", "次のファイルでも同じ色にする", "切なら、色の調整はファイルが替わると元に戻ります。", false, {}},
+        {"color.next", "見た目", "次のファイルの色", "色の調整を、ファイルが替わった時にどうするか。", QStringLiteral("reset"),
+         {{QStringLiteral("reset"), "元に戻す"}, {QStringLiteral("keep"), "同じ色を続ける"},
+          {QStringLiteral("file"), "ファイルごとに覚える"}}},
 
         {"slideshow.seconds", "画像", "スライドショーの間隔", "", 5,
          {{2, "2 秒"}, {3, "3 秒"}, {5, "5 秒"}, {10, "10 秒"}, {20, "20 秒"}, {60, "1 分"}}},
@@ -112,6 +114,9 @@ Preferences::Preferences(QObject *parent)
         const QVariant value = accept(item, saved.value(key));
         m_values.insert(key, value.isValid() ? value : item.initial);
     }
+    // 前の版では、続けるかどうかだけだった
+    if (!saved.contains(QStringLiteral("color.next")) && saved.value(QStringLiteral("color.keep")).toBool())
+        m_values.insert(QStringLiteral("color.next"), QStringLiteral("keep"));
 }
 
 QVariantList Preferences::items() const

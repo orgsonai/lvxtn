@@ -1,5 +1,6 @@
 #include "Actions.h"
 #include "ColorState.h"
+#include "CubeLut.h"
 #include "ImageState.h"
 #include "Session.h"
 
@@ -7,10 +8,31 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickImageProvider>
 #include <QQuickStyle>
 #include <QQuickWindow>
 
 #include <clocale>
+
+namespace {
+
+// 色の変換表を、シェーダーが読める絵にして渡す
+class LutProvider : public QQuickImageProvider
+{
+public:
+    LutProvider()
+        : QQuickImageProvider(QQuickImageProvider::Image)
+    {
+    }
+    QImage requestImage(const QString &id, QSize *size, const QSize &) override
+    {
+        const QImage image = CubeLut::load(QUrl::fromPercentEncoding(id.toUtf8())).strip();
+        *size = image.size();
+        return image;
+    }
+};
+
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -46,6 +68,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<ImageState>("Lvxtn.Core", 1, 0, "ImageState");
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
     engine.setInitialProperties({{QStringLiteral("startPaths"), parser.positionalArguments()}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

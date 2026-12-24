@@ -1,7 +1,11 @@
 #include "ColorState.h"
 
+#include "CubeLut.h"
+
+#include <QFileInfo>
 #include <QtMath>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -9,12 +13,13 @@ namespace {
 constexpr float red = 0.2126f;
 constexpr float green = 0.7152f;
 constexpr float blue = 0.0722f;
+constexpr const char *sliders[] = {"brightness", "contrast", "gamma", "saturation", "hue", "temperature"};
 } // namespace
 
 bool ColorState::plain() const
 {
     return m_brightness == 0 && m_contrast == 0 && m_gamma == 0 && m_saturation == 0 && m_hue == 0
-        && m_temperature == 0;
+        && m_temperature == 0 && m_lut.isEmpty();
 }
 
 void ColorState::reset()
@@ -22,7 +27,53 @@ void ColorState::reset()
     if (plain())
         return;
     m_brightness = m_contrast = m_gamma = m_saturation = m_hue = m_temperature = 0;
+    m_lut.clear();
+    m_lutSize = 0;
     emit changed();
+}
+
+QString ColorState::lutName() const
+{
+    return QFileInfo(m_lut).completeBaseName();
+}
+
+QVariantMap ColorState::values() const
+{
+    QVariantMap values;
+    for (const char *key : sliders) {
+        const double value = property(key).toDouble();
+        if (value != 0)
+            values.insert(QString::fromLatin1(key), value);
+    }
+    if (!m_lut.isEmpty())
+        values.insert(QStringLiteral("lut"), m_lut);
+    return values;
+}
+
+void ColorState::setValues(const QVariantMap &values)
+{
+    reset();
+    for (const char *key : sliders)
+        setProperty(key, std::clamp(values.value(QString::fromLatin1(key)).toDouble(), -100.0, 100.0));
+    const QString lut = values.value(QStringLiteral("lut")).toString();
+    if (!lut.isEmpty())
+        useLut(QUrl::fromLocalFile(lut));
+}
+
+QString ColorState::useLut(const QUrl &file)
+{
+    const QString path = file.toLocalFile();
+    int size = 0;
+    if (!path.isEmpty()) {
+        const CubeLut lut = CubeLut::load(path);
+        if (!lut.valid())
+            return tr("この LUT は使えません: %1（%2）").arg(QFileInfo(path).fileName(), lut.error());
+        size = lut.stripSize();
+    }
+    m_lut = path;
+    m_lutSize = size;
+    emit changed();
+    return {};
 }
 
 double ColorState::power() const

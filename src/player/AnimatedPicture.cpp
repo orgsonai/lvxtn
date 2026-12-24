@@ -19,6 +19,8 @@ AnimatedPicture::AnimatedPicture(QQuickItem *parent)
 
 bool AnimatedPicture::moves(const QUrl &url)
 {
+    if (!url.isLocalFile())
+        return false; // まだ何も決まっていない
     QImageReader reader(url.toLocalFile());
     reader.setDecideFormatFromContent(true);
     return reader.supportsAnimation() && reader.imageCount() > 1;

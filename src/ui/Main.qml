@@ -610,14 +610,36 @@ ApplicationWindow {
                     required property int tabId
                     required property string kind
                     required property url url
+                    required property string path
                     required property var playlist
                     readonly property MpvPlayer movie: (videoLoader.item as VideoView)?.player ?? null
                     readonly property ImageState look: ImageState {}
                     readonly property ColorState tint: ColorState {}
                     readonly property bool colored: !tint.plain && !window.comparing && !colors.comparing
+                    property string colorPath: "" // tint がどのファイルのものか
                     function nextFile() {
-                        if (!window.prefs["color.keep"])
+                        const next = window.prefs["color.next"]
+                        colorPath = ""
+                        if (next === "file")
+                            tint.setValues(core.colors.of(path))
+                        else if (next === "reset")
                             tint.reset()
+                        colorPath = path
+                    }
+                    Connections {
+                        target: core.preferences
+                        function onChanged(key) {
+                            // 選んだ時に出ているファイルの色から覚え始める
+                            if (key === "color.next" && window.prefs[key] === "file" && tab.colorPath)
+                                core.colors.keep(tab.colorPath, tab.tint.values)
+                        }
+                    }
+                    Connections {
+                        target: tab.tint
+                        function onChanged() {
+                            if (window.prefs["color.next"] === "file" && tab.colorPath)
+                                core.colors.keep(tab.colorPath, tab.tint.values)
+                        }
                     }
                     property url lookedAt: ""
                     readonly property PlaylistView songs: playlistLoader.item as PlaylistView
@@ -929,6 +951,8 @@ ApplicationWindow {
             height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
             visible: window.side === "color" && window.tint !== null && !window.settingsShown
             tint: window.tint
+            book: core.colors
+            onFailed: reason => core.message = reason
             preferences: core.preferences
             onClosed: {
                 window.side = ""
