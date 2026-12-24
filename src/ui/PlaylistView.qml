@@ -167,7 +167,7 @@ Rectangle {
                 required property string note
 
                 width: list.width
-                height: 48
+                height: Theme.row + 4
                 color: selected ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: title

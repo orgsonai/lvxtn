@@ -21,6 +21,12 @@ TaskPool::~TaskPool()
         cancel(id);
 }
 
+void TaskPool::setLimit(int limit)
+{
+    m_limit = limit > 0 ? limit : std::max(1, QThread::idealThreadCount());
+    startNext();
+}
+
 int TaskPool::add(QObject *owner, const QString &program, const QStringList &arguments, Done done,
                   Progress progress)
 {

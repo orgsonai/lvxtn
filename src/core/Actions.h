@@ -3,6 +3,7 @@
 #include <QList>
 #include <QObject>
 #include <QStringList>
+#include <QVariantMap>
 
 // すべての操作の名前と、キー・マウスの割り当て。
 // 画面側はキーを直接見ず、押されたものをここで操作の名前に変えてから実行する。
@@ -34,6 +35,19 @@ public:
     Q_INVOKABLE QStringList bind(const QString &id, const QString &input, bool replace = false);
     Q_INVOKABLE void unbind(const QString &id, const QString &input);
     Q_INVOKABLE void resetToDefaults();
+    Q_INVOKABLE bool isDefault(const QString &id) const;
+    // 1 つだけ最初の割り当てに戻す。ほかの操作と重なる時は bind と同じ
+    Q_INVOKABLE QStringList reset(const QString &id, bool replace = false);
+
+    // 画面に出す言葉
+    Q_INVOKABLE static QString describe(const QString &input); // "Ctrl+MouseLeft" → "Ctrl + 左クリック"
+    Q_INVOKABLE QString scene(const QString &id) const;        // "共通"・"動画" など
+    // どこでも効く操作のうち、場面の操作が先に取るもの。その場面では効かない
+    Q_INVOKABLE QStringList hiddenBy(const QString &id, const QString &input) const;
+
+    // 最初の割り当てから変えたものだけ。保存に使う
+    Q_INVOKABLE QVariantMap changes() const;
+    Q_INVOKABLE void applyChanges(const QVariantMap &changes);
 
 signals:
     void bindingsChanged();
@@ -47,6 +61,7 @@ private:
     };
     static QList<Action> defaults();
     const Action *find(const QString &id) const;
+    static const Action &original(const QString &id);
 
     QList<Action> m_actions;
 };

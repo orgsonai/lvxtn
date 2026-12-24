@@ -70,6 +70,46 @@ private slots:
         QCOMPARE(actions.lookup(Actions::Video, space), id("play.toggle"));
     }
 
+    void changesComeBack()
+    {
+        Actions actions;
+        QVERIFY(actions.changes().isEmpty());
+        actions.bind(id("music.next"), id("PgDown"), true); // 次のファイル から取る
+        actions.unbind(id("window.fullscreen"), id("F"));
+        QCOMPARE(actions.changes().size(), 3);
+
+        Actions other;
+        other.applyChanges(actions.changes());
+        QCOMPARE(other.lookup(Actions::Common, id("PgDown")), id("music.next"));
+        QVERIFY(other.lookup(Actions::Common, id("F")).isEmpty());
+        QCOMPARE(other.changes(), actions.changes());
+
+        // 自分で決めたものが、最初の割り当てに勝つ
+        other.applyChanges({{id("music.next"), QStringList{id("Space")}}, {id("いつか消えた操作"), QStringList{id("X")}}});
+        QCOMPARE(other.lookup(Actions::Common, id("Space")), id("music.next"));
+        QVERIFY(other.inputs(id("play.toggle")).isEmpty());
+    }
+
+    void oneActionGoesBack()
+    {
+        Actions actions;
+        actions.bind(id("music.next"), id("PgDown"), true);
+        QCOMPARE(actions.reset(id("file.next")), QStringList{id("music.next")});
+        QCOMPARE(actions.reset(id("file.next"), true), QStringList());
+        QVERIFY(actions.isDefault(id("file.next")));
+        QVERIFY(actions.isDefault(id("music.next")));
+        QVERIFY(actions.changes().isEmpty());
+    }
+
+    void words()
+    {
+        QCOMPARE(Actions::describe(id("Ctrl+Shift+T")), id("Ctrl + Shift + T"));
+        QCOMPARE(Actions::describe(id("Ctrl++")), id("Ctrl + +"));
+        QCOMPARE(Actions::describe(id("Alt+MouseLeftDouble")), QStringLiteral("Alt + 左ダブルクリック"));
+        const Actions actions;
+        QCOMPARE(actions.hiddenBy(id("volume.up"), id("Up")), (QStringList{id("playlist.selectUp"), id("disc.up")}));
+    }
+
     void mouseCanDoAnything()
     {
         Actions actions;

@@ -14,8 +14,12 @@ ApplicationWindow {
     property bool listShown: true
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
-    // 全画面では、マウスを止めると中身だけになる
-    readonly property bool barShown: !fullscreen || idle.running || barHover.hovered
+    readonly property var prefs: core.preferences.values
+    property bool settingsShown: false
+    // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
+    readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
+                                    && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
+    readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
     readonly property bool discMenu: movie !== null && movie.discMenu
@@ -57,9 +61,9 @@ ApplicationWindow {
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
         case "volume.up":
-        case "video.volumeUp": setVolume(volume + 5); break
+        case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
         case "volume.down":
-        case "video.volumeDown": setVolume(volume - 5); break
+        case "video.volumeDown": setVolume(volume - prefs["volume.step"]); break
         case "window.fullscreen": setFullscreen(!fullscreen); break
         case "window.leaveFullscreen": setFullscreen(false); break
         case "tab.new": core.newTab(); break
@@ -69,8 +73,9 @@ ApplicationWindow {
         case "tab.previous": core.activateNext(-1); break
         case "view.list":
             listShown = !listShown
-            core.setSetting("list.shown", listShown)
+            core.preferences.set("list.shown", listShown)
             break
+        case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
@@ -79,8 +84,8 @@ ApplicationWindow {
         case "playlist.moveUp": list?.moveSelected(-1); break
         case "playlist.moveDown": list?.moveSelected(1); break
         case "playlist.remove": list?.removeSelected(); break
-        case "video.back": movie?.seekBy(-5); break
-        case "video.forward": movie?.seekBy(5); break
+        case "video.back": movie?.seekBy(-prefs["video.step"]); break
+        case "video.forward": movie?.seekBy(prefs["video.step"]); break
         case "video.nextSection": movie?.stepSection(1); break
         case "video.previousSection": movie?.stepSection(-1); break
         case "video.discMenu": movie?.discCommand("menu"); break
@@ -97,7 +102,7 @@ ApplicationWindow {
         }
     }
 
-    function dispatch(input: string): bool {
+    function sceneNow(): int {
         let context = Actions.Common
         if (discMenu)
             context = Actions.DiscMenu
@@ -107,7 +112,13 @@ ApplicationWindow {
             context = Actions.Image
         else if (core.kind === "playlist")
             context = Actions.Music
-        const action = actions.lookup(context, input)
+        return context
+    }
+
+    function dispatch(input: string): bool {
+        if (settingsShown)
+            return false
+        const action = keymap.lookup(sceneNow(), input)
         if (action)
             run(action)
         return action !== ""
@@ -115,7 +126,7 @@ ApplicationWindow {
 
     function setVolume(value: real) {
         volume = Math.max(0, Math.min(100, value))
-        core.setSetting("volume", volume)
+        core.preferences.set("volume", volume)
     }
 
     function setFullscreen(on: bool) {
@@ -137,15 +148,40 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
-        volume = core.setting("volume")
-        listShown = core.setting("list.shown")
-        Theme.dark = core.setting("look.dark")
+        volume = prefs["volume"]
+        listShown = prefs["list.shown"]
+        keymap.applyChanges(core.preferences.bindings())
         core.restore(startPaths)
         findMovie()
     }
     onClosing: core.save()
+    onOverlayChanged: idle.restart()
+    onSettingsShownChanged: {
+        if (settingsShown)
+            settings.open()
+        else
+            stage.forceActiveFocus()
+    }
 
-    Actions { id: actions }
+    Actions {
+        id: keymap
+        onBindingsChanged: core.preferences.setBindings(changes())
+    }
+    Binding {
+        target: Theme
+        property: "dark"
+        value: window.prefs["look.theme"] === "system" ? Application.styleHints.colorScheme !== Qt.ColorScheme.Light
+                                                       : window.prefs["look.theme"] === "dark"
+    }
+    Binding {
+        target: Theme
+        property: "scale"
+        value: window.prefs["look.scale"]
+    }
+    Connections {
+        target: core.preferences
+        function onBindingsImported() { keymap.applyChanges(core.preferences.bindings()) }
+    }
 
     Session {
         id: core
@@ -153,14 +189,14 @@ ApplicationWindow {
         onResumeMusic: music.play()
         onPauseMusic: music.pause()
         onMusicGainChanged: gain => music.setGain(gain)
-        onCurrentChanged: window.findMovie()
+        onCurrentChanged: {
+            window.settingsShown = false
+            window.findMovie()
+        }
         onStageChanged: {
             window.findMovie()
-            stage.forceActiveFocus()
-        }
-        onSettingChanged: key => {
-            if (key === "look.dark")
-                Theme.dark = core.setting(key)
+            if (!window.settingsShown)
+                stage.forceActiveFocus()
         }
     }
     MusicPlayer {
@@ -179,7 +215,7 @@ ApplicationWindow {
 
     Timer {
         id: idle
-        interval: 2000
+        interval: window.prefs["look.hideAfter"] * 1000
     }
 
     FileDialog {
@@ -194,15 +230,15 @@ ApplicationWindow {
         anchors.fill: parent
         focus: true
 
-        Keys.onPressed: event => event.accepted = window.dispatch(actions.fromKey(event.key, event.modifiers))
+        Keys.onPressed: event => event.accepted = window.dispatch(keymap.fromKey(event.key, event.modifiers))
 
         // 画面。タブごとに 1 枚あり、今のものだけを見せる
         Item {
             id: screen
             anchors.fill: parent
-            anchors.topMargin: window.fullscreen ? 0 : tabs.height
-            anchors.bottomMargin: window.fullscreen ? 0 : bar.height
-            anchors.leftMargin: pane.visible && window.wide && !window.fullscreen ? pane.width : 0
+            anchors.topMargin: window.overlay ? 0 : tabs.height
+            anchors.bottomMargin: window.overlay ? 0 : bar.height
+            anchors.leftMargin: pane.visible && window.wide && !window.overlay ? pane.width : 0
 
             Repeater {
                 id: views
@@ -233,6 +269,7 @@ ApplicationWindow {
                             session: core
                             tabId: tab.tabId
                             volume: window.volume
+                            hardware: window.prefs["video.hardware"]
                         }
                     }
                     Loader {
@@ -265,9 +302,29 @@ ApplicationWindow {
                         window.movie.discPointer(Qt.point(mouse.x, mouse.y), Qt.size(width, height), false)
                 }
                 onPressed: stage.forceActiveFocus()
-                onClicked: mouse => window.dispatch(actions.fromMouse(mouse.button, mouse.modifiers, false))
-                onDoubleClicked: mouse => window.dispatch(actions.fromMouse(mouse.button, mouse.modifiers, true))
-                onWheel: wheel => window.dispatch(actions.fromWheel(wheel.angleDelta.y, wheel.modifiers))
+                // 1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
+                onClicked: mouse => {
+                    const once = keymap.fromMouse(mouse.button, mouse.modifiers, false)
+                    const twice = keymap.lookup(window.sceneNow(), keymap.fromMouse(mouse.button, mouse.modifiers, true))
+                    const first = keymap.lookup(window.sceneNow(), once)
+                    if (first && twice && first !== twice) {
+                        click.input = once
+                        click.restart()
+                    } else {
+                        window.dispatch(once)
+                    }
+                }
+                onDoubleClicked: mouse => {
+                    click.stop()
+                    window.dispatch(keymap.fromMouse(mouse.button, mouse.modifiers, true))
+                }
+                Timer {
+                    id: click
+                    property string input: ""
+                    interval: Application.styleHints.mouseDoubleClickInterval
+                    onTriggered: window.dispatch(click.input)
+                }
+                onWheel: wheel => window.dispatch(keymap.fromWheel(wheel.angleDelta.y, wheel.modifiers))
             }
 
             DropArea {
@@ -327,6 +384,7 @@ ApplicationWindow {
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
             visible: window.listShown && window.barShown
+            HoverHandler { id: paneHover }
             onDone: {
                 stage.forceActiveFocus()
                 if (!window.wide && core.kind !== "")
@@ -340,7 +398,20 @@ ApplicationWindow {
             anchors.right: parent.right
             session: core
             visible: window.barShown
+            HoverHandler { id: tabsHover }
             onRun: action => window.run(action)
+        }
+
+        SettingsView {
+            id: settings
+            anchors.top: tabs.bottom
+            anchors.bottom: bar.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            visible: window.settingsShown
+            preferences: core.preferences
+            actions: keymap
+            onClosed: window.settingsShown = false
         }
 
         // 起きたことを 1 文で。押すと消える

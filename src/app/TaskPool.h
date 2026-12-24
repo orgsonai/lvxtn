@@ -29,6 +29,9 @@ public:
     explicit TaskPool(QObject *parent = nullptr);
     ~TaskPool() override;
 
+    // 0 なら CPU の数に合わせる。動いている仕事は止めない
+    void setLimit(int limit);
+
     // owner が消えたら、その仕事も止める。止めた仕事の done は呼ばれない
     int add(QObject *owner, const QString &program, const QStringList &arguments, Done done,
             Progress progress = {});

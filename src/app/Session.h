@@ -2,6 +2,7 @@
 
 #include "FolderModel.h"
 #include "PlaybackPolicy.h"
+#include "Preferences.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 
@@ -26,6 +27,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString title READ title NOTIFY stageChanged)
     Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
+    Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
     Q_PROPERTY(bool musicPlaying READ musicPlaying NOTIFY playbackChanged)
     Q_PROPERTY(QString musicPath READ musicPath NOTIFY playbackChanged)
@@ -50,6 +52,7 @@ public:
     QString title() const { return titleOf(m_tabs[m_current]); }
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
+    Preferences *preferences() { return &m_preferences; }
     bool hasMusic() const { return m_state.hasMusic; }
     bool musicPlaying() const { return m_state.musicPlaying; }
     QString musicPath() const { return m_musicPath; }
@@ -96,9 +99,6 @@ public:
     Q_INVOKABLE void musicEnded();
     Q_INVOKABLE void musicFailed(const QString &reason);
 
-    Q_INVOKABLE QVariant setting(const QString &key) const;
-    Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
-
     void setMessage(const QString &message);
 
     int rowCount(const QModelIndex &parent = {}) const override;
@@ -110,7 +110,6 @@ signals:
     void stageChanged();
     void playbackChanged();
     void messageChanged();
-    void settingChanged(const QString &key);
 
     // 再生側への頼みごと。id はタブの番号
     void loadVideo(int id, const QString &path, bool paused);
@@ -153,7 +152,10 @@ private:
     void startCurrentMusic(bool byUser);
     double currentGain() const;
 
+    bool enabled(const char *key) const { return m_preferences.value(QString::fromLatin1(key)).toBool(); }
+
     QString m_home;
+    Preferences m_preferences;
     TaskPool m_pool;
     TrackCache m_cache;
     FolderModel m_folder;

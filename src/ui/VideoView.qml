@@ -10,6 +10,9 @@ Item {
     required property var session
     required property int tabId
     property real volume: 100
+    property bool hardware: true
+    onHardwareChanged: movie.setHardware(hardware)
+    Component.onCompleted: movie.setHardware(hardware)
     readonly property alias player: movie
 
     MpvPlayer {

@@ -88,6 +88,11 @@ void MpvPlayer::setGain(double gain)
         mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &gain);
 }
 
+void MpvPlayer::setHardware(bool on)
+{
+    command({"set", "hwdec", on ? "auto-safe" : "no"});
+}
+
 // 読み込んでいる途中でも受け付ける。命令は順番どおりに届くので、読み終わった時に効いている
 void MpvPlayer::play()
 {

@@ -10,7 +10,7 @@ Rectangle {
     required property var session
     signal run(string action)
 
-    implicitHeight: 44
+    implicitHeight: Theme.row
     color: Theme.ground
 
     ListView {
@@ -104,6 +104,11 @@ Rectangle {
         FlatButton {
             text: qsTr("一覧")
             onClicked: strip.run("view.list")
+        }
+        FlatButton {
+            text: qsTr("設定")
+            glyph: "M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"
+            onClicked: strip.run("settings.open")
         }
     }
 

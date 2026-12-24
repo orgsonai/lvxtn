@@ -25,21 +25,6 @@ QString dataDirectory(const QString &wanted)
     return wanted.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : wanted;
 }
 
-// 設定の最初の値。ここに無い名前は使わない
-const QVariantHash &defaults()
-{
-    static const QVariantHash values{
-        {QStringLiteral("video.keepInBackground"), false},
-        {QStringLiteral("music.resumeAfterVideo"), true},
-        {QStringLiteral("music.playNext"), true},
-        {QStringLiteral("tabs.restore"), true},
-        {QStringLiteral("list.shown"), true},
-        {QStringLiteral("look.dark"), true},
-        {QStringLiteral("volume"), 100.0},
-    };
-    return values;
-}
-
 } // namespace
 
 Session::Session(QObject *parent, const QString &dataDir)
@@ -52,6 +37,12 @@ Session::Session(QObject *parent, const QString &dataDir)
     first.folder = QDir::homePath();
     m_tabs << first;
     m_folder.open(first.folder);
+
+    m_pool.setLimit(m_preferences.value(QStringLiteral("encode.parallel")).toInt());
+    connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
+        if (key == QLatin1String("encode.parallel"))
+            m_pool.setLimit(m_preferences.value(key).toInt());
+    });
 
     m_save.setSingleShot(true);
     m_save.setInterval(1000);
@@ -86,7 +77,7 @@ void Session::restore(const QStringList &paths)
     if (m_restored)
         return;
     m_restored = true;
-    if (setting(QStringLiteral("tabs.restore")).toBool()) {
+    if (enabled("tabs.restore")) {
         const QJsonObject all =
             QJsonDocument::fromJson(QSettings().value(QStringLiteral("session")).toString().toUtf8()).object();
         const QJsonArray saved = all.value(QLatin1String("tabs")).toArray();
@@ -129,28 +120,6 @@ void Session::restore(const QStringList &paths)
         const Tab &now = m_tabs[m_current];
         open(QFileInfo(path).absoluteFilePath(), !now.path.isEmpty());
     }
-}
-
-QVariant Session::setting(const QString &key) const
-{
-    const QVariant value = QSettings().value(key, defaults().value(key));
-    // 設定ファイルからは文字で返ってくるので、最初の値と同じ型にそろえる
-    QVariant typed = value;
-    if (defaults().contains(key) && !typed.convert(defaults().value(key).metaType()))
-        return defaults().value(key);
-    return typed;
-}
-
-void Session::setSetting(const QString &key, const QVariant &value)
-{
-    if (!defaults().contains(key)) {
-        qWarning("知らない設定: %s", qPrintable(key));
-        return;
-    }
-    if (setting(key) == value)
-        return;
-    QSettings().setValue(key, value);
-    emit settingChanged(key);
 }
 
 // ---- 開く
@@ -319,7 +288,7 @@ void Session::leaveCurrent()
     tab.hasSound = m_state.videoHasSound;
     tab.playing = m_state.videoPlaying;
     tab.ended = m_state.videoEnded;
-    tab.inBackground = tab.playing && setting(QStringLiteral("video.keepInBackground")).toBool();
+    tab.inBackground = tab.playing && enabled("video.keepInBackground");
 }
 
 Event Session::arrival(const Tab &tab, bool closing) const
@@ -596,7 +565,7 @@ void Session::musicEnded()
 {
     if (!m_state.musicPlaying)
         return;
-    if (setting(QStringLiteral("music.playNext")).toBool()) {
+    if (enabled("music.playNext")) {
         if (m_source) {
             // 鳴っていた曲が外されていたら、どこの次か分からないので止まる
             const int row = m_source->current();
@@ -677,6 +646,18 @@ void Session::videoEnded(int id)
     if (row < 0)
         return;
     Tab &tab = m_tabs[row];
+    const QString after = m_preferences.value(QStringLiteral("video.afterEnd")).toString();
+    if (after == QLatin1String("repeat") && (row == m_current || tab.inBackground)) {
+        emit playVideo(id); // 終わった所からの再生は、頭からになる
+        return;
+    }
+    if (after == QLatin1String("next") && row == m_current && tab.kind == MediaKind::Video) {
+        const QString next = m_folder.neighbor(tab.path, 1, MediaKind::Video);
+        if (!next.isEmpty()) {
+            open(next);
+            return;
+        }
+    }
     Event event;
     if (row == m_current) {
         event.kind = Event::VideoEnded;
@@ -710,8 +691,8 @@ void Session::videoFailed(int id, const QString &reason)
 void Session::apply(const Event &event, int leaving, int entering)
 {
     PlaybackPolicy::Settings settings;
-    settings.keepBackgroundVideo = setting(QStringLiteral("video.keepInBackground")).toBool();
-    settings.resumeMusicAfterVideo = setting(QStringLiteral("music.resumeAfterVideo")).toBool();
+    settings.keepBackgroundVideo = enabled("video.keepInBackground");
+    settings.resumeMusicAfterVideo = enabled("music.resumeAfterVideo");
     const PlaybackPolicy::Decision decision = PlaybackPolicy::decide(m_state, event, settings);
     m_state = decision.state;
 

@@ -50,6 +50,7 @@ public:
     // gain は音量揃えで動かす量（dB）。この 1 本にだけ効く
     Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0);
     Q_INVOKABLE void setGain(double gain);
+    Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void seekTo(double seconds);

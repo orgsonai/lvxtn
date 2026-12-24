@@ -1,0 +1,117 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Lvxtn
+
+// 割り当てたいキーかマウスを、実際に押してもらう。
+// 何でも割り当てられるように、Esc も受け付ける。やめるのはボタンだけ
+Rectangle {
+    id: capture
+
+    required property var actions
+    property string action: ""
+    property string pending: ""   // ほかの操作と重なって、返事を待っているもの
+    property var conflicts: []
+    readonly property bool shown: action !== ""
+    signal finished(string action, string input)
+
+    function begin(id: string) {
+        action = id
+        pending = ""
+        conflicts = []
+        forceActiveFocus()
+    }
+    function end(input: string) {
+        const id = action
+        action = ""
+        finished(id, input)
+    }
+    function got(input: string) {
+        if (!shown || pending || !input)
+            return
+        conflicts = actions.bind(action, input)
+        if (conflicts.length > 0)
+            pending = input
+        else
+            end(input)
+    }
+
+    visible: shown
+    color: Theme.ground
+    Keys.onPressed: event => {
+        // 重なった時の返事は、下のボタンをキーでも選べるように通す
+        if (pending)
+            return
+        event.accepted = true
+        if (!event.isAutoRepeat)
+            got(actions.fromKey(event.key, event.modifiers))
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        // 1 回押したのか、ダブルクリックの途中かは、少し待たないと分からない
+        onClicked: mouse => {
+            once.input = capture.actions.fromMouse(mouse.button, mouse.modifiers, false)
+            once.restart()
+        }
+        onDoubleClicked: mouse => {
+            once.stop()
+            capture.got(capture.actions.fromMouse(mouse.button, mouse.modifiers, true))
+        }
+        onWheel: wheel => capture.got(capture.actions.fromWheel(wheel.angleDelta.y, wheel.modifiers))
+        Timer {
+            id: once
+            property string input: ""
+            interval: Application.styleHints.mouseDoubleClickInterval
+            onTriggered: capture.got(input)
+        }
+    }
+
+    Column {
+        anchors.centerIn: parent
+        width: Math.min(460, parent.width - 48)
+        spacing: 16
+
+        Text {
+            width: parent.width
+            text: qsTr("「%1」に割り当てる").arg(capture.actions.label(capture.action))
+            color: Theme.ink
+            font.pixelSize: Theme.titleSize
+            wrapMode: Text.Wrap
+        }
+        Text {
+            width: parent.width
+            text: capture.pending
+                  ? qsTr("%1 は「%2」で使っています。こちらに替えると、そちらからは外れます。")
+                        .arg(capture.actions.describe(capture.pending))
+                        .arg(capture.conflicts.map(id => capture.actions.label(id)).join("」「"))
+                  : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す。Ctrl・Shift・Alt と一緒でも構いません。")
+            color: Theme.sub
+            font.pixelSize: Theme.textSize
+            wrapMode: Text.Wrap
+        }
+        Row {
+            spacing: Theme.gap
+            FlatButton {
+                visible: capture.pending
+                text: qsTr("こちらに替える")
+                framed: true
+                onClicked: {
+                    capture.actions.bind(capture.action, capture.pending, true)
+                    capture.end(capture.pending)
+                }
+            }
+            FlatButton {
+                visible: capture.pending
+                text: qsTr("ほかのを押す")
+                onClicked: capture.begin(capture.action)
+            }
+            FlatButton {
+                focusPolicy: Qt.NoFocus
+                text: qsTr("やめる")
+                onClicked: capture.end("")
+            }
+        }
+    }
+}

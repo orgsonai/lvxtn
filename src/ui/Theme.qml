@@ -16,12 +16,15 @@ QtObject {
     // 使うのは「今鳴っている・映っているもの」と再生位置だけ
     readonly property color accent: dark ? "#22c55e" : "#16803c"
 
-    readonly property int target: 40   // 押す所の大きさ
-    readonly property int gap: 12
-    readonly property int bar: 56
-    readonly property int textSize: 14
-    readonly property int smallSize: 13
-    readonly property int titleSize: 22
+    // 文字と間隔の大きさ（設定）
+    property real scale: 1
+    readonly property int target: Math.round(40 * scale) // 押す所の大きさ
+    readonly property int row: Math.round(44 * scale)    // 一覧の 1 行
+    readonly property int gap: Math.round(12 * scale)
+    readonly property int bar: Math.round(56 * scale)
+    readonly property int textSize: Math.round(14 * scale)
+    readonly property int smallSize: Math.round(13 * scale)
+    readonly property int titleSize: Math.round(22 * scale)
     readonly property int fade: 120
 
     function clock(seconds: real): string {

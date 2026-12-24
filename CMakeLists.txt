@@ -29,6 +29,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
+    src/app/Preferences.cpp src/app/Preferences.h
     src/app/Session.cpp src/app/Session.h
     src/app/TaskPool.cpp src/app/TaskPool.h
     src/app/TrackCache.cpp src/app/TrackCache.h
@@ -46,7 +47,7 @@ qt_add_qml_module(lvxtn
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
-        src/ui/PlaylistView.qml src/ui/EncodePanel.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/PlaylistView.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
@@ -57,7 +58,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist ReadAhead Session ViewTransform)
+foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Session ViewTransform)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

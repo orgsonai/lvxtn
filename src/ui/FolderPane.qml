@@ -97,7 +97,7 @@ Rectangle {
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
                 width: list.width
-                height: 44
+                height: Theme.row
                 color: path === pane.session.path ? Theme.raised : hover.hovered ? Theme.ground : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: name

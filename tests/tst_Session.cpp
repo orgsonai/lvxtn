@@ -133,7 +133,7 @@ private slots:
 
     void backgroundVideoMayGoOn()
     {
-        m_session->setSetting(QStringLiteral("video.keepInBackground"), true);
+        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), true);
         openFile(QStringLiteral("1.mp3"));
         openFile(QStringLiteral("v.mp4"));
         const int id = m_session->currentId();
@@ -143,6 +143,29 @@ private slots:
         QVERIFY(asked().isEmpty());
         m_session->videoEnded(id);
         QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+    }
+
+    void whatComesAfterAVideo()
+    {
+        Preferences *preferences = m_session->preferences();
+        const QString key = QStringLiteral("video.afterEnd");
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+        QVERIFY(preferences->set(key, QStringLiteral("repeat")));
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
+        QVERIFY(m_session->state().videoPlaying);
+
+        QVERIFY(preferences->set(key, QStringLiteral("next")));
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("load%1").arg(id)});
+        QVERIFY(m_session->path().endsWith(QStringLiteral("w.mp4")));
+        m_session->videoLoaded(id, true);
+        m_session->videoEnded(id); // 最後の 1 本
+        QVERIFY(asked().isEmpty());
+        QVERIFY(m_session->state().videoEnded);
     }
 
     void closingAndReopening()

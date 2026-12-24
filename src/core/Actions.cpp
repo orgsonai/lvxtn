@@ -1,6 +1,9 @@
 #include "Actions.h"
 
 #include <QKeySequence>
+#include <QSet>
+
+#include <utility>
 
 namespace {
 
@@ -59,6 +62,7 @@ QList<Actions::Action> Actions::defaults()
         {text("tab.next"), text("次のタブ"), Common, {key(Qt::Key_Tab, ctrl)}},
         {text("tab.previous"), text("前のタブ"), Common, {key(Qt::Key_Tab, ctrl | shift)}},
         {text("view.list"), text("一覧を出す / 隠す"), Common, {key(Qt::Key_L)}},
+        {text("settings.open"), text("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("playlist.new"), text("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
 
         {text("image.next"), text("次の画像"), Image, {key(Qt::Key_Right)}},
@@ -72,8 +76,8 @@ QList<Actions::Action> Actions::defaults()
         {text("playlist.moveDown"), text("選んだ曲を下へ"), Music, {key(Qt::Key_Down, int(Qt::AltModifier))}},
         {text("playlist.remove"), text("選んだ曲を外す"), Music, {key(Qt::Key_Delete)}},
 
-        {text("video.back"), text("5 秒戻る"), Video, {key(Qt::Key_Left)}},
-        {text("video.forward"), text("5 秒進む"), Video, {key(Qt::Key_Right)}},
+        {text("video.back"), text("戻る"), Video, {key(Qt::Key_Left)}},
+        {text("video.forward"), text("進む"), Video, {key(Qt::Key_Right)}},
         {text("video.volumeUp"), text("音量を上げる（動画）"), Video, {fromWheel(1, 0)}},
         {text("video.volumeDown"), text("音量を下げる（動画）"), Video, {fromWheel(-1, 0)}},
         {text("video.nextSection"), text("次の区切り"), Video, {key(Qt::Key_PageDown, shift)}},
@@ -232,5 +236,157 @@ void Actions::unbind(const QString &id, const QString &input)
 void Actions::resetToDefaults()
 {
     m_actions = defaults();
+    emit bindingsChanged();
+}
+
+const Actions::Action &Actions::original(const QString &id)
+{
+    static const QList<Action> list = defaults();
+    static const Action none{};
+    for (const Action &action : list) {
+        if (action.id == id)
+            return action;
+    }
+    return none;
+}
+
+bool Actions::isDefault(const QString &id) const
+{
+    return inputs(id) == original(id).inputs;
+}
+
+QStringList Actions::reset(const QString &id, bool replace)
+{
+    const Action *target = find(id);
+    if (!target)
+        return {};
+    const QStringList wanted = original(id).inputs;
+    QStringList conflicts;
+    for (const Action &action : std::as_const(m_actions)) {
+        if (action.id == id || action.context != target->context)
+            continue;
+        for (const QString &input : wanted) {
+            if (action.inputs.contains(input) && !conflicts.contains(action.id))
+                conflicts << action.id;
+        }
+    }
+    if (!conflicts.isEmpty() && !replace)
+        return conflicts;
+    for (Action &action : m_actions) {
+        if (action.id == id) {
+            action.inputs = wanted;
+        } else if (conflicts.contains(action.id)) {
+            for (const QString &input : wanted)
+                action.inputs.removeAll(input);
+        }
+    }
+    emit bindingsChanged();
+    return {};
+}
+
+QString Actions::describe(const QString &input)
+{
+    static const QList<std::pair<QString, QString>> names{
+        {QStringLiteral("MouseLeftDouble"), tr("左ダブルクリック")},
+        {QStringLiteral("MouseRightDouble"), tr("右ダブルクリック")},
+        {QStringLiteral("MouseMiddleDouble"), tr("中ダブルクリック")},
+        {QStringLiteral("MouseLeft"), tr("左クリック")},
+        {QStringLiteral("MouseRight"), tr("右クリック")},
+        {QStringLiteral("MouseMiddle"), tr("中クリック")},
+        {QStringLiteral("MouseBack"), tr("マウスの戻るボタン")},
+        {QStringLiteral("MouseForward"), tr("マウスの進むボタン")},
+        {QStringLiteral("WheelUp"), tr("ホイール上")},
+        {QStringLiteral("WheelDown"), tr("ホイール下")},
+        {QStringLiteral("Left"), QStringLiteral("←")},
+        {QStringLiteral("Right"), QStringLiteral("→")},
+        {QStringLiteral("Up"), QStringLiteral("↑")},
+        {QStringLiteral("Down"), QStringLiteral("↓")},
+        {QStringLiteral("PgUp"), QStringLiteral("PageUp")},
+        {QStringLiteral("PgDown"), QStringLiteral("PageDown")},
+    };
+    // 「Ctrl++」のように、+ そのもののこともあるので、前から外していく
+    QString rest = input;
+    QString text;
+    for (const char *modifier : {"Ctrl+", "Shift+", "Alt+", "Meta+"}) {
+        const QLatin1String word(modifier);
+        if (rest.size() > word.size() && rest.startsWith(word)) {
+            text += QString(word).chopped(1) + QStringLiteral(" + ");
+            rest.remove(0, word.size());
+        }
+    }
+    for (const auto &[name, label] : names) {
+        if (rest == name)
+            return text + label;
+    }
+    return text + rest;
+}
+
+QString Actions::scene(const QString &id) const
+{
+    const Action *action = find(id);
+    switch (action ? action->context : Common) {
+    case Video:
+        return tr("動画");
+    case Image:
+        return tr("画像");
+    case ImageEdit:
+        return tr("画像の編集");
+    case Music:
+        return tr("プレイリスト");
+    case DiscMenu:
+        return tr("ディスクのメニュー");
+    case Common:
+        break;
+    }
+    return tr("いつでも");
+}
+
+QStringList Actions::hiddenBy(const QString &id, const QString &input) const
+{
+    QStringList result;
+    const Action *target = find(id);
+    if (!target || target->context != Common)
+        return result;
+    for (const Action &action : m_actions) {
+        if (action.context != Common && action.inputs.contains(input))
+            result << action.id;
+    }
+    return result;
+}
+
+QVariantMap Actions::changes() const
+{
+    QVariantMap result;
+    for (const Action &action : m_actions) {
+        if (!isDefault(action.id))
+            result.insert(action.id, action.inputs);
+    }
+    return result;
+}
+
+void Actions::applyChanges(const QVariantMap &changes)
+{
+    m_actions = defaults();
+    QSet<std::pair<int, QString>> taken;
+    for (Action &action : m_actions) {
+        if (!changes.contains(action.id))
+            continue;
+        action.inputs.clear();
+        const QStringList wanted = changes.value(action.id).toStringList();
+        for (const QString &input : wanted) {
+            const std::pair<int, QString> place(action.context, input);
+            if (input.isEmpty() || taken.contains(place))
+                continue;
+            taken.insert(place);
+            action.inputs << input;
+        }
+    }
+    // 新しい版で増えた最初の割り当てより、自分で決めたものを優先する
+    for (Action &action : m_actions) {
+        if (!changes.contains(action.id)) {
+            action.inputs.removeIf(
+                [&](const QString &input) { return taken.contains(std::pair<int, QString>(action.context, input)); });
+        }
+    }
     emit bindingsChanged();
 }
