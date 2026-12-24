@@ -4,6 +4,7 @@
 #include "PlaybackPolicy.h"
 #include "Preferences.h"
 #include "Shuffle.h"
+#include "SongDetails.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 
@@ -29,6 +30,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
+    Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
     Q_PROPERTY(bool musicPlaying READ musicPlaying NOTIFY playbackChanged)
     Q_PROPERTY(QString musicPath READ musicPath NOTIFY playbackChanged)
@@ -56,6 +58,7 @@ public:
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
     Preferences *preferences() { return &m_preferences; }
+    SongDetails *song() { return &m_song; }
     bool hasMusic() const { return m_state.hasMusic; }
     bool musicPlaying() const { return m_state.musicPlaying; }
     QString musicPath() const { return m_musicPath; }
@@ -177,6 +180,7 @@ private:
     QStringList m_queue;
     QString m_musicPath;
     Shuffle m_shuffle;
+    SongDetails m_song;
 
     QList<PlaylistModel *> m_playlists; // 一度開いたもの。閉じても、鳴らす・変換するために残す
     QString m_message;

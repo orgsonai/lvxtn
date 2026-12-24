@@ -30,6 +30,10 @@ struct Lyrics {
     double sungCharacters(int line, qint64 time) const;
 
     static Lyrics parse(const QString &text);
+    static Lyrics parseSrt(const QString &text);
+    static Lyrics parseAss(const QString &text); // \k の印があれば、文字ごとの時刻にする
+    // 拡張子で読み方を選ぶ。知らないものは parse
+    static Lyrics parseFile(const QString &text, const QString &suffix);
     // karaoke を切ると、行の時刻だけを書く
     QString toLrc(bool karaoke = true) const;
 

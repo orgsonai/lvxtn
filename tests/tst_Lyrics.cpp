@@ -59,6 +59,32 @@ private slots:
         QCOMPARE(l.toLrc(false), QStringLiteral("[00:10.00]夜明け\n[01:02.03]朝\n"));
     }
 
+    void srt()
+    {
+        const Lyrics l = Lyrics::parseFile(
+            QStringLiteral("1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>一行目</i>\r\nつづき\r\n\r\n2\r\n01:00:04,000 --> 01:00:05,000\r\n二行目"),
+            QStringLiteral("SRT"));
+        QCOMPARE(l.lines.size(), 2);
+        QCOMPARE(l.lines[0].start, 1500);
+        QCOMPARE(l.lines[0].text(), QStringLiteral("一行目 つづき"));
+        QCOMPARE(l.lines[1].start, 3604000);
+    }
+
+    void ass()
+    {
+        const Lyrics l = Lyrics::parseFile(
+            QStringLiteral("[Events]\nComment: 0,0:00:00.00,0:00:01.00,,,0,0,0,,x\n"
+                           "Dialogue: 0,0:00:20.00,0:00:21.00,Default,,0,0,0,,ふつう, の\\N行\r\n"
+                           "Dialogue: 0,0:00:10.00,0:00:12.00,Default,,0,0,0,,{\\an8\\k40}夜{\\kf100}明け\r\n"),
+            QStringLiteral("ass"));
+        QCOMPARE(l.lines.size(), 2);
+        QCOMPARE(l.lines[0].text(), QStringLiteral("夜明け"));
+        QCOMPARE(l.lines[0].end, 11400);
+        QCOMPARE(l.sungCharacters(0, 10900), 2.0);
+        QCOMPARE(l.lines[1].text(), QStringLiteral("ふつう, の 行"));
+        QCOMPARE(l.sungCharacters(1, 20100), 8.0);
+    }
+
     void names()
     {
         const QStringList names = Lyrics::candidateNames(QStringLiteral("/音楽/01. 朝.flac"));

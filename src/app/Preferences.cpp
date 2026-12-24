@@ -56,6 +56,8 @@ const QList<Item> &table()
         {"encode.parallel", "変換", "同時に変換する曲数", "少なくすると、変換している間もほかの作業が重くなりません。", 0,
          {{0, "CPU に合わせる"}, {1, "1 曲"}, {2, "2 曲"}, {4, "4 曲"}}},
 
+        {"lyrics.besideList", "", "", "", true, {}},   // プレイリストの横
+        {"lyrics.besideImage", "", "", "", false, {}}, // 画像の横
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
     };

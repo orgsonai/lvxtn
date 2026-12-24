@@ -16,6 +16,12 @@ ApplicationWindow {
     readonly property bool wide: width >= 640
     readonly property var prefs: core.preferences.values
     property bool settingsShown: false
+    // 歌詞は、プレイリストの横と画像の横で別々に覚える。曲だけの時はいつも出す
+    readonly property string lyricsKey: core.kind === "playlist" ? "lyrics.besideList"
+                                        : core.kind === "image" ? "lyrics.besideImage" : ""
+    readonly property bool songAlone: core.hasMusic && core.kind === "audio"
+    readonly property bool lyricsShown: core.hasMusic && (songAlone || (lyricsKey !== "" && prefs[lyricsKey]
+        && (core.song.lines.length > 0 || (core.kind === "playlist" && String(core.song.cover) !== ""))))
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
                                     && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
@@ -76,6 +82,7 @@ ApplicationWindow {
             listShown = !listShown
             core.preferences.set("list.shown", listShown)
             break
+        case "view.lyrics": toggleLyrics(); break
         case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
@@ -124,6 +131,17 @@ ApplicationWindow {
         if (action)
             run(action)
         return action !== ""
+    }
+
+    function toggleLyrics() {
+        if (lyricsKey === "")
+            return
+        const on = !prefs[lyricsKey]
+        core.preferences.set(lyricsKey, on)
+        if (on && !core.hasMusic)
+            core.message = qsTr("曲を鳴らすと、歌詞が出ます。")
+        else if (on && !lyricsShown)
+            core.message = qsTr("この曲の歌詞は見つかりませんでした。")
     }
 
     function setVolume(value: real) {
@@ -264,6 +282,7 @@ ApplicationWindow {
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
+                    anchors.rightMargin: songView.beside ? songView.width : 0
                     visible: here
                     onMovieChanged: {
                         if (here)
@@ -302,6 +321,7 @@ ApplicationWindow {
             MouseArea {
                 id: pointer
                 anchors.fill: parent
+                anchors.rightMargin: songView.beside ? songView.width : 0
                 visible: core.kind !== "playlist"
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
@@ -337,6 +357,26 @@ ApplicationWindow {
                 onWheel: wheel => window.dispatch(keymap.fromWheel(wheel.angleDelta.y, wheel.modifiers))
             }
 
+            SongView {
+                id: songView
+                readonly property bool beside: visible && !large && screen.width >= 640
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: large || screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
+                visible: window.lyricsShown
+                large: window.songAlone
+                song: core.song
+                player: music
+                title: core.musicTitle
+                Rectangle {
+                    width: 1
+                    height: parent.height
+                    color: Theme.line
+                    visible: songView.beside
+                }
+            }
+
             DropArea {
                 id: drop
                 anchors.fill: parent
@@ -351,7 +391,7 @@ ApplicationWindow {
             Column {
                 anchors.centerIn: parent
                 width: Math.min(500, parent.width - 48)
-                visible: core.kind === "" || core.kind === "audio"
+                visible: (core.kind === "" || core.kind === "audio") && !window.songAlone
                 spacing: 20
 
                 Text {

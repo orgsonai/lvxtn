@@ -24,6 +24,9 @@ struct MediaInfo {
     static QStringList probeArguments(const QString &path);
     static std::optional<MediaInfo> parseProbe(const QByteArray &json);
 
+    // 曲の中に入っている歌詞。無ければ空
+    static QString parseLyrics(const QByteArray &json);
+
     static QStringList loudnessArguments(const QString &path);
     static std::optional<Loudness::Track> parseLoudness(const QByteArray &log);
 

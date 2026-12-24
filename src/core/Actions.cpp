@@ -63,6 +63,7 @@ QList<Actions::Action> Actions::defaults()
         {text("tab.next"), text("次のタブ"), Common, {key(Qt::Key_Tab, ctrl)}},
         {text("tab.previous"), text("前のタブ"), Common, {key(Qt::Key_Tab, ctrl | shift)}},
         {text("view.list"), text("一覧を出す / 隠す"), Common, {key(Qt::Key_L)}},
+        {text("view.lyrics"), text("歌詞を出す / 隠す"), Common, {key(Qt::Key_K)}},
         {text("settings.open"), text("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("playlist.new"), text("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
 

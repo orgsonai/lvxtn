@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace {
 
@@ -68,6 +69,32 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
     info.album = read("album");
     info.track = read("track");
     return info;
+}
+
+QString MediaInfo::parseLyrics(const QByteArray &json)
+{
+    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    QList<QJsonObject> places{root.value(QLatin1String("format")).toObject().value(QLatin1String("tags")).toObject()};
+    for (const QJsonValue &stream : root.value(QLatin1String("streams")).toArray())
+        places << stream.toObject().value(QLatin1String("tags")).toObject();
+    QString found;
+    for (const QJsonObject &tags : std::as_const(places)) {
+        for (auto it = tags.begin(); it != tags.end(); ++it) {
+            // MP3 は「lyrics-jpn」のように、後ろに言葉の種類が付く
+            const QString key = it.key().toLower();
+            if (key != QLatin1String("lyrics") && !key.startsWith(QLatin1String("lyrics-"))
+                && key != QLatin1String("unsyncedlyrics") && key != QLatin1String("syncedlyrics"))
+                continue;
+            const QString text = it.value().toString();
+            if (text.trimmed().isEmpty())
+                continue;
+            if (text.contains(QRegularExpression(QStringLiteral(R"(\[\d+:\d\d)"))))
+                return text; // 時刻の付いた方を優先する
+            if (found.isEmpty())
+                found = text;
+        }
+    }
+    return found;
 }
 
 QStringList MediaInfo::loudnessArguments(const QString &path)

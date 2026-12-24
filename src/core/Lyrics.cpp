@@ -135,6 +135,115 @@ Lyrics Lyrics::parse(const QString &source)
     return lyrics;
 }
 
+Lyrics Lyrics::parseSrt(const QString &source)
+{
+    static const QRegularExpression times(
+        QStringLiteral(R"(^\s*(\d+):(\d\d):(\d\d)[,.](\d{1,3})\s*-->\s*(\d+):(\d\d):(\d\d)[,.](\d{1,3}))"));
+    static const QRegularExpression markup(QStringLiteral(R"(<[^>]*>|\{\\[^}]*\})"));
+    const auto at = [](const QRegularExpressionMatch &m, int i) {
+        return ((m.captured(i).toLongLong() * 60 + m.captured(i + 1).toLongLong()) * 60
+                + m.captured(i + 2).toLongLong()) * 1000 + m.captured(i + 3).leftJustified(3, QLatin1Char('0')).toLongLong();
+    };
+    Lyrics lyrics;
+    Line line;
+    QStringList words;
+    const auto close = [&] {
+        const QString text = words.join(QLatin1Char(' ')).remove(markup).trimmed();
+        if (line.start >= 0 && !text.isEmpty()) {
+            line.parts = {Part{-1, text}};
+            lyrics.lines << line;
+        }
+        line = {};
+        words.clear();
+    };
+    for (const QString &row : source.split(QLatin1Char('\n'))) {
+        const auto match = times.match(row);
+        if (match.hasMatch()) {
+            close();
+            line.start = at(match, 1);
+            line.end = at(match, 5);
+        } else if (row.trimmed().isEmpty()) {
+            close();
+        } else if (line.start >= 0) {
+            words << row.trimmed();
+        }
+    }
+    close();
+    std::stable_sort(lyrics.lines.begin(), lyrics.lines.end(),
+                     [](const Line &a, const Line &b) { return a.start < b.start; });
+    return lyrics;
+}
+
+Lyrics Lyrics::parseAss(const QString &source)
+{
+    static const QRegularExpression times(QStringLiteral(R"(^(\d+):(\d\d):(\d\d)[.:](\d{1,3})$)"));
+    static const QRegularExpression block(QStringLiteral(R"(\{([^}]*)\})"));
+    static const QRegularExpression beat(QStringLiteral(R"(\\[kK][fo]?(\d+))"));
+    const auto at = [](const QString &text) -> qint64 {
+        const auto m = times.match(text.trimmed());
+        return m.hasMatch() ? ((m.captured(1).toLongLong() * 60 + m.captured(2).toLongLong()) * 60
+                               + m.captured(3).toLongLong()) * 1000
+                + m.captured(4).leftJustified(3, QLatin1Char('0')).toLongLong()
+                            : -1;
+    };
+    Lyrics lyrics;
+    for (const QString &row : source.split(QLatin1Char('\n'))) {
+        if (!row.startsWith(QLatin1String("Dialogue:")))
+            continue;
+        // 10 個目が台詞。台詞の中のコンマは区切りではない
+        const QString body = row.section(QLatin1Char(','), 9).trimmed();
+        Line line;
+        line.start = at(row.section(QLatin1Char(','), 1, 1));
+        const qint64 end = at(row.section(QLatin1Char(','), 2, 2));
+        if (line.start < 0)
+            continue;
+        qint64 next = line.start;
+        qint64 start = -1;
+        qsizetype from = 0;
+        const auto add = [&](QString words) {
+            words.replace(QLatin1String("\\N"), QLatin1String(" ")).replace(QLatin1String("\\n"), QLatin1String(" "))
+                .replace(QLatin1String("\\h"), QLatin1String(" "));
+            if (words.isEmpty())
+                return;
+            if (!line.parts.isEmpty() && line.parts.last().start == start)
+                line.parts.last().text += words;
+            else
+                line.parts << Part{start, words};
+        };
+        for (auto it = block.globalMatch(body); it.hasNext();) {
+            const auto tag = it.next();
+            add(body.mid(from, tag.capturedStart() - from));
+            for (auto beats = beat.globalMatch(tag.captured(1)); beats.hasNext();) {
+                start = next;
+                next += beats.next().captured(1).toLongLong() * 10;
+            }
+            from = tag.capturedEnd();
+        }
+        add(body.mid(from));
+        if (line.text().trimmed().isEmpty())
+            continue;
+        const bool karaoke = line.parts.last().start >= 0;
+        line.end = karaoke ? next : end;
+        for (Part &part : line.parts) {
+            if (karaoke && part.start < 0)
+                part.start = line.start;
+        }
+        lyrics.lines << line;
+    }
+    std::stable_sort(lyrics.lines.begin(), lyrics.lines.end(),
+                     [](const Line &a, const Line &b) { return a.start < b.start; });
+    return lyrics;
+}
+
+Lyrics Lyrics::parseFile(const QString &text, const QString &suffix)
+{
+    if (suffix.compare(QLatin1String("srt"), Qt::CaseInsensitive) == 0)
+        return parseSrt(text);
+    if (suffix.compare(QLatin1String("ass"), Qt::CaseInsensitive) == 0)
+        return parseAss(text);
+    return parse(text);
+}
+
 bool Lyrics::timed() const
 {
     return std::any_of(lines.cbegin(), lines.cend(), [](const Line &line) { return line.start >= 0; });

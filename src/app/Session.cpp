@@ -515,6 +515,7 @@ double Session::currentGain() const
 
 void Session::startCurrentMusic(bool byUser)
 {
+    m_song.open(m_musicPath);
     if (byUser) {
         Event event;
         event.kind = Event::OpenMusic;
