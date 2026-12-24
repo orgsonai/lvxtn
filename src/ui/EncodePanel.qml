@@ -86,6 +86,63 @@ Rectangle {
                 columnSpacing: 16
                 rowSpacing: panel.narrow ? 4 : 8
 
+                Label { text: qsTr("設定") }
+                Flow {
+                    id: presetRow
+                    Layout.fillWidth: true
+                    spacing: 8
+                    property bool naming: false
+                    readonly property var names: panel.encoder.presets
+                    readonly property string now: names.length > 0 ? panel.encoder.presetOf(panel.settings) : ""
+                    function keep() {
+                        if (!presetName.text.trim())
+                            return
+                        panel.encoder.savePreset(presetName.text, panel.settings)
+                        naming = false
+                    }
+                    Choice {
+                        visible: presetRow.names.length > 0 && !presetRow.naming
+                        implicitWidth: 220
+                        Accessible.name: qsTr("名前を付けて残した設定")
+                        options: presetRow.names.map(n => ({ value: n, label: n }))
+                        current: presetRow.now
+                        displayText: presetRow.now || qsTr("残した設定から選ぶ")
+                        onPicked: value => {
+                            panel.settings = panel.encoder.preset(value)
+                            panel.refresh()
+                        }
+                    }
+                    FlatButton {
+                        visible: !presetRow.naming && !presetRow.now
+                        text: qsTr("今の設定に名前を付けて残す")
+                        onClicked: {
+                            presetRow.naming = true
+                            presetName.text = ""
+                            presetName.forceActiveFocus()
+                        }
+                    }
+                    FlatButton {
+                        visible: !presetRow.naming && presetRow.now
+                        text: qsTr("この設定を消す")
+                        onClicked: panel.encoder.removePreset(presetRow.now)
+                    }
+                    Field {
+                        id: presetName
+                        visible: presetRow.naming
+                        width: 220
+                        placeholderText: qsTr("名前（例: 車で聴く用）")
+                        onAccepted: presetRow.keep()
+                        Keys.onEscapePressed: presetRow.naming = false
+                    }
+                    FlatButton {
+                        visible: presetRow.naming
+                        enabled: presetName.text.trim() !== ""
+                        text: presetRow.names.includes(presetName.text.trim()) ? qsTr("上書きする") : qsTr("残す")
+                        onClicked: presetRow.keep()
+                    }
+                    FlatButton { visible: presetRow.naming; text: qsTr("やめる"); onClicked: presetRow.naming = false }
+                }
+
                 Label { text: qsTr("形式") }
                 Flow {
                     Layout.fillWidth: true

@@ -88,6 +88,53 @@ QVariantMap Encoder::settings() const
     return map;
 }
 
+QStringList Encoder::presets() const
+{
+    return QSettings().value(QStringLiteral("encodePresets")).toMap().keys();
+}
+
+QVariantMap Encoder::preset(const QString &name) const
+{
+    QVariantMap map = settings(); // 後の版で増えた項目は、今の値のままにする
+    map.insert(QSettings().value(QStringLiteral("encodePresets")).toMap().value(name).toMap());
+    return map;
+}
+
+QString Encoder::presetOf(const QVariantMap &settings) const
+{
+    const QVariantMap all = QSettings().value(QStringLiteral("encodePresets")).toMap();
+    for (auto it = all.cbegin(); it != all.cend(); ++it) {
+        const QVariantMap saved = it.value().toMap();
+        bool same = true;
+        for (auto row = saved.cbegin(); row != saved.cend(); ++row)
+            same = same && settings.value(row.key()) == row.value();
+        if (same)
+            return it.key();
+    }
+    return {};
+}
+
+void Encoder::savePreset(const QString &name, const QVariantMap &settings)
+{
+    const QString clean = name.simplified();
+    if (clean.isEmpty())
+        return;
+    QVariantMap kept = settings;
+    kept.remove(QStringLiteral("onlySelected")); // これだけは毎回選ぶ
+    QVariantMap all = QSettings().value(QStringLiteral("encodePresets")).toMap();
+    all.insert(clean, kept);
+    QSettings().setValue(QStringLiteral("encodePresets"), all);
+    emit presetsChanged();
+}
+
+void Encoder::removePreset(const QString &name)
+{
+    QVariantMap all = QSettings().value(QStringLiteral("encodePresets")).toMap();
+    all.remove(name);
+    QSettings().setValue(QStringLiteral("encodePresets"), all);
+    emit presetsChanged();
+}
+
 EncodePlan::Plan Encoder::plan(const QVariantMap &settings, QList<int> *entries) const
 {
     const bool onlySelected = settings.value(QStringLiteral("onlySelected")).toBool();

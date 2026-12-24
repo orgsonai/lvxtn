@@ -154,6 +154,25 @@ private slots:
         QCOMPARE(m_list->count(), 2);
     }
 
+    void namedEncodeSettings()
+    {
+        Encoder *encoder = m_list->encoder();
+        QVariantMap mine = encoder->settings();
+        mine.insert(QStringLiteral("format"), QStringLiteral("opus"));
+        mine.insert(QStringLiteral("bitrate"), 96.0); // 画面からは小数で来る
+        mine.insert(QStringLiteral("onlySelected"), true);
+        encoder->savePreset(QStringLiteral(" 車 "), mine);
+        QCOMPARE(encoder->presets(), QStringList{QStringLiteral("車")});
+        QCOMPARE(encoder->presetOf(mine), QStringLiteral("車"));
+        QCOMPARE(encoder->presetOf(encoder->settings()), QString());
+        const QVariantMap back = encoder->preset(QStringLiteral("車"));
+        QCOMPARE(back.value(QStringLiteral("format")).toString(), QStringLiteral("opus"));
+        QCOMPARE(back.value(QStringLiteral("bitrate")).toInt(), 96);
+        QCOMPARE(back.value(QStringLiteral("onlySelected")).toBool(), false);
+        encoder->removePreset(QStringLiteral("車"));
+        QVERIFY(encoder->presets().isEmpty());
+    }
+
     void findsMovedSongs()
     {
         for (const char *name : {"旧/A/01.flac", "旧/B/01.flac", "旧/B/02.flac"}) {

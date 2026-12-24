@@ -38,6 +38,13 @@ public:
     Q_INVOKABLE QVariantList formats() const;
     // 前に使った設定。初めてなら最初の値
     Q_INVOKABLE QVariantMap settings() const;
+    // 名前を付けて残した設定。同じ名前なら上書きする
+    Q_PROPERTY(QStringList presets READ presets NOTIFY presetsChanged)
+    QStringList presets() const;
+    Q_INVOKABLE QVariantMap preset(const QString &name) const;
+    Q_INVOKABLE QString presetOf(const QVariantMap &settings) const; // 今の設定と同じもの。無ければ空
+    Q_INVOKABLE void savePreset(const QString &name, const QVariantMap &settings);
+    Q_INVOKABLE void removePreset(const QString &name);
     // 始める前の見通し: {jobs, existing, skipped, lossyAgain, example}
     Q_INVOKABLE QVariantMap preview(const QVariantMap &settings) const;
     Q_INVOKABLE void start(const QVariantMap &settings);
@@ -48,6 +55,7 @@ public:
 signals:
     void changed();
     void progressChanged();
+    void presetsChanged();
 
 private:
     enum State { Waiting, Done, Failed, Stopped };
