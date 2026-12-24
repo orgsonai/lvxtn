@@ -22,7 +22,10 @@ namespace {
 
 QString dataDirectory(const QString &wanted)
 {
-    return wanted.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : wanted;
+    // AppDataLocation は lvxtn/lvxtn と 2 重になるので使わない
+    return wanted.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/lvxtn")
+        : wanted;
 }
 
 } // namespace

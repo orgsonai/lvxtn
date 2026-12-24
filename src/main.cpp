@@ -19,6 +19,8 @@ int main(int argc, char *argv[])
     // Qt が地域の設定を読んだ後に戻す。libmpv は小数点が「.」でないと動かない
     std::setlocale(LC_NUMERIC, "C");
 
+    // 設定の置き場（~/.config/lvxtn/）になる。決めないと「Unknown Organization」に入る
+    QGuiApplication::setOrganizationName(QStringLiteral("lvxtn"));
     QGuiApplication::setApplicationName(QStringLiteral("lvxtn"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("LVXTN"));
     QGuiApplication::setApplicationVersion(QStringLiteral(LVXTN_VERSION));
