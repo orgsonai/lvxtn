@@ -20,6 +20,7 @@ set(LVXTN_APP_ID com.zerotoship.lvxtn)
 # 画面なしでテストできる部分
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
+    src/core/Apng.cpp src/core/Apng.h
     src/core/Cue.cpp src/core/Cue.h
     src/core/CubeLut.cpp src/core/CubeLut.h
     src/core/EncodePlan.cpp src/core/EncodePlan.h
@@ -107,7 +108,7 @@ foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif 
 endforeach()
 qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
 target_include_directories(tst_AnimatedPicture PRIVATE src/player)
-target_link_libraries(tst_AnimatedPicture PRIVATE Qt6::Quick Qt6::Test)
+target_link_libraries(tst_AnimatedPicture PRIVATE lvxtn_core Qt6::Quick Qt6::Test)
 add_test(NAME AnimatedPicture COMMAND tst_AnimatedPicture)
 set_tests_properties(AnimatedPicture Photo PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 

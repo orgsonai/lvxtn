@@ -21,6 +21,8 @@ bool AnimatedPicture::moves(const QUrl &url)
 {
     if (!url.isLocalFile())
         return false; // まだ何も決まっていない
+    if (Apng::moves(url.toLocalFile()))
+        return true;
     QImageReader reader(url.toLocalFile());
     reader.setDecideFormatFromContent(true);
     return reader.supportsAnimation() && reader.imageCount() > 1;
@@ -32,14 +34,15 @@ void AnimatedPicture::setSource(const QUrl &source)
         return;
     m_source = source;
     m_timer.stop();
-    m_reader.reset();
+    restart();
     m_frames.clear();
     m_bytes = 0;
-    m_next = 0;
     m_frame = 0;
     m_count = 0;
     m_image = {};
-    if (!source.isEmpty()) {
+    if (Apng::moves(source.toLocalFile())) {
+        m_count = Apng(source.toLocalFile()).count();
+    } else if (!source.isEmpty()) {
         QImageReader counter(source.toLocalFile());
         counter.setDecideFormatFromContent(true);
         m_count = counter.imageCount();
@@ -52,19 +55,31 @@ void AnimatedPicture::setSource(const QUrl &source)
     update();
 }
 
+void AnimatedPicture::restart()
+{
+    m_reader.reset();
+    m_png.reset();
+    m_next = 0;
+}
+
 bool AnimatedPicture::readNext()
 {
-    if (!m_reader) {
+    if (!m_reader && !m_png) {
+        if (Apng::moves(m_source.toLocalFile()))
+            m_png = std::make_unique<Apng>(m_source.toLocalFile());
+    }
+    if (!m_reader && !m_png) {
         m_reader = std::make_unique<QImageReader>(m_source.toLocalFile());
         m_reader->setDecideFormatFromContent(true);
-        m_next = 0;
     }
     Frame frame;
-    if (!m_reader->read(&frame.image)) {
-        m_reader.reset();
+    int delay = 0;
+    if (!(m_png ? m_png->read(&frame.image, &delay) : m_reader->read(&frame.image))) {
+        restart();
         return false;
     }
-    const int delay = m_reader->nextImageDelay();
+    if (m_reader)
+        delay = m_reader->nextImageDelay();
     frame.delay = delay > 10 ? delay : 100; // 0 や 1 と書いてあるものは、ブラウザと同じ 0.1 秒にする
     const int number = m_next++;
     if (!m_frames.contains(number)) {
@@ -87,7 +102,7 @@ bool AnimatedPicture::show(int frame)
 {
     if (!m_frames.contains(frame)) {
         if (m_next > frame)
-            m_reader.reset(); // 前のコマは差分で作られるので、頭から読み直すしかない
+            restart(); // 前のコマは差分で作られるので、頭から読み直すしかない
         do {
             if (!readNext())
                 return false;

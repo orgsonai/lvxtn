@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Apng.h"
+
 #include <QImage>
 #include <QImageReader>
 #include <QMap>
@@ -10,7 +12,7 @@
 
 #include <memory>
 
-// 動く画像（GIF・WebP など）。Qt の AnimatedImage は、全部のコマを持たないと戻れないので自前で持つ。
+// 動く画像（GIF・WebP・APNG など）。Qt の AnimatedImage は、全部のコマを持たないと戻れないので自前で持つ。
 // 覚えておく量に上限を置き、消えたコマへ戻る時は頭から読み直す
 class AnimatedPicture : public QQuickItem
 {
@@ -58,11 +60,13 @@ private:
         int delay = 100;
     };
     bool show(int frame);
+    void restart(); // 次は頭から読む
     bool readNext(); // 次の 1 コマを読んで覚える
     void advance();
 
     QUrl m_source;
     std::unique_ptr<QImageReader> m_reader;
+    std::unique_ptr<Apng> m_png; // 動く PNG の時は、m_reader の代わりにこちら
     int m_next = 0; // 次に読むコマ
     QMap<int, Frame> m_frames;
     qsizetype m_bytes = 0;

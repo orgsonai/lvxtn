@@ -1,5 +1,7 @@
 #include "PhotoFile.h"
 
+#include "Apng.h"
+
 #include <QBuffer>
 #include <QColorSpace>
 #include <QCoreApplication>
@@ -57,6 +59,8 @@ QString PhotoFile::suffixOf(const QString &format)
 
 bool PhotoFile::animated(const QString &path)
 {
+    if (Apng::moves(path))
+        return true;
     QImageReader reader(path);
     reader.setDecideFormatFromContent(true);
     return reader.supportsAnimation() && reader.imageCount() > 1;
