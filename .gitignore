@@ -1,0 +1,24 @@
+# 署名鍵・秘密（絶対にコミットしない）
+*.jks
+*.keystore
+keystore.properties
+key.properties
+local.properties
+google-services.json
+
+# 生成物
+build/
+build-*/
+out/
+.flatpak-builder/
+*.AppImage
+*.flatpak
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+
+# Claude Code / 非公開ドキュメント（実体は 99_private/）
+.claude/
+CLAUDE.md
+/scripts
+*-HANDOFF.md
