@@ -10,19 +10,19 @@ namespace {
 
 struct Preset {
     const char *id;
-    const char *label;
+    QString label;
     QList<double> gains;
 };
 
 const QList<Preset> &table()
 {
     static const QList<Preset> presets{
-        {"flat", "平ら", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-        {"bass", "低い音を強く", {5, 5, 4, 2, 0, 0, 0, 0, 0, 0}},
-        {"treble", "高い音を強く", {0, 0, 0, 0, 0, 0, 2, 3, 4, 5}},
-        {"voice", "声をはっきり", {-4, -3, -2, 0, 1, 3, 4, 3, 1, 0}},
-        {"quiet", "小さい音量で聴く", {6, 5, 3, 1, 0, 0, 0, 1, 3, 4}},
-        {"soft", "高い音をやわらかく", {0, 0, 0, 0, 0, 0, -1, -2, -4, -5}},
+        {"flat", Equalizer::tr("平ら"), {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+        {"bass", Equalizer::tr("低い音を強く"), {5, 5, 4, 2, 0, 0, 0, 0, 0, 0}},
+        {"treble", Equalizer::tr("高い音を強く"), {0, 0, 0, 0, 0, 0, 2, 3, 4, 5}},
+        {"voice", Equalizer::tr("声をはっきり"), {-4, -3, -2, 0, 1, 3, 4, 3, 1, 0}},
+        {"quiet", Equalizer::tr("小さい音量で聴く"), {6, 5, 3, 1, 0, 0, 0, 1, 3, 4}},
+        {"soft", Equalizer::tr("高い音をやわらかく"), {0, 0, 0, 0, 0, 0, -1, -2, -4, -5}},
     };
     return presets;
 }
@@ -123,7 +123,7 @@ QVariantList Equalizer::presets() const
 {
     QVariantList list;
     for (const Preset &one : table())
-        list << QVariantMap{{QStringLiteral("value"), QString::fromLatin1(one.id)}, {QStringLiteral("label"), QString::fromUtf8(one.label)}};
+        list << QVariantMap{{QStringLiteral("value"), QString::fromLatin1(one.id)}, {QStringLiteral("label"), one.label}};
     return list;
 }
 

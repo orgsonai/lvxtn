@@ -2,6 +2,7 @@
 
 #include "MediaInfo.h"
 
+#include <QCoreApplication>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -44,7 +45,7 @@ struct Settings {
     int sampleRate = 0; // 0 は元のまま
     int bits = 0;       // 0 は自動。可逆の形式だけ
     QString directory;
-    QString nameTemplate = QStringLiteral("{番号} {曲名}");
+    QString nameTemplate = QCoreApplication::translate("EncodePlan", "{番号} {曲名}");
     bool applyGain = true;
     bool copyUnchanged = false; // 形式が同じで音量も変えない曲は、そのまま写す
     Movies movies = Movies::Audio;
@@ -87,6 +88,7 @@ struct Plan {
 Plan make(const QList<Source> &sources, const Settings &settings);
 
 // 使える札: {番号} {曲名} {歌手} {アルバム} {元の名前}
+// 英語の {number} {title} {artist} {album} {name} も同じ
 QString fileName(const Source &source, int number, int count, const QString &nameTemplate);
 
 } // namespace EncodePlan

@@ -2,6 +2,7 @@
 
 #include "PictureCache.h"
 
+#include <QCoreApplication>
 #include <QQuickTextureFactory>
 #include <QUrl>
 
@@ -20,7 +21,7 @@ public:
             if (!*cancelled)
                 m_image = PictureCache::shared().get(path, &m_error);
             if (m_image.isNull() && m_error.isEmpty())
-                m_error = QStringLiteral("読めません");
+                m_error = QCoreApplication::translate("PictureProvider", "読めません");
             emit finished(); // Qt は、これが来るまでこの返事を消さない
         });
     }

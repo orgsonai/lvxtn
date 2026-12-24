@@ -1,0 +1,3330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="en" sourcelanguage="ja">
+    <context>
+        <name>Actions</name>
+        <message>
+            <source>ファイルを開く</source>
+            <translation>Open file</translation>
+        </message>
+        <message>
+            <source>ディスクを開く</source>
+            <translation>Open disc</translation>
+        </message>
+        <message>
+            <source>再生 / 一時停止</source>
+            <translation>Play / Pause</translation>
+        </message>
+        <message>
+            <source>音量を上げる</source>
+            <translation>Volume up</translation>
+        </message>
+        <message>
+            <source>音量を下げる</source>
+            <translation>Volume down</translation>
+        </message>
+        <message>
+            <source>消音 / 元に戻す</source>
+            <translation>Mute / Unmute</translation>
+        </message>
+        <message>
+            <source>全画面</source>
+            <translation>Full screen</translation>
+        </message>
+        <message>
+            <source>全画面をやめる</source>
+            <translation>Leave full screen</translation>
+        </message>
+        <message>
+            <source>次のファイル</source>
+            <translation>Next file</translation>
+        </message>
+        <message>
+            <source>前のファイル</source>
+            <translation>Previous file</translation>
+        </message>
+        <message>
+            <source>スクリーンショット（見たまま）</source>
+            <translation>Screenshot (as shown)</translation>
+        </message>
+        <message>
+            <source>スクリーンショット（元の画）</source>
+            <translation>Screenshot (original picture)</translation>
+        </message>
+        <message>
+            <source>音の調整を出す / 隠す</source>
+            <translation>Show / hide sound settings</translation>
+        </message>
+        <message>
+            <source>イコライザーを入れる / 切る</source>
+            <translation>Equalizer on / off</translation>
+        </message>
+        <message>
+            <source>色の調整を出す / 隠す</source>
+            <translation>Show / hide color settings</translation>
+        </message>
+        <message>
+            <source>押している間、元の色を見る</source>
+            <translation>Show original colors while held</translation>
+        </message>
+        <message>
+            <source>音楽を再生 / 一時停止</source>
+            <translation>Play / pause music</translation>
+        </message>
+        <message>
+            <source>次の曲</source>
+            <translation>Next song</translation>
+        </message>
+        <message>
+            <source>前の曲</source>
+            <translation>Previous song</translation>
+        </message>
+        <message>
+            <source>シャッフルを入れる / 切る</source>
+            <translation>Shuffle on / off</translation>
+        </message>
+        <message>
+            <source>新しいタブ</source>
+            <translation>New tab</translation>
+        </message>
+        <message>
+            <source>タブを閉じる</source>
+            <translation>Close tab</translation>
+        </message>
+        <message>
+            <source>閉じたタブを戻す</source>
+            <translation>Reopen closed tab</translation>
+        </message>
+        <message>
+            <source>次のタブ</source>
+            <translation>Next tab</translation>
+        </message>
+        <message>
+            <source>前のタブ</source>
+            <translation>Previous tab</translation>
+        </message>
+        <message>
+            <source>曲を探す</source>
+            <translation>Find songs</translation>
+        </message>
+        <message>
+            <source>一覧を出す / 隠す</source>
+            <translation>Show / hide list</translation>
+        </message>
+        <message>
+            <source>歌詞を出す / 隠す</source>
+            <translation>Show / hide lyrics</translation>
+        </message>
+        <message>
+            <source>設定</source>
+            <translation>Settings</translation>
+        </message>
+        <message>
+            <source>新しいプレイリスト</source>
+            <translation>New playlist</translation>
+        </message>
+        <message>
+            <source>次の画像</source>
+            <translation>Next picture</translation>
+        </message>
+        <message>
+            <source>前の画像</source>
+            <translation>Previous picture</translation>
+        </message>
+        <message>
+            <source>スライドショーを始める / 止める</source>
+            <translation>Start / stop slideshow</translation>
+        </message>
+        <message>
+            <source>拡大</source>
+            <translation>Zoom in</translation>
+        </message>
+        <message>
+            <source>縮小</source>
+            <translation>Zoom out</translation>
+        </message>
+        <message>
+            <source>窓に合わせる</source>
+            <translation>Fit to window</translation>
+        </message>
+        <message>
+            <source>等倍</source>
+            <translation>Actual size</translation>
+        </message>
+        <message>
+            <source>見る場所を動かす</source>
+            <translation>Move the view</translation>
+        </message>
+        <message>
+            <source>輪郭を整える / そのまま</source>
+            <translation>Sharpen edges / As is</translation>
+        </message>
+        <message>
+            <source>右に回転</source>
+            <translation>Rotate right</translation>
+        </message>
+        <message>
+            <source>左に回転</source>
+            <translation>Rotate left</translation>
+        </message>
+        <message>
+            <source>左右を反転</source>
+            <translation>Flip horizontally</translation>
+        </message>
+        <message>
+            <source>上下を反転</source>
+            <translation>Flip vertically</translation>
+        </message>
+        <message>
+            <source>動く画像を再生 / 停止</source>
+            <translation>Play / stop animated picture</translation>
+        </message>
+        <message>
+            <source>コマ送り（動く画像）</source>
+            <translation>Next frame (animated picture)</translation>
+        </message>
+        <message>
+            <source>コマ戻し（動く画像）</source>
+            <translation>Previous frame (animated picture)</translation>
+        </message>
+        <message>
+            <source>画像を編集する</source>
+            <translation>Edit picture</translation>
+        </message>
+        <message>
+            <source>画像をまとめて変える</source>
+            <translation>Change many pictures</translation>
+        </message>
+        <message>
+            <source>編集を終える</source>
+            <translation>Finish editing</translation>
+        </message>
+        <message>
+            <source>別名で保存</source>
+            <translation>Save as</translation>
+        </message>
+        <message>
+            <source>1 つ戻す</source>
+            <translation>Undo</translation>
+        </message>
+        <message>
+            <source>戻したのをやり直す</source>
+            <translation>Redo</translation>
+        </message>
+        <message>
+            <source>右に回す（編集）</source>
+            <translation>Turn right (editing)</translation>
+        </message>
+        <message>
+            <source>左に回す（編集）</source>
+            <translation>Turn left (editing)</translation>
+        </message>
+        <message>
+            <source>左右を反転（編集）</source>
+            <translation>Flip horizontally (editing)</translation>
+        </message>
+        <message>
+            <source>上下を反転（編集）</source>
+            <translation>Flip vertically (editing)</translation>
+        </message>
+        <message>
+            <source>左に少し傾ける</source>
+            <translation>Tilt slightly left</translation>
+        </message>
+        <message>
+            <source>右に少し傾ける</source>
+            <translation>Tilt slightly right</translation>
+        </message>
+        <message>
+            <source>切り抜き</source>
+            <translation>Crop</translation>
+        </message>
+        <message>
+            <source>文字を置く</source>
+            <translation>Add text</translation>
+        </message>
+        <message>
+            <source>線を引く</source>
+            <translation>Draw a line</translation>
+        </message>
+        <message>
+            <source>矢印を引く</source>
+            <translation>Draw an arrow</translation>
+        </message>
+        <message>
+            <source>ぼかす</source>
+            <translation>Blur</translation>
+        </message>
+        <message>
+            <source>モザイクをかける</source>
+            <translation>Pixelate</translation>
+        </message>
+        <message>
+            <source>選んだものを消す</source>
+            <translation>Delete selection</translation>
+        </message>
+        <message>
+            <source>押している間、出来上がりを見る</source>
+            <translation>Show the result while held</translation>
+        </message>
+        <message>
+            <source>明るくする（編集）</source>
+            <translation>Brighter (editing)</translation>
+        </message>
+        <message>
+            <source>暗くする（編集）</source>
+            <translation>Darker (editing)</translation>
+        </message>
+        <message>
+            <source>拡大（編集）</source>
+            <translation>Zoom in (editing)</translation>
+        </message>
+        <message>
+            <source>縮小（編集）</source>
+            <translation>Zoom out (editing)</translation>
+        </message>
+        <message>
+            <source>窓に合わせる（編集）</source>
+            <translation>Fit to window (editing)</translation>
+        </message>
+        <message>
+            <source>見る場所を動かす（編集）</source>
+            <translation>Move the view (editing)</translation>
+        </message>
+        <message>
+            <source>選んだ曲を鳴らす</source>
+            <translation>Play selected song</translation>
+        </message>
+        <message>
+            <source>上の曲を選ぶ</source>
+            <translation>Select song above</translation>
+        </message>
+        <message>
+            <source>下の曲を選ぶ</source>
+            <translation>Select song below</translation>
+        </message>
+        <message>
+            <source>全部の曲を選ぶ</source>
+            <translation>Select all songs</translation>
+        </message>
+        <message>
+            <source>選んだ曲を上へ</source>
+            <translation>Move selected songs up</translation>
+        </message>
+        <message>
+            <source>選んだ曲を下へ</source>
+            <translation>Move selected songs down</translation>
+        </message>
+        <message>
+            <source>選んだ曲を外す</source>
+            <translation>Remove selected songs</translation>
+        </message>
+        <message>
+            <source>見つからない曲を探す</source>
+            <translation>Find missing songs</translation>
+        </message>
+        <message>
+            <source>動画を再生 / 一時停止</source>
+            <translation>Play / pause video</translation>
+        </message>
+        <message>
+            <source>戻る</source>
+            <translation>Back</translation>
+        </message>
+        <message>
+            <source>進む</source>
+            <translation>Forward</translation>
+        </message>
+        <message>
+            <source>全体の割合で戻る</source>
+            <translation>Jump back by a percentage</translation>
+        </message>
+        <message>
+            <source>全体の割合で進む</source>
+            <translation>Jump forward by a percentage</translation>
+        </message>
+        <message>
+            <source>音量を上げる（動画）</source>
+            <translation>Volume up (video)</translation>
+        </message>
+        <message>
+            <source>音量を下げる（動画）</source>
+            <translation>Volume down (video)</translation>
+        </message>
+        <message>
+            <source>最初から</source>
+            <translation>From the beginning</translation>
+        </message>
+        <message>
+            <source>次の区切り</source>
+            <translation>Next chapter</translation>
+        </message>
+        <message>
+            <source>前の区切り</source>
+            <translation>Previous chapter</translation>
+        </message>
+        <message>
+            <source>区切りの一覧を出す / 隠す</source>
+            <translation>Show / hide chapter list</translation>
+        </message>
+        <message>
+            <source>今の区切りを繰り返す / やめる</source>
+            <translation>Repeat this chapter / Stop</translation>
+        </message>
+        <message>
+            <source>今の位置に区切りを足す</source>
+            <translation>Add a chapter here</translation>
+        </message>
+        <message>
+            <source>A-B を繰り返す（始め → 終わり → やめる）</source>
+            <translation>Repeat A-B (start → end → stop)</translation>
+        </message>
+        <message>
+            <source>拡大（動画）</source>
+            <translation>Zoom in (video)</translation>
+        </message>
+        <message>
+            <source>縮小（動画）</source>
+            <translation>Zoom out (video)</translation>
+        </message>
+        <message>
+            <source>窓に合わせる（動画）</source>
+            <translation>Fit to window (video)</translation>
+        </message>
+        <message>
+            <source>等倍（動画）</source>
+            <translation>Actual size (video)</translation>
+        </message>
+        <message>
+            <source>見る場所を動かす（動画）</source>
+            <translation>Move the view (video)</translation>
+        </message>
+        <message>
+            <source>輪郭を整える / そのまま（動画）</source>
+            <translation>Sharpen edges / As is (video)</translation>
+        </message>
+        <message>
+            <source>右に回転（動画）</source>
+            <translation>Rotate right (video)</translation>
+        </message>
+        <message>
+            <source>左に回転（動画）</source>
+            <translation>Rotate left (video)</translation>
+        </message>
+        <message>
+            <source>左右を反転（動画）</source>
+            <translation>Flip horizontally (video)</translation>
+        </message>
+        <message>
+            <source>上下を反転（動画）</source>
+            <translation>Flip vertically (video)</translation>
+        </message>
+        <message>
+            <source>字幕と音声の設定を出す / 隠す</source>
+            <translation>Show / hide subtitles and audio</translation>
+        </message>
+        <message>
+            <source>次の字幕</source>
+            <translation>Next subtitles</translation>
+        </message>
+        <message>
+            <source>次の音声</source>
+            <translation>Next audio track</translation>
+        </message>
+        <message>
+            <source>字幕を 0.1 秒早く</source>
+            <translation>Subtitles 0.1 s earlier</translation>
+        </message>
+        <message>
+            <source>字幕を 0.1 秒遅く</source>
+            <translation>Subtitles 0.1 s later</translation>
+        </message>
+        <message>
+            <source>縦横比を替える</source>
+            <translation>Change aspect ratio</translation>
+        </message>
+        <message>
+            <source>遅くする</source>
+            <translation>Slower</translation>
+        </message>
+        <message>
+            <source>速くする</source>
+            <translation>Faster</translation>
+        </message>
+        <message>
+            <source>速さを戻す</source>
+            <translation>Normal speed</translation>
+        </message>
+        <message>
+            <source>コマ送り</source>
+            <translation>Next frame</translation>
+        </message>
+        <message>
+            <source>コマ戻し</source>
+            <translation>Previous frame</translation>
+        </message>
+        <message>
+            <source>ディスクのメニューへ</source>
+            <translation>Go to disc menu</translation>
+        </message>
+        <message>
+            <source>歌詞に時刻を付ける</source>
+            <translation>Add times to lyrics</translation>
+        </message>
+        <message>
+            <source>時刻を付ける</source>
+            <translation>Mark time</translation>
+        </message>
+        <message>
+            <source>歌い終わりを付ける</source>
+            <translation>Mark end of singing</translation>
+        </message>
+        <message>
+            <source>1 つ戻して、少し前から聴く</source>
+            <translation>Undo one and listen again</translation>
+        </message>
+        <message>
+            <source>再生 / 一時停止（歌詞作り）</source>
+            <translation>Play / pause (lyrics timing)</translation>
+        </message>
+        <message>
+            <source>2 秒戻る</source>
+            <translation>Back 2 seconds</translation>
+        </message>
+        <message>
+            <source>2 秒進む</source>
+            <translation>Forward 2 seconds</translation>
+        </message>
+        <message>
+            <source>前の行へ</source>
+            <translation>Previous line</translation>
+        </message>
+        <message>
+            <source>次の行へ</source>
+            <translation>Next line</translation>
+        </message>
+        <message>
+            <source>付けた時刻を 0.01 秒早く</source>
+            <translation>Marked time 0.01 s earlier</translation>
+        </message>
+        <message>
+            <source>付けた時刻を 0.01 秒遅く</source>
+            <translation>Marked time 0.01 s later</translation>
+        </message>
+        <message>
+            <source>付けた時刻を 0.1 秒早く</source>
+            <translation>Marked time 0.1 s earlier</translation>
+        </message>
+        <message>
+            <source>付けた時刻を 0.1 秒遅く</source>
+            <translation>Marked time 0.1 s later</translation>
+        </message>
+        <message>
+            <source>今の行の時刻を消す</source>
+            <translation>Clear times on this line</translation>
+        </message>
+        <message>
+            <source>歌詞を保存</source>
+            <translation>Save lyrics</translation>
+        </message>
+        <message>
+            <source>歌詞作りを終える</source>
+            <translation>Finish lyrics timing</translation>
+        </message>
+        <message>
+            <source>メニュー: 上</source>
+            <translation>Menu: up</translation>
+        </message>
+        <message>
+            <source>メニュー: 下</source>
+            <translation>Menu: down</translation>
+        </message>
+        <message>
+            <source>メニュー: 左</source>
+            <translation>Menu: left</translation>
+        </message>
+        <message>
+            <source>メニュー: 右</source>
+            <translation>Menu: right</translation>
+        </message>
+        <message>
+            <source>メニュー: 決定</source>
+            <translation>Menu: select</translation>
+        </message>
+        <message>
+            <source>メニュー: 指した所を決定</source>
+            <translation>Menu: select what is pointed at</translation>
+        </message>
+        <message>
+            <source>メニュー: 戻る</source>
+            <translation>Menu: back</translation>
+        </message>
+        <message>
+            <source>左ダブルクリック</source>
+            <translation>Left double-click</translation>
+        </message>
+        <message>
+            <source>右ダブルクリック</source>
+            <translation>Right double-click</translation>
+        </message>
+        <message>
+            <source>中ダブルクリック</source>
+            <translation>Middle double-click</translation>
+        </message>
+        <message>
+            <source>左ドラッグ</source>
+            <translation>Left drag</translation>
+        </message>
+        <message>
+            <source>右ドラッグ</source>
+            <translation>Right drag</translation>
+        </message>
+        <message>
+            <source>中ドラッグ</source>
+            <translation>Middle drag</translation>
+        </message>
+        <message>
+            <source>左クリック</source>
+            <translation>Left click</translation>
+        </message>
+        <message>
+            <source>右クリック</source>
+            <translation>Right click</translation>
+        </message>
+        <message>
+            <source>中クリック</source>
+            <translation>Middle click</translation>
+        </message>
+        <message>
+            <source>マウスの戻るボタン</source>
+            <translation>Mouse back button</translation>
+        </message>
+        <message>
+            <source>マウスの進むボタン</source>
+            <translation>Mouse forward button</translation>
+        </message>
+        <message>
+            <source>ホイール上</source>
+            <translation>Wheel up</translation>
+        </message>
+        <message>
+            <source>ホイール下</source>
+            <translation>Wheel down</translation>
+        </message>
+        <message>
+            <source>動画</source>
+            <translation>Video</translation>
+        </message>
+        <message>
+            <source>画像</source>
+            <translation>Pictures</translation>
+        </message>
+        <message>
+            <source>画像の編集</source>
+            <translation>Picture editing</translation>
+        </message>
+        <message>
+            <source>プレイリスト</source>
+            <translation>Playlist</translation>
+        </message>
+        <message>
+            <source>歌詞作り</source>
+            <translation>Lyrics timing</translation>
+        </message>
+        <message>
+            <source>ディスクのメニュー</source>
+            <translation>Disc menu</translation>
+        </message>
+        <message>
+            <source>いつでも</source>
+            <translation>Anywhere</translation>
+        </message>
+    </context>
+    <context>
+        <name>AddToListMenu</name>
+        <message>
+            <source>プレイリストに足す</source>
+            <translation>Add to playlist</translation>
+        </message>
+        <message>
+            <source>新しいプレイリスト</source>
+            <translation>New playlist</translation>
+        </message>
+    </context>
+    <context>
+        <name>AdjustRow</name>
+        <message>
+            <source>%1を元に戻す</source>
+            <translation>Reset %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Awake</name>
+        <message>
+            <source>動画か画像を表示しています</source>
+            <translation>Showing a video or picture</translation>
+        </message>
+    </context>
+    <context>
+        <name>ColorPanel</name>
+        <message>
+            <source>LUT のファイルを選ぶ</source>
+            <translation>Choose a LUT file</translation>
+        </message>
+        <message>
+            <source>LUT (*.cube *.CUBE)</source>
+            <translation>LUT (*.cube *.CUBE)</translation>
+        </message>
+        <message>
+            <source>すべて (*)</source>
+            <translation>All files (*)</translation>
+        </message>
+        <message>
+            <source>色</source>
+            <translation>Color</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>明るさ</source>
+            <translation>Brightness</translation>
+        </message>
+        <message>
+            <source>コントラスト</source>
+            <translation>Contrast</translation>
+        </message>
+        <message>
+            <source>暗い所</source>
+            <translation>Shadows</translation>
+        </message>
+        <message>
+            <source>鮮やかさ</source>
+            <translation>Vibrance</translation>
+        </message>
+        <message>
+            <source>暖かさ</source>
+            <translation>Warmth</translation>
+        </message>
+        <message>
+            <source>色合い</source>
+            <translation>Tint</translation>
+        </message>
+        <message>
+            <source>押している間、元の色</source>
+            <translation>Hold for original colors</translation>
+        </message>
+        <message>
+            <source>全部戻す</source>
+            <translation>Reset all</translation>
+        </message>
+        <message>
+            <source>ファイルから選ぶ（.cube）</source>
+            <translation>Choose a file (.cube)</translation>
+        </message>
+        <message>
+            <source>LUT を選ぶ</source>
+            <translation>Choose LUT</translation>
+        </message>
+        <message>
+            <source>LUT を外す</source>
+            <translation>Remove LUT</translation>
+        </message>
+        <message>
+            <source>残した色</source>
+            <translation>Saved colors</translation>
+        </message>
+        <message>
+            <source>名前を付けて残した色</source>
+            <translation>Saved colors</translation>
+        </message>
+        <message>
+            <source>選ぶ</source>
+            <translation>Choose</translation>
+        </message>
+        <message>
+            <source>今の色を残す</source>
+            <translation>Save these colors</translation>
+        </message>
+        <message>
+            <source>消す</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <source>残した色「%1」を消す</source>
+            <translation>Delete saved colors “%1”</translation>
+        </message>
+        <message>
+            <source>名前（例: 夜の映画）</source>
+            <translation>Name (e.g. Movie night)</translation>
+        </message>
+        <message>
+            <source>上書きする</source>
+            <translation>Replace</translation>
+        </message>
+        <message>
+            <source>残す</source>
+            <translation>Save</translation>
+        </message>
+        <message>
+            <source>やめる</source>
+            <translation>Cancel</translation>
+        </message>
+        <message>
+            <source>次のファイル</source>
+            <translation>Next file</translation>
+        </message>
+    </context>
+    <context>
+        <name>ColorState</name>
+        <message>
+            <source>この LUT は使えません: %1（%2）</source>
+            <translation>This LUT cannot be used: %1 (%2)</translation>
+        </message>
+    </context>
+    <context>
+        <name>ControlBar</name>
+        <message>
+            <source>前の曲</source>
+            <translation>Previous song</translation>
+        </message>
+        <message>
+            <source>一時停止</source>
+            <translation>Pause</translation>
+        </message>
+        <message>
+            <source>再生</source>
+            <translation>Play</translation>
+        </message>
+        <message>
+            <source>次の曲</source>
+            <translation>Next song</translation>
+        </message>
+        <message>
+            <source>シャッフル</source>
+            <translation>Shuffle</translation>
+        </message>
+        <message>
+            <source>メニュー</source>
+            <translation>Menu</translation>
+        </message>
+        <message>
+            <source>音楽を鳴らす: </source>
+            <translation>Play music: </translation>
+        </message>
+        <message>
+            <source>ディスクのメニュー</source>
+            <translation>Disc menu</translation>
+        </message>
+        <message>
+            <source>字幕と音声</source>
+            <translation>Subtitles and audio</translation>
+        </message>
+        <message>
+            <source>区切り</source>
+            <translation>Chapters</translation>
+        </message>
+        <message>
+            <source>終わりを決める</source>
+            <translation>Set the end</translation>
+        </message>
+        <message>
+            <source>繰り返しをやめる</source>
+            <translation>Stop repeating</translation>
+        </message>
+        <message>
+            <source>%1 倍速</source>
+            <translation>%1× speed</translation>
+        </message>
+        <message>
+            <source>コマ戻し</source>
+            <translation>Previous frame</translation>
+        </message>
+        <message>
+            <source>動きを止める</source>
+            <translation>Freeze</translation>
+        </message>
+        <message>
+            <source>動かす</source>
+            <translation>Animate</translation>
+        </message>
+        <message>
+            <source>コマ送り</source>
+            <translation>Next frame</translation>
+        </message>
+        <message>
+            <source>スライドショー</source>
+            <translation>Slideshow</translation>
+        </message>
+        <message>
+            <source>編集</source>
+            <translation>Edit</translation>
+        </message>
+        <message>
+            <source>色</source>
+            <translation>Color</translation>
+        </message>
+        <message>
+            <source>等倍にする</source>
+            <translation>Actual size</translation>
+        </message>
+        <message>
+            <source>窓に合わせる</source>
+            <translation>Fit to window</translation>
+        </message>
+        <message>
+            <source>右に回転</source>
+            <translation>Rotate right</translation>
+        </message>
+        <message>
+            <source>音</source>
+            <translation>Sound</translation>
+        </message>
+        <message>
+            <source>音の調整</source>
+            <translation>Sound settings</translation>
+        </message>
+        <message>
+            <source>消音を戻す</source>
+            <translation>Unmute</translation>
+        </message>
+        <message>
+            <source>消音</source>
+            <translation>Mute</translation>
+        </message>
+        <message>
+            <source>音量</source>
+            <translation>Volume</translation>
+        </message>
+        <message>
+            <source>全画面をやめる</source>
+            <translation>Leave full screen</translation>
+        </message>
+        <message>
+            <source>全画面</source>
+            <translation>Full screen</translation>
+        </message>
+        <message>
+            <source>再生位置</source>
+            <translation>Playback position</translation>
+        </message>
+    </context>
+    <context>
+        <name>CubeLut</name>
+        <message>
+            <source>ファイルを読めません</source>
+            <translation>The file cannot be read</translation>
+        </message>
+        <message>
+            <source>書き方が決まりと違います</source>
+            <translation>The file is not written correctly</translation>
+        </message>
+        <message>
+            <source>1D と 3D を合わせた形には、まだ対応していません</source>
+            <translation>Files that combine 1D and 3D are not supported yet</translation>
+        </message>
+        <message>
+            <source>LUT のファイルではないか、大きさに対応していません</source>
+            <translation>This is not a LUT file, or its size is not supported</translation>
+        </message>
+        <message>
+            <source>数字の数が足りないか、多すぎます</source>
+            <translation>There are too few or too many numbers</translation>
+        </message>
+    </context>
+    <context>
+        <name>EditPanel</name>
+        <message>
+            <source>保存する場所を選ぶ</source>
+            <translation>Choose where to save</translation>
+        </message>
+        <message>
+            <source>編集</source>
+            <translation>Edit</translation>
+        </message>
+        <message>
+            <source>1 つ戻す</source>
+            <translation>Undo</translation>
+        </message>
+        <message>
+            <source>やり直す</source>
+            <translation>Redo</translation>
+        </message>
+        <message>
+            <source>編集を終える</source>
+            <translation>Finish editing</translation>
+        </message>
+        <message>
+            <source>切り抜き</source>
+            <translation>Crop</translation>
+        </message>
+        <message>
+            <source>文字</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>線</source>
+            <translation>Line</translation>
+        </message>
+        <message>
+            <source>矢印</source>
+            <translation>Arrow</translation>
+        </message>
+        <message>
+            <source>ぼかし</source>
+            <translation>Blur</translation>
+        </message>
+        <message>
+            <source>モザイク</source>
+            <translation>Pixelate</translation>
+        </message>
+        <message>
+            <source>比率</source>
+            <translation>Ratio</translation>
+        </message>
+        <message>
+            <source>切り抜きの比率</source>
+            <translation>Crop ratio</translation>
+        </message>
+        <message>
+            <source>自由</source>
+            <translation>Free</translation>
+        </message>
+        <message>
+            <source>元の画像と同じ</source>
+            <translation>Same as original</translation>
+        </message>
+        <message>
+            <source>全体に戻す</source>
+            <translation>Whole picture</translation>
+        </message>
+        <message>
+            <source>向き</source>
+            <translation>Turn</translation>
+        </message>
+        <message>
+            <source>左に回す</source>
+            <translation>Turn left</translation>
+        </message>
+        <message>
+            <source>右に回す</source>
+            <translation>Turn right</translation>
+        </message>
+        <message>
+            <source>左右を反転</source>
+            <translation>Flip horizontally</translation>
+        </message>
+        <message>
+            <source>上下を反転</source>
+            <translation>Flip vertically</translation>
+        </message>
+        <message>
+            <source>傾き</source>
+            <translation>Tilt</translation>
+        </message>
+        <message>
+            <source>置きたい所を押します。</source>
+            <translation>Click where you want it.</translation>
+        </message>
+        <message>
+            <source>絵の上を、押したまま動かします。</source>
+            <translation>Drag over the picture.</translation>
+        </message>
+        <message>
+            <source>置いた文字</source>
+            <translation>Placed text</translation>
+        </message>
+        <message>
+            <source>色</source>
+            <translation>Color</translation>
+        </message>
+        <message>
+            <source>白</source>
+            <translation>White</translation>
+        </message>
+        <message>
+            <source>黒</source>
+            <translation>Black</translation>
+        </message>
+        <message>
+            <source>赤</source>
+            <translation>Red</translation>
+        </message>
+        <message>
+            <source>黄</source>
+            <translation>Yellow</translation>
+        </message>
+        <message>
+            <source>緑</source>
+            <translation>Green</translation>
+        </message>
+        <message>
+            <source>青</source>
+            <translation>Blue</translation>
+        </message>
+        <message>
+            <source>粗さ</source>
+            <translation>Coarseness</translation>
+        </message>
+        <message>
+            <source>大きさ</source>
+            <translation>Size</translation>
+        </message>
+        <message>
+            <source>太さ</source>
+            <translation>Thickness</translation>
+        </message>
+        <message>
+            <source>太さや大きさ</source>
+            <translation>Thickness or size</translation>
+        </message>
+        <message>
+            <source>細かい</source>
+            <translation>Fine</translation>
+        </message>
+        <message>
+            <source>ふつう</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>粗い</source>
+            <translation>Coarse</translation>
+        </message>
+        <message>
+            <source>小さい</source>
+            <translation>Small</translation>
+        </message>
+        <message>
+            <source>大きい</source>
+            <translation>Large</translation>
+        </message>
+        <message>
+            <source>細い</source>
+            <translation>Thin</translation>
+        </message>
+        <message>
+            <source>太い</source>
+            <translation>Thick</translation>
+        </message>
+        <message>
+            <source>消す</source>
+            <translation>Delete</translation>
+        </message>
+        <message>
+            <source>明るさ</source>
+            <translation>Brightness</translation>
+        </message>
+        <message>
+            <source>コントラスト</source>
+            <translation>Contrast</translation>
+        </message>
+        <message>
+            <source>暗い所</source>
+            <translation>Shadows</translation>
+        </message>
+        <message>
+            <source>鮮やかさ</source>
+            <translation>Vibrance</translation>
+        </message>
+        <message>
+            <source>暖かさ</source>
+            <translation>Warmth</translation>
+        </message>
+        <message>
+            <source>色合い</source>
+            <translation>Tint</translation>
+        </message>
+        <message>
+            <source>長い辺</source>
+            <translation>Long side</translation>
+        </message>
+        <message>
+            <source>出来上がりの長い辺</source>
+            <translation>Long side of the result</translation>
+        </message>
+        <message>
+            <source>縮めない</source>
+            <translation>Do not shrink</translation>
+        </message>
+        <message>
+            <source>長い辺を数字で決める</source>
+            <translation>Set the long side as a number</translation>
+        </message>
+        <message>
+            <source>数字で</source>
+            <translation>Custom</translation>
+        </message>
+        <message>
+            <source>出来上がり %1 × %2</source>
+            <translation>Result %1 × %2</translation>
+        </message>
+        <message>
+            <source>形式</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>保存する形式</source>
+            <translation>Format to save in</translation>
+        </message>
+        <message>
+            <source>画質</source>
+            <translation>Quality</translation>
+        </message>
+        <message>
+            <source>高い</source>
+            <translation>High</translation>
+        </message>
+        <message>
+            <source>小さく</source>
+            <translation>Smaller file</translation>
+        </message>
+        <message>
+            <source>撮影情報</source>
+            <translation>Photo info</translation>
+        </message>
+        <message>
+            <source>撮影情報をどうするか</source>
+            <translation>What to do with photo info</translation>
+        </message>
+        <message>
+            <source>残す</source>
+            <translation>Keep all</translation>
+        </message>
+        <message>
+            <source>位置情報だけ消す</source>
+            <translation>Remove location only</translation>
+        </message>
+        <message>
+            <source>全部消す</source>
+            <translation>Remove all</translation>
+        </message>
+        <message>
+            <source>この形式には、撮影情報は入りません。</source>
+            <translation>This format cannot hold photo info.</translation>
+        </message>
+        <message>
+            <source>保存しています</source>
+            <translation>Saving</translation>
+        </message>
+        <message>
+            <source>別名で保存</source>
+            <translation>Save as</translation>
+        </message>
+        <message>
+            <source>場所を選んで保存</source>
+            <translation>Save as…</translation>
+        </message>
+        <message>
+            <source>上書きする</source>
+            <translation>Replace</translation>
+        </message>
+        <message>
+            <source>押している間、出来上がり</source>
+            <translation>Hold for the result</translation>
+        </message>
+        <message>
+            <source>ほかの画像にも</source>
+            <translation>Other pictures too</translation>
+        </message>
+        <message>
+            <source>編集を全部戻す</source>
+            <translation>Undo all edits</translation>
+        </message>
+        <message>
+            <source>上書きする前の画像に戻す</source>
+            <translation>Restore the picture from before overwriting</translation>
+        </message>
+    </context>
+    <context>
+        <name>EncodePanel</name>
+        <message>
+            <source>保存先を選ぶ</source>
+            <translation>Choose a destination</translation>
+        </message>
+        <message>
+            <source>設定</source>
+            <translation>Settings</translation>
+        </message>
+        <message>
+            <source>名前を付けて残した設定</source>
+            <translation>Saved settings</translation>
+        </message>
+        <message>
+            <source>残した設定から選ぶ</source>
+            <translation>Choose saved settings</translation>
+        </message>
+        <message>
+            <source>今の設定に名前を付けて残す</source>
+            <translation>Name and save these settings</translation>
+        </message>
+        <message>
+            <source>この設定を消す</source>
+            <translation>Delete these settings</translation>
+        </message>
+        <message>
+            <source>名前（例: 車で聴く用）</source>
+            <translation>Name (e.g. For the car)</translation>
+        </message>
+        <message>
+            <source>上書きする</source>
+            <translation>Replace</translation>
+        </message>
+        <message>
+            <source>残す</source>
+            <translation>Save</translation>
+        </message>
+        <message>
+            <source>やめる</source>
+            <translation>Cancel</translation>
+        </message>
+        <message>
+            <source>形式</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>音質</source>
+            <translation>Quality</translation>
+        </message>
+        <message>
+            <source>細かさ</source>
+            <translation>Bit depth</translation>
+        </message>
+        <message>
+            <source>細かさは自動</source>
+            <translation>Automatic bit depth</translation>
+        </message>
+        <message>
+            <source>サンプリング周波数</source>
+            <translation>Sample rate</translation>
+        </message>
+        <message>
+            <source>周波数は元のまま</source>
+            <translation>Original sample rate</translation>
+        </message>
+        <message>
+            <source>動画（%1 本）</source>
+            <translation>Videos (%1)</translation>
+        </message>
+        <message>
+            <source>動画をどうするか</source>
+            <translation>What to do with videos</translation>
+        </message>
+        <message>
+            <source>音だけ取り出す</source>
+            <translation>Extract sound only</translation>
+        </message>
+        <message>
+            <source>動画のまま変換</source>
+            <translation>Convert as video</translation>
+        </message>
+        <message>
+            <source>変換しない</source>
+            <translation>Do not convert</translation>
+        </message>
+        <message>
+            <source>動画の入れ物</source>
+            <translation>Video container</translation>
+        </message>
+        <message>
+            <source>映像の形式</source>
+            <translation>Video format</translation>
+        </message>
+        <message>
+            <source>H.264（どこでも）</source>
+            <translation>H.264 (plays anywhere)</translation>
+        </message>
+        <message>
+            <source>AV1（小さい）</source>
+            <translation>AV1 (small)</translation>
+        </message>
+        <message>
+            <source>画質</source>
+            <translation>Quality</translation>
+        </message>
+        <message>
+            <source>きれい</source>
+            <translation>Best</translation>
+        </message>
+        <message>
+            <source>ふつう</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>小さく</source>
+            <translation>Smaller file</translation>
+        </message>
+        <message>
+            <source>絵の大きさ</source>
+            <translation>Picture size</translation>
+        </message>
+        <message>
+            <source>大きさは元のまま</source>
+            <translation>Original size</translation>
+        </message>
+        <message>
+            <source>%1p まで縮める</source>
+            <translation>Shrink to %1p</translation>
+        </message>
+        <message>
+            <source>GPU で速く作る（少し大きくなる）</source>
+            <translation>Use the GPU (faster, slightly larger)</translation>
+        </message>
+        <message>
+            <source>音量</source>
+            <translation>Volume</translation>
+        </message>
+        <message>
+            <source>揃えた音量で書き込む</source>
+            <translation>Write with matched volume</translation>
+        </message>
+        <message>
+            <source>揃えた音量で書き込む（上の「音量を揃える」も入れます）</source>
+            <translation>Write with matched volume (also turns on “Match volume” above)</translation>
+        </message>
+        <message>
+            <source>保存先</source>
+            <translation>Destination</translation>
+        </message>
+        <message>
+            <source>選ぶ</source>
+            <translation>Choose</translation>
+        </message>
+        <message>
+            <source>名前</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>名前の付け方</source>
+            <translation>How to name files</translation>
+        </message>
+        <message>
+            <source>例: %1　</source>
+            <translation>Example: %1 </translation>
+        </message>
+        <message>
+            <source>使えるもの: {番号} {曲名} {歌手} {アルバム} {元の名前}</source>
+            <translation>You can use: {number} {title} {artist} {album} {name}</translation>
+        </message>
+        <message>
+            <source>同じ名前</source>
+            <translation>Same name</translation>
+        </message>
+        <message>
+            <source>保存先に同じ名前がある時</source>
+            <translation>When the name already exists in the destination</translation>
+        </message>
+        <message>
+            <source>(2) を付けて残す</source>
+            <translation>Keep both, adding (2)</translation>
+        </message>
+        <message>
+            <source>その曲は変換しない</source>
+            <translation>Skip that song</translation>
+        </message>
+        <message>
+            <source>そのほか</source>
+            <translation>Other</translation>
+        </message>
+        <message>
+            <source>選んだ %1 曲だけ</source>
+            <translation>Only the %1 selected</translation>
+        </message>
+        <message>
+            <source>変わらない曲はそのまま写す</source>
+            <translation>Copy songs that would not change</translation>
+        </message>
+        <message>
+            <source>変換後の曲でプレイリストを作る</source>
+            <translation>Make a playlist of the converted songs</translation>
+        </message>
+        <message>
+            <source>%1 曲を変換します。元のファイルは変えません。</source>
+            <translation>Songs to convert: %1. The original files are not changed.</translation>
+        </message>
+        <message>
+            <source>%1 曲は、保存先に同じ名前があります。</source>
+            <translation>Already in the destination: %1.</translation>
+        </message>
+        <message>
+            <source>%1 曲は変換しません。</source>
+            <translation>Not converted: %1.</translation>
+        </message>
+        <message>
+            <source>%1 曲は圧縮し直すので、音が少し落ちます。</source>
+            <translation>Compressed again, with a slight loss of quality: %1.</translation>
+        </message>
+        <message>
+            <source>字幕 %1 本は、この入れ物に入れられないので抜けます。</source>
+            <translation>Subtitle tracks this container cannot hold, left out: %1.</translation>
+        </message>
+        <message>
+            <source>%1 / %2 曲　%3%</source>
+            <translation>%1 / %2   %3%</translation>
+        </message>
+        <message>
+            <source>音量を測っています</source>
+            <translation>Measuring volume</translation>
+        </message>
+        <message>
+            <source>変換を始める</source>
+            <translation>Start converting</translation>
+        </message>
+        <message>
+            <source>止める</source>
+            <translation>Stop</translation>
+        </message>
+        <message>
+            <source>残り %1 曲をもう一度</source>
+            <translation>Try the remaining %1 again</translation>
+        </message>
+        <message>
+            <source>たたむ</source>
+            <translation>Collapse</translation>
+        </message>
+    </context>
+    <context>
+        <name>EncodePlan</name>
+        <message>
+            <source>{番号} {曲名}</source>
+            <translation>{number} {title}</translation>
+        </message>
+    </context>
+    <context>
+        <name>Encoder</name>
+        <message>
+            <source>保存先に書き込めません: %1</source>
+            <translation>Cannot write to the destination: %1</translation>
+        </message>
+        <message>
+            <source>変換する曲がありません。</source>
+            <translation>There are no songs to convert.</translation>
+        </message>
+        <message>
+            <source>ffmpeg が見つかりません</source>
+            <translation>ffmpeg was not found</translation>
+        </message>
+        <message>
+            <source>書き出した中身が空でした</source>
+            <translation>The written file was empty</translation>
+        </message>
+        <message>
+            <source>正しい名前に変えられませんでした</source>
+            <translation>The file could not be given its final name</translation>
+        </message>
+        <message>
+            <source>保存先に同じ名前のファイルがあります</source>
+            <translation>The name already exists in the destination</translation>
+        </message>
+        <message>
+            <source>変換できませんでした</source>
+            <translation>Could not be converted</translation>
+        </message>
+        <message>
+            <source>%1 曲を変換し、%2 曲は失敗しました。</source>
+            <translation>Converted: %1. Failed: %2.</translation>
+        </message>
+        <message>
+            <source>%1 曲を変換しました。</source>
+            <translation>Converted: %1.</translation>
+        </message>
+        <message>
+            <source>プレイリストは作れませんでした。</source>
+            <translation>The playlist could not be made.</translation>
+        </message>
+        <message>
+            <source>止めました。%1 曲は終わっています。</source>
+            <translation>Stopped. Finished: %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>Equalizer</name>
+        <message>
+            <source>平ら</source>
+            <translation>Flat</translation>
+        </message>
+        <message>
+            <source>低い音を強く</source>
+            <translation>More bass</translation>
+        </message>
+        <message>
+            <source>高い音を強く</source>
+            <translation>More treble</translation>
+        </message>
+        <message>
+            <source>声をはっきり</source>
+            <translation>Clear voices</translation>
+        </message>
+        <message>
+            <source>小さい音量で聴く</source>
+            <translation>Quiet listening</translation>
+        </message>
+        <message>
+            <source>高い音をやわらかく</source>
+            <translation>Softer treble</translation>
+        </message>
+    </context>
+    <context>
+        <name>FolderPane</name>
+        <message>
+            <source>上のフォルダへ</source>
+            <translation>Up one folder</translation>
+        </message>
+        <message>
+            <source>曲を探す</source>
+            <translation>Find songs</translation>
+        </message>
+        <message>
+            <source>プレイリスト</source>
+            <translation>Playlist</translation>
+        </message>
+        <message>
+            <source>絞り込み</source>
+            <translation>Filter</translation>
+        </message>
+        <message>
+            <source>見つかりません</source>
+            <translation>Nothing found</translation>
+        </message>
+        <message>
+            <source>開けるものがありません</source>
+            <translation>Nothing here can be opened</translation>
+        </message>
+        <message>
+            <source>新しいタブで開く</source>
+            <translation>Open in new tab</translation>
+        </message>
+    </context>
+    <context>
+        <name>ImageView</name>
+        <message>
+            <source>この画像は開けません。壊れているか、まだ対応していない形式です。</source>
+            <translation>This picture cannot be opened. It is damaged, or its format is not supported yet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>KeyCapture</name>
+        <message>
+            <source>「%1」に割り当てる</source>
+            <translation>Assign to “%1”</translation>
+        </message>
+        <message>
+            <source>%1 は「%2」で使っています。こちらに替えると、そちらからは外れます。</source>
+            <translation>%1 is used by “%2”. If you move it here, it is removed from there.</translation>
+        </message>
+        <message>
+            <source>」「</source>
+            <translation>”, “</translation>
+        </message>
+        <message>
+            <source>使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt と一緒でも構いません。</source>
+            <translation>Press a key, or click, scroll or drag the mouse here. You can combine it with Ctrl, Shift and Alt.</translation>
+        </message>
+        <message>
+            <source>こちらに替える</source>
+            <translation>Move it here</translation>
+        </message>
+        <message>
+            <source>ほかのを押す</source>
+            <translation>Press another</translation>
+        </message>
+        <message>
+            <source>やめる</source>
+            <translation>Cancel</translation>
+        </message>
+    </context>
+    <context>
+        <name>LibraryPane</name>
+        <message>
+            <source>曲のあるフォルダを選ぶ（中のフォルダも見ます）</source>
+            <translation>Choose a folder with songs (folders inside are included)</translation>
+        </message>
+        <message>
+            <source>戻る</source>
+            <translation>Back</translation>
+        </message>
+        <message>
+            <source>曲を探す</source>
+            <translation>Find songs</translation>
+        </message>
+        <message>
+            <source>フォルダ</source>
+            <translation>Folders</translation>
+        </message>
+        <message>
+            <source>フォルダの一覧へ戻る</source>
+            <translation>Back to the folder list</translation>
+        </message>
+        <message>
+            <source>曲名・アーティスト・アルバム</source>
+            <translation>Title, artist, album</translation>
+        </message>
+        <message>
+            <source>アーティスト</source>
+            <translation>Artists</translation>
+        </message>
+        <message>
+            <source>アルバム</source>
+            <translation>Albums</translation>
+        </message>
+        <message>
+            <source>登録したフォルダ</source>
+            <translation>Added folders</translation>
+        </message>
+        <message>
+            <source>曲のあるフォルダを足すと、アーティストやアルバムで探せます。</source>
+            <translation>Add a folder with songs to find them by artist or album.</translation>
+        </message>
+        <message>
+            <source>フォルダを見ています</source>
+            <translation>Looking through folders</translation>
+        </message>
+        <message>
+            <source>見つかりません</source>
+            <translation>Nothing found</translation>
+        </message>
+        <message>
+            <source>登録したフォルダに曲がありません</source>
+            <translation>There are no songs in the added folders</translation>
+        </message>
+        <message>
+            <source>フォルダを足す</source>
+            <translation>Add folder</translation>
+        </message>
+        <message>
+            <source>曲名を読んでいます。あと %1 曲</source>
+            <translation>Reading song titles. %1 left</translation>
+        </message>
+        <message>
+            <source>この並びをプレイリストにする</source>
+            <translation>Make a playlist of these</translation>
+        </message>
+        <message>
+            <source>今すぐ見直す</source>
+            <translation>Check again now</translation>
+        </message>
+        <message>
+            <source>外す: %1</source>
+            <translation>Remove: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>LyricMaker</name>
+        <message>
+            <source>まだ時刻が付いていません。</source>
+            <translation>There are no times yet.</translation>
+        </message>
+        <message>
+            <source> (元の歌詞).lrc</source>
+            <translation> (original lyrics).lrc</translation>
+        </message>
+        <message>
+            <source>元の歌詞の控えを取れないため、保存しませんでした。</source>
+            <translation>Not saved, because the original lyrics could not be backed up.</translation>
+        </message>
+        <message>
+            <source>%1 に書けませんでした。</source>
+            <translation>Could not write to %1.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LyricMakerView</name>
+        <message>
+            <source>保存しました: %1</source>
+            <translation>Saved: %1</translation>
+        </message>
+        <message>
+            <source>曲が替わったので、歌詞作りを終えました。続きは覚えてあります</source>
+            <translation>The song changed, so lyrics timing was closed. Your work is remembered</translation>
+        </message>
+        <message>
+            <source>歌詞作りを終える</source>
+            <translation>Finish lyrics timing</translation>
+        </message>
+        <message>
+            <source>歌詞を書く</source>
+            <translation>Write lyrics</translation>
+        </message>
+        <message>
+            <source>行の頭</source>
+            <translation>Line starts</translation>
+        </message>
+        <message>
+            <source>文字ごと</source>
+            <translation>Each character</translation>
+        </message>
+        <message>
+            <source>曲の速さ</source>
+            <translation>Song speed</translation>
+        </message>
+        <message>
+            <source>速さ %1 倍</source>
+            <translation>%1× speed</translation>
+        </message>
+        <message>
+            <source>1 行ずつ書くか、貼り付けます。書いたら「行の頭」へ進みます。</source>
+            <translation>Type or paste one line at a time. When done, go on to “Line starts”.</translation>
+        </message>
+        <message>
+            <source>ここに歌詞</source>
+            <translation>Lyrics go here</translation>
+        </message>
+        <message>
+            <source>歌詞</source>
+            <translation>Lyrics</translation>
+        </message>
+        <message>
+            <source>あと %1 行。</source>
+            <translation>%1 lines left.</translation>
+        </message>
+        <message>
+            <source>全部の行に付きました。</source>
+            <translation>Every line has a time.</translation>
+        </message>
+        <message>
+            <source>行の歌い出しで %1 を押します。</source>
+            <translation>Press %1 when each line starts.</translation>
+        </message>
+        <message>
+            <source>下線の文字を歌う時に %1、間が空く前の歌い終わりで %2 を押します。</source>
+            <translation>Press %1 as you sing the underlined character, and %2 at the end of singing before a pause.</translation>
+        </message>
+        <message>
+            <source>間違えたら %1。ずれは %2 と %3 で直せます。</source>
+            <translation>If you slip, press %1. Adjust with %2 and %3.</translation>
+        </message>
+        <message>
+            <source>時刻を付ける</source>
+            <translation>Mark time</translation>
+        </message>
+        <message>
+            <source>歌い終わり</source>
+            <translation>End of singing</translation>
+        </message>
+        <message>
+            <source>1 つ戻す</source>
+            <translation>Undo</translation>
+        </message>
+        <message>
+            <source>再生</source>
+            <translation>Play</translation>
+        </message>
+        <message>
+            <source>一時停止</source>
+            <translation>Pause</translation>
+        </message>
+        <message>
+            <source>保存</source>
+            <translation>Save</translation>
+        </message>
+        <message>
+            <source>文字ごとの時刻も書く</source>
+            <translation>Write times for each character too</translation>
+        </message>
+    </context>
+    <context>
+        <name>Main</name>
+        <message>
+            <source>曲が止まっています</source>
+            <translation>The music is stopped</translation>
+        </message>
+        <message>
+            <source>動く画像は、最初の 1 枚だけを編集します。</source>
+            <translation>Only the first frame of an animated picture is edited.</translation>
+        </message>
+        <message>
+            <source>消音</source>
+            <translation>Mute</translation>
+        </message>
+        <message>
+            <source>音量 %1</source>
+            <translation>Volume %1</translation>
+        </message>
+        <message>
+            <source>輪郭を整える</source>
+            <translation>Sharpen edges</translation>
+        </message>
+        <message>
+            <source>そのままの絵</source>
+            <translation>Picture as is</translation>
+        </message>
+        <message>
+            <source>イコライザー: 入</source>
+            <translation>Equalizer: on</translation>
+        </message>
+        <message>
+            <source>イコライザー: 切</source>
+            <translation>Equalizer: off</translation>
+        </message>
+        <message>
+            <source>速さ 1 倍</source>
+            <translation>Normal speed</translation>
+        </message>
+        <message>
+            <source>最初から</source>
+            <translation>From the beginning</translation>
+        </message>
+        <message>
+            <source>すぐ近くに、もう区切りがあります</source>
+            <translation>There is already a chapter very close by</translation>
+        </message>
+        <message>
+            <source>区切りを足しました: %1</source>
+            <translation>Chapter added: %1</translation>
+        </message>
+        <message>
+            <source>繰り返しをやめました</source>
+            <translation>Stopped repeating</translation>
+        </message>
+        <message>
+            <source>縦横比 %1</source>
+            <translation>Aspect ratio %1</translation>
+        </message>
+        <message>
+            <source>元のまま</source>
+            <translation>Original</translation>
+        </message>
+        <message>
+            <source>音声: %1</source>
+            <translation>Audio: %1</translation>
+        </message>
+        <message>
+            <source>字幕: %1</source>
+            <translation>Subtitles: %1</translation>
+        </message>
+        <message>
+            <source>この動画には区切りが入っていません</source>
+            <translation>This video has no chapters</translation>
+        </message>
+        <message>
+            <source>最後の区切りです</source>
+            <translation>This is the last chapter</translation>
+        </message>
+        <message>
+            <source>最初の区切りです</source>
+            <translation>This is the first chapter</translation>
+        </message>
+        <message>
+            <source>スライドショーを止めました</source>
+            <translation>Slideshow stopped</translation>
+        </message>
+        <message>
+            <source>スライドショー: %1 秒ごと</source>
+            <translation>Slideshow: every %1 s</translation>
+        </message>
+        <message>
+            <source>スライドショーが終わりました</source>
+            <translation>Slideshow finished</translation>
+        </message>
+        <message>
+            <source>繰り返す: %1</source>
+            <translation>Repeating: %1</translation>
+        </message>
+        <message>
+            <source>ここには区切りがありません</source>
+            <translation>There is no chapter here</translation>
+        </message>
+        <message>
+            <source>始めに近すぎます。もう少し先で押してください</source>
+            <translation>Too close to the start. Press again a little later</translation>
+        </message>
+        <message>
+            <source>ここから繰り返す: %1。もう一度押すと、終わりを決めます</source>
+            <translation>Repeat from: %1. Press again to set the end</translation>
+        </message>
+        <message>
+            <source>繰り返す: %1 〜 %2</source>
+            <translation>Repeating: %1 – %2</translation>
+        </message>
+        <message>
+            <source>字幕のずれ %1 秒</source>
+            <translation>Subtitle offset %1 s</translation>
+        </message>
+        <message>
+            <source>速さ %1 倍</source>
+            <translation>%1× speed</translation>
+        </message>
+        <message>
+            <source>保存しました: %1</source>
+            <translation>Saved: %1</translation>
+        </message>
+        <message>
+            <source>スクリーンショットを保存できませんでした。</source>
+            <translation>The screenshot could not be saved.</translation>
+        </message>
+        <message>
+            <source>曲を鳴らすと、歌詞が出ます。</source>
+            <translation>Lyrics appear when you play a song.</translation>
+        </message>
+        <message>
+            <source>この曲の歌詞は見つかりませんでした。</source>
+            <translation>No lyrics were found for this song.</translation>
+        </message>
+        <message>
+            <source>区切りになりそうな所は見つかりませんでした</source>
+            <translation>No good places for chapters were found</translation>
+        </message>
+        <message>
+            <source>%1 つの区切りに分けました</source>
+            <translation>Split into chapters: %1</translation>
+        </message>
+        <message>
+            <source>上書きしました。元の画像は控えてあります</source>
+            <translation>Overwritten. The original picture is backed up</translation>
+        </message>
+        <message>
+            <source>ファイルを開く</source>
+            <translation>Open file</translation>
+        </message>
+        <message>
+            <source>前に止めた %1 から</source>
+            <translation>Continuing from %1</translation>
+        </message>
+        <message>
+            <source>（%1 で最初から）</source>
+            <translation> (%1 to start over)</translation>
+        </message>
+        <message>
+            <source>画像を読んでいます</source>
+            <translation>Reading the picture</translation>
+        </message>
+        <message>
+            <source>離すと開きます</source>
+            <translation>Drop to open</translation>
+        </message>
+        <message>
+            <source>動画・音楽・画像・フォルダを、ここに落とす</source>
+            <translation>Drop videos, music, pictures or folders here</translation>
+        </message>
+        <message>
+            <source>ディスクを開く</source>
+            <translation>Open disc</translation>
+        </message>
+        <message>
+            <source>プレイリストを作る</source>
+            <translation>Make a playlist</translation>
+        </message>
+        <message>
+            <source>あと %1 個を変換しています。閉じると、残りは変換されません。</source>
+            <translation>Still converting: %1. If you close now, the rest will not be converted.</translation>
+        </message>
+        <message>
+            <source>変換を続ける</source>
+            <translation>Keep converting</translation>
+        </message>
+        <message>
+            <source>変換を止めて閉じる</source>
+            <translation>Stop and close</translation>
+        </message>
+    </context>
+    <context>
+        <name>MpvPlayer</name>
+        <message>
+            <source>再生の部品（libmpv）を始められませんでした。</source>
+            <translation>The playback component (libmpv) could not be started.</translation>
+        </message>
+        <message>
+            <source>見つかりません</source>
+            <translation>File not found</translation>
+        </message>
+        <message>
+            <source>区切り %1</source>
+            <translation>Chapter %1</translation>
+        </message>
+        <message>
+            <source>無し</source>
+            <translation>None</translation>
+        </message>
+        <message>
+            <source>%1 番</source>
+            <translation>Track %1</translation>
+        </message>
+        <message>
+            <source>一部だけ</source>
+            <translation>Partial</translation>
+        </message>
+        <message>
+            <source>映像を描く準備に失敗しました: %1</source>
+            <translation>Could not prepare video display: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>PhotoBatch</name>
+        <message>
+            <source>%1 編集</source>
+            <translation>%1 edited</translation>
+        </message>
+        <message>
+            <source>動く画像なので飛ばしました</source>
+            <translation>Skipped because it is animated</translation>
+        </message>
+    </context>
+    <context>
+        <name>PhotoBatchView</name>
+        <message>
+            <source>出来上がりを置くフォルダを選ぶ</source>
+            <translation>Choose a folder for the results</translation>
+        </message>
+        <message>
+            <source>画像をまとめて変える</source>
+            <translation>Change many pictures</translation>
+        </message>
+        <message>
+            <source>全部外す</source>
+            <translation>Select none</translation>
+        </message>
+        <message>
+            <source>全部選ぶ</source>
+            <translation>Select all</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>このフォルダに画像はありません</source>
+            <translation>There are no pictures in this folder</translation>
+        </message>
+        <message>
+            <source>今の画像の編集から、かけるもの</source>
+            <translation>Edits to apply from the current picture</translation>
+        </message>
+        <message>
+            <source>向きと傾き</source>
+            <translation>Turn and tilt</translation>
+        </message>
+        <message>
+            <source>色</source>
+            <translation>Color</translation>
+        </message>
+        <message>
+            <source>切り抜き</source>
+            <translation>Crop</translation>
+        </message>
+        <message>
+            <source>文字・線・ぼかし</source>
+            <translation>Text, lines and blur</translation>
+        </message>
+        <message>
+            <source>長い辺</source>
+            <translation>Long side</translation>
+        </message>
+        <message>
+            <source>出来上がりの長い辺</source>
+            <translation>Long side of the result</translation>
+        </message>
+        <message>
+            <source>縮めない</source>
+            <translation>Do not shrink</translation>
+        </message>
+        <message>
+            <source>形式</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>保存する形式</source>
+            <translation>Format to save in</translation>
+        </message>
+        <message>
+            <source>画質</source>
+            <translation>Quality</translation>
+        </message>
+        <message>
+            <source>高い</source>
+            <translation>High</translation>
+        </message>
+        <message>
+            <source>ふつう</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>小さく</source>
+            <translation>Smaller file</translation>
+        </message>
+        <message>
+            <source>撮影情報</source>
+            <translation>Photo info</translation>
+        </message>
+        <message>
+            <source>撮影情報をどうするか</source>
+            <translation>What to do with photo info</translation>
+        </message>
+        <message>
+            <source>残す</source>
+            <translation>Keep all</translation>
+        </message>
+        <message>
+            <source>位置情報だけ消す</source>
+            <translation>Remove location only</translation>
+        </message>
+        <message>
+            <source>全部消す</source>
+            <translation>Remove all</translation>
+        </message>
+        <message>
+            <source>置く場所</source>
+            <translation>Save in</translation>
+        </message>
+        <message>
+            <source>元の画像の隣</source>
+            <translation>Next to each original</translation>
+        </message>
+        <message>
+            <source>出来上がりを置くフォルダ</source>
+            <translation>Folder for the results</translation>
+        </message>
+        <message>
+            <source>元の画像の隣に戻す</source>
+            <translation>Back to next to each original</translation>
+        </message>
+        <message>
+            <source>止める</source>
+            <translation>Stop</translation>
+        </message>
+        <message>
+            <source>%1 枚を作る</source>
+            <translation>Make pictures: %1</translation>
+        </message>
+        <message>
+            <source>画像を選んでください</source>
+            <translation>Select pictures</translation>
+        </message>
+        <message>
+            <source>%1 / %2 枚</source>
+            <translation>%1 / %2</translation>
+        </message>
+        <message>
+            <source>%1 枚できました。</source>
+            <translation>Made: %1.</translation>
+        </message>
+        <message>
+            <source>できなかったもの:</source>
+            <translation>Could not be made:</translation>
+        </message>
+        <message>
+            <source>変えるものを選びます。編集をかけるには、先に 1 枚を編集してから開きます。</source>
+            <translation>Choose what to change. To apply edits, edit one picture first, then open this.</translation>
+        </message>
+        <message>
+            <source>元の画像は変わりません。</source>
+            <translation>The original pictures are not changed.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PhotoEditor</name>
+        <message>
+            <source>この画像は編集できません。%1</source>
+            <translation>This picture cannot be edited. %1</translation>
+        </message>
+        <message>
+            <source>文字</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>元と同じ</source>
+            <translation>Same as original</translation>
+        </message>
+        <message>
+            <source>%1 編集</source>
+            <translation>%1 edited</translation>
+        </message>
+        <message>
+            <source>この画像には上書きできません。別名で保存してください。</source>
+            <translation>This picture cannot be overwritten. Save it under another name.</translation>
+        </message>
+        <message>
+            <source>元の画像の控えを取れないため、上書きしませんでした。</source>
+            <translation>Not overwritten, because the original picture could not be backed up.</translation>
+        </message>
+        <message>
+            <source>保存できませんでした。%1</source>
+            <translation>Could not be saved. %1</translation>
+        </message>
+        <message>
+            <source>元の画像に戻せませんでした。%1</source>
+            <translation>The original picture could not be restored. %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>PhotoFile</name>
+        <message>
+            <source>この形式では書けませんでした。</source>
+            <translation>Could not be written in this format.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PictureProvider</name>
+        <message>
+            <source>読めません</source>
+            <translation>Cannot be read</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlaylistModel</name>
+        <message numerus="yes">
+            <source>ネット上の %n 曲は、読み飛ばしました。</source>
+            <translation>
+                <numerusform>Songs on the network were skipped: %n</numerusform>
+                <numerusform>Songs on the network were skipped: %n</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>足せる曲がありませんでした。</source>
+            <translation>There were no songs to add.</translation>
+        </message>
+        <message numerus="yes">
+            <source>重なっている %n 曲を選びました。</source>
+            <translation>
+                <numerusform>Duplicate songs selected: %n</numerusform>
+                <numerusform>Duplicate songs selected: %n</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>重なっている曲はありません。</source>
+            <translation>There are no duplicate songs.</translation>
+        </message>
+        <message>
+            <source>見つからない曲はありません。</source>
+            <translation>No songs are missing.</translation>
+        </message>
+        <message>
+            <source>%1 曲を見つけました。</source>
+            <translation>Songs found: %1.</translation>
+        </message>
+        <message>
+            <source>見つかりませんでした。</source>
+            <translation>Nothing was found.</translation>
+        </message>
+        <message>
+            <source>%1 曲は、同じ名前のファイルがいくつかあって決められませんでした。</source>
+            <translation>Songs left undecided because several files have the same name: %1.</translation>
+        </message>
+        <message>
+            <source>前の曲と長さが違います。別の曲かもしれません</source>
+            <translation>The length differs from the earlier song. It may be a different one</translation>
+        </message>
+        <message>
+            <source>ffprobe が見つかりません。FFmpeg を入れてください。</source>
+            <translation>ffprobe was not found. Please install FFmpeg.</translation>
+        </message>
+        <message>
+            <source>この曲は読めません</source>
+            <translation>This song cannot be read</translation>
+        </message>
+        <message>
+            <source>ffmpeg が見つかりません。FFmpeg を入れてください。</source>
+            <translation>ffmpeg was not found. Please install FFmpeg.</translation>
+        </message>
+        <message>
+            <source>合わせたい曲を、先に選んでください。</source>
+            <translation>First select the song to match.</translation>
+        </message>
+        <message>
+            <source>元の「%1」はそのままにして、写しを変えています。</source>
+            <translation>The original “%1” is kept as it is. A copy is being changed.</translation>
+        </message>
+        <message>
+            <source>保存できませんでした: %1</source>
+            <translation>Could not be saved: %1</translation>
+        </message>
+        <message>
+            <source>書き出しました: %1</source>
+            <translation>Exported: %1</translation>
+        </message>
+        <message>
+            <source>書き出せませんでした: %1</source>
+            <translation>Could not be exported: %1</translation>
+        </message>
+        <message>
+            <source>「%1」という名前には変えられません。</source>
+            <translation>It cannot be renamed to “%1”.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PlaylistView</name>
+        <message>
+            <source>無音</source>
+            <translation>Silent</translation>
+        </message>
+        <message>
+            <source>足す曲を選ぶ</source>
+            <translation>Choose songs to add</translation>
+        </message>
+        <message>
+            <source>足すフォルダを選ぶ</source>
+            <translation>Choose a folder to add</translation>
+        </message>
+        <message>
+            <source>探すフォルダを選ぶ（中のフォルダも探します）</source>
+            <translation>Choose a folder to search (folders inside are included)</translation>
+        </message>
+        <message>
+            <source>プレイリストを書き出す</source>
+            <translation>Export playlist</translation>
+        </message>
+        <message>
+            <source>プレイリスト (*.m3u8)</source>
+            <translation>Playlist (*.m3u8)</translation>
+        </message>
+        <message>
+            <source>プレイリストの名前</source>
+            <translation>Playlist name</translation>
+        </message>
+        <message>
+            <source>%1 曲　%2</source>
+            <translation>Songs: %1   %2</translation>
+        </message>
+        <message>
+            <source>曲を足す</source>
+            <translation>Add songs</translation>
+        </message>
+        <message>
+            <source>フォルダを足す</source>
+            <translation>Add folder</translation>
+        </message>
+        <message>
+            <source>重複を選ぶ</source>
+            <translation>Select duplicates</translation>
+        </message>
+        <message>
+            <source>外す</source>
+            <translation>Remove</translation>
+        </message>
+        <message>
+            <source>書き出す</source>
+            <translation>Export</translation>
+        </message>
+        <message>
+            <source>見つからない %1 曲を探す</source>
+            <translation>Find missing songs (%1)</translation>
+        </message>
+        <message>
+            <source>探しています…</source>
+            <translation>Searching…</translation>
+        </message>
+        <message>
+            <source>ファイルが見つかりません</source>
+            <translation>The file was not found</translation>
+        </message>
+        <message>
+            <source>待ち</source>
+            <translation>Waiting</translation>
+        </message>
+        <message>
+            <source>済み</source>
+            <translation>Done</translation>
+        </message>
+        <message>
+            <source>失敗</source>
+            <translation>Failed</translation>
+        </message>
+        <message>
+            <source>止めた</source>
+            <translation>Stopped</translation>
+        </message>
+        <message>
+            <source>曲かフォルダを、ここに落とす</source>
+            <translation>Drop songs or folders here</translation>
+        </message>
+        <message>
+            <source>音量を揃える</source>
+            <translation>Match volume</translation>
+        </message>
+        <message>
+            <source>揃える先</source>
+            <translation>Match to</translation>
+        </message>
+        <message>
+            <source>平均に</source>
+            <translation>The average</translation>
+        </message>
+        <message>
+            <source>決めた大きさに</source>
+            <translation>A set loudness</translation>
+        </message>
+        <message>
+            <source>選んだ曲に</source>
+            <translation>The selected song</translation>
+        </message>
+        <message>
+            <source>揃える大きさ（LUFS）</source>
+            <translation>Loudness to match (LUFS)</translation>
+        </message>
+        <message>
+            <source>アルバムの中の差は残す</source>
+            <translation>Keep differences within an album</translation>
+        </message>
+        <message>
+            <source>測っています。あと %1 曲</source>
+            <translation>Measuring. %1 left</translation>
+        </message>
+        <message>
+            <source>%1 LUFS に揃えます（音割れを防ぐため %2 dB 下げています）</source>
+            <translation>Matched to %1 LUFS (lowered by %2 dB to prevent clipping)</translation>
+        </message>
+        <message>
+            <source>%1 LUFS に揃えます</source>
+            <translation>Matched to %1 LUFS</translation>
+        </message>
+        <message>
+            <source>まとめて変換</source>
+            <translation>Convert all</translation>
+        </message>
+    </context>
+    <context>
+        <name>Preferences</name>
+        <message>
+            <source>見た目</source>
+            <translation>Appearance</translation>
+        </message>
+        <message>
+            <source>言葉</source>
+            <translation>Language</translation>
+        </message>
+        <message>
+            <source>次にアプリを開いた時から変わります。</source>
+            <translation>Takes effect the next time you open the app.</translation>
+        </message>
+        <message>
+            <source>OS に合わせる</source>
+            <translation>Follow the system</translation>
+        </message>
+        <message>
+            <source>明るさ</source>
+            <translation>Theme</translation>
+        </message>
+        <message>
+            <source>暗い</source>
+            <translation>Dark</translation>
+        </message>
+        <message>
+            <source>明るい</source>
+            <translation>Light</translation>
+        </message>
+        <message>
+            <source>一覧の置き方</source>
+            <translation>List placement</translation>
+        </message>
+        <message>
+            <source>重ねると、画像と動画が窓いっぱいになります。マウスを止めると一覧と帯が消えます。</source>
+            <translation>On top, pictures and videos fill the window. The list and bar disappear when the mouse stops.</translation>
+        </message>
+        <message>
+            <source>横に置く</source>
+            <translation>Beside</translation>
+        </message>
+        <message>
+            <source>上に重ねる</source>
+            <translation>On top</translation>
+        </message>
+        <message>
+            <source>文字と間隔</source>
+            <translation>Text and spacing</translation>
+        </message>
+        <message>
+            <source>小さい</source>
+            <translation>Small</translation>
+        </message>
+        <message>
+            <source>ふつう</source>
+            <translation>Normal</translation>
+        </message>
+        <message>
+            <source>大きい</source>
+            <translation>Large</translation>
+        </message>
+        <message>
+            <source>とても大きい</source>
+            <translation>Very large</translation>
+        </message>
+        <message>
+            <source>一覧と帯が消えるまで</source>
+            <translation>Hide the list and bar after</translation>
+        </message>
+        <message>
+            <source>全画面と、一覧を重ねている時に効きます。</source>
+            <translation>Applies in full screen, and when the list is on top.</translation>
+        </message>
+        <message>
+            <source>1 秒</source>
+            <translation>1 s</translation>
+        </message>
+        <message>
+            <source>2 秒</source>
+            <translation>2 s</translation>
+        </message>
+        <message>
+            <source>4 秒</source>
+            <translation>4 s</translation>
+        </message>
+        <message>
+            <source>8 秒</source>
+            <translation>8 s</translation>
+        </message>
+        <message>
+            <source>次のファイルの色</source>
+            <translation>Colors for the next file</translation>
+        </message>
+        <message>
+            <source>色の調整を、ファイルが替わった時にどうするか。</source>
+            <translation>What happens to color settings when the file changes.</translation>
+        </message>
+        <message>
+            <source>元に戻す</source>
+            <translation>Reset</translation>
+        </message>
+        <message>
+            <source>同じ色を続ける</source>
+            <translation>Keep the same colors</translation>
+        </message>
+        <message>
+            <source>ファイルごとに覚える</source>
+            <translation>Remember for each file</translation>
+        </message>
+        <message>
+            <source>画像</source>
+            <translation>Pictures</translation>
+        </message>
+        <message>
+            <source>小さい画像を大きく見る時に、輪郭を整える</source>
+            <translation>Sharpen edges when small pictures are enlarged</translation>
+        </message>
+        <message>
+            <source>GPU で計算します。元の画像は変えません。</source>
+            <translation>Calculated on the GPU. The original picture is not changed.</translation>
+        </message>
+        <message>
+            <source>先に読んでおく枚数</source>
+            <translation>Pictures to read ahead</translation>
+        </message>
+        <message>
+            <source>めくった時に、待たずに出ます。メモリの空きの 4 分の 1（最大 2 GB）まで使います。</source>
+            <translation>They appear without waiting. Uses up to a quarter of free memory (2 GB at most).</translation>
+        </message>
+        <message>
+            <source>先に読まない</source>
+            <translation>None</translation>
+        </message>
+        <message>
+            <source>2 枚</source>
+            <translation>2</translation>
+        </message>
+        <message>
+            <source>5 枚</source>
+            <translation>5</translation>
+        </message>
+        <message>
+            <source>10 枚</source>
+            <translation>10</translation>
+        </message>
+        <message>
+            <source>20 枚</source>
+            <translation>20</translation>
+        </message>
+        <message>
+            <source>スライドショーの間隔</source>
+            <translation>Slideshow interval</translation>
+        </message>
+        <message>
+            <source>3 秒</source>
+            <translation>3 s</translation>
+        </message>
+        <message>
+            <source>5 秒</source>
+            <translation>5 s</translation>
+        </message>
+        <message>
+            <source>10 秒</source>
+            <translation>10 s</translation>
+        </message>
+        <message>
+            <source>20 秒</source>
+            <translation>20 s</translation>
+        </message>
+        <message>
+            <source>1 分</source>
+            <translation>1 min</translation>
+        </message>
+        <message>
+            <source>スライドショーの順番</source>
+            <translation>Slideshow order</translation>
+        </message>
+        <message>
+            <source>一覧の順</source>
+            <translation>List order</translation>
+        </message>
+        <message>
+            <source>混ぜる</source>
+            <translation>Shuffled</translation>
+        </message>
+        <message>
+            <source>最後まで来たら、最初から繰り返す</source>
+            <translation>Start over after the last picture</translation>
+        </message>
+        <message>
+            <source>動画</source>
+            <translation>Video</translation>
+        </message>
+        <message>
+            <source>動画が終わったら</source>
+            <translation>When a video ends</translation>
+        </message>
+        <message>
+            <source>止まる</source>
+            <translation>Stop</translation>
+        </message>
+        <message>
+            <source>同じフォルダの次の動画へ</source>
+            <translation>Next video in the folder</translation>
+        </message>
+        <message>
+            <source>繰り返す</source>
+            <translation>Repeat</translation>
+        </message>
+        <message>
+            <source>前に止めた所から始める</source>
+            <translation>Continue where you left off</translation>
+        </message>
+        <message>
+            <source>どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。</source>
+            <translation>How far you watched is remembered on this PC. Turning this off also erases it.</translation>
+        </message>
+        <message>
+            <source>見ていないタブの動画も続ける</source>
+            <translation>Keep playing videos in hidden tabs</translation>
+        </message>
+        <message>
+            <source>切なら、タブを離れると止まり、戻ると続きから再生します。</source>
+            <translation>When off, videos pause when you leave the tab and continue when you return.</translation>
+        </message>
+        <message>
+            <source>戻る・進む の長さ</source>
+            <translation>Back / forward step</translation>
+        </message>
+        <message>
+            <source>30 秒</source>
+            <translation>30 s</translation>
+        </message>
+        <message>
+            <source>ホイール 1 回で動く量</source>
+            <translation>Amount moved per wheel step</translation>
+        </message>
+        <message>
+            <source>動画全体の長さに対する割合です。</source>
+            <translation>As a share of the whole video.</translation>
+        </message>
+        <message>
+            <source>速さを変えても、声の高さを変えない</source>
+            <translation>Keep the pitch when the speed changes</translation>
+        </message>
+        <message>
+            <source>切なら、テープの早回しのように高さも変わります。</source>
+            <translation>When off, the pitch changes too, like a tape.</translation>
+        </message>
+        <message>
+            <source>GPU で再生する</source>
+            <translation>Play using the GPU</translation>
+        </message>
+        <message>
+            <source>軽くなります。絵が乱れる時は切ってください。</source>
+            <translation>Uses less power. Turn off if the picture looks wrong.</translation>
+        </message>
+        <message>
+            <source>小さい動画を大きく見る時に、輪郭を整える</source>
+            <translation>Sharpen edges when small videos are enlarged</translation>
+        </message>
+        <message>
+            <source>GPU の仕事が増えます。動きが引っかかる時は切ってください。</source>
+            <translation>Gives the GPU more work. Turn off if motion stutters.</translation>
+        </message>
+        <message>
+            <source>区切りの無い動画は、自動で探す</source>
+            <translation>Find chapters automatically when a video has none</translation>
+        </message>
+        <message>
+            <source>動画を開いた時に、裏で全体を調べます。1 分より短い動画は調べません。切でも、区切りの欄から探せます。</source>
+            <translation>Examines the whole video in the background when opened. Videos under 1 minute are skipped. When off, you can still search from the chapter panel.</translation>
+        </message>
+        <message>
+            <source>字幕の大きさ</source>
+            <translation>Subtitle size</translation>
+        </message>
+        <message>
+            <source>少し小さい</source>
+            <translation>Slightly small</translation>
+        </message>
+        <message>
+            <source>特大</source>
+            <translation>Extra large</translation>
+        </message>
+        <message>
+            <source>字幕の位置</source>
+            <translation>Subtitle position</translation>
+        </message>
+        <message>
+            <source>下</source>
+            <translation>Bottom</translation>
+        </message>
+        <message>
+            <source>少し上</source>
+            <translation>Slightly higher</translation>
+        </message>
+        <message>
+            <source>もっと上</source>
+            <translation>Higher</translation>
+        </message>
+        <message>
+            <source>画面の上</source>
+            <translation>Top of the screen</translation>
+        </message>
+        <message>
+            <source>音楽</source>
+            <translation>Music</translation>
+        </message>
+        <message>
+            <source>曲が終わったら次の曲へ</source>
+            <translation>Go on to the next song</translation>
+        </message>
+        <message>
+            <source>曲と曲を重ねてつなぐ</source>
+            <translation>Crossfade between songs</translation>
+        </message>
+        <message>
+            <source>前の曲を小さくしながら、次の曲を大きくします。1 つのファイルを分けた曲（CUE シート）は、重ねずにそのままつなぎます。</source>
+            <translation>The next song fades in as the last one fades out. Songs split from one file (CUE sheet) are joined as they are.</translation>
+        </message>
+        <message>
+            <source>重ねない</source>
+            <translation>Off</translation>
+        </message>
+        <message>
+            <source>6 秒</source>
+            <translation>6 s</translation>
+        </message>
+        <message>
+            <source>12 秒</source>
+            <translation>12 s</translation>
+        </message>
+        <message>
+            <source>シャッフル</source>
+            <translation>Shuffle</translation>
+        </message>
+        <message>
+            <source>順番を混ぜて、全部の曲を 1 度ずつ鳴らします。</source>
+            <translation>Mixes the order and plays every song once.</translation>
+        </message>
+        <message>
+            <source>動画が終わったら音楽に戻る</source>
+            <translation>Return to music when a video ends</translation>
+        </message>
+        <message>
+            <source>動画のために止まった曲だけが、続きから鳴ります。</source>
+            <translation>Only music that stopped for the video continues.</translation>
+        </message>
+        <message>
+            <source>音量を 1 回で動かす量</source>
+            <translation>Volume step</translation>
+        </message>
+        <message>
+            <source>タブ</source>
+            <translation>Tabs</translation>
+        </message>
+        <message>
+            <source>ほかのアプリからファイルを開いた時</source>
+            <translation>When another app opens a file</translation>
+        </message>
+        <message>
+            <source>ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。</source>
+            <translation>Such as double-clicking in a file manager. An empty tab is used if there is one.</translation>
+        </message>
+        <message>
+            <source>新しいタブ</source>
+            <translation>New tab</translation>
+        </message>
+        <message>
+            <source>今のタブ</source>
+            <translation>Current tab</translation>
+        </message>
+        <message>
+            <source>前のタブを開いた状態で始める</source>
+            <translation>Start with the previous tabs open</translation>
+        </message>
+        <message>
+            <source>動画は止まった状態で戻ります。</source>
+            <translation>Videos come back paused.</translation>
+        </message>
+        <message>
+            <source>変換</source>
+            <translation>Convert</translation>
+        </message>
+        <message>
+            <source>同時に変換する曲数</source>
+            <translation>Songs to convert at once</translation>
+        </message>
+        <message>
+            <source>少なくすると、変換している間もほかの作業が重くなりません。</source>
+            <translation>A lower number leaves more power for other work.</translation>
+        </message>
+        <message>
+            <source>CPU に合わせる</source>
+            <translation>Match the CPU</translation>
+        </message>
+        <message>
+            <source>1 曲</source>
+            <translation>1</translation>
+        </message>
+        <message>
+            <source>2 曲</source>
+            <translation>2</translation>
+        </message>
+        <message>
+            <source>4 曲</source>
+            <translation>4</translation>
+        </message>
+        <message>
+            <source>書き出せませんでした: %1</source>
+            <translation>Could not be exported: %1</translation>
+        </message>
+        <message>
+            <source>読めませんでした: %1</source>
+            <translation>Could not be read: %1</translation>
+        </message>
+        <message>
+            <source>lvxtn の設定ファイルではありません: %1</source>
+            <translation>This is not an lvxtn settings file: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>SectionBook</name>
+        <message>
+            <source>ffmpeg が見つかりません。FFmpeg を入れてください。</source>
+            <translation>ffmpeg was not found. Please install FFmpeg.</translation>
+        </message>
+        <message>
+            <source>区切りを探せませんでした。</source>
+            <translation>Chapters could not be searched for.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SectionsPanel</name>
+        <message>
+            <source>区切り</source>
+            <translation>Chapters</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>この動画には区切りがありません。</source>
+            <translation>This video has no chapters.</translation>
+        </message>
+        <message>
+            <source>名前を変える</source>
+            <translation>Rename</translation>
+        </message>
+        <message>
+            <source>この区切りを消す</source>
+            <translation>Delete this chapter</translation>
+        </message>
+        <message>
+            <source>区切り %1</source>
+            <translation>Chapter %1</translation>
+        </message>
+        <message>
+            <source>区切りの名前</source>
+            <translation>Chapter name</translation>
+        </message>
+        <message>
+            <source>今の位置に足す</source>
+            <translation>Add here</translation>
+        </message>
+        <message>
+            <source>自動で探す</source>
+            <translation>Find automatically</translation>
+        </message>
+        <message>
+            <source>探すのをやめる（%1%）</source>
+            <translation>Stop searching (%1%)</translation>
+        </message>
+        <message>
+            <source>もう一度押すと、直した分が消えます</source>
+            <translation>Press again to discard your changes</translation>
+        </message>
+        <message>
+            <source>直す前に戻す</source>
+            <translation>Undo my changes</translation>
+        </message>
+        <message>
+            <source>暗転・無音・場面の切り替わりから見つけたものです。違う所もあります。</source>
+            <translation>Found from dark, silent or changing scenes. Some may be wrong.</translation>
+        </message>
+    </context>
+    <context>
+        <name>Session</name>
+        <message>
+            <source>見つかりません: %1</source>
+            <translation>Not found: %1</translation>
+        </message>
+        <message>
+            <source>読めませんでした: %1</source>
+            <translation>Could not be read: %1</translation>
+        </message>
+        <message>
+            <source>開けるのは、この PC にあるファイルだけです。</source>
+            <translation>Only files on this PC can be opened.</translation>
+        </message>
+        <message>
+            <source>曲を鳴らしてから、歌詞を作れます。</source>
+            <translation>Play a song first, then you can time its lyrics.</translation>
+        </message>
+        <message>
+            <source>1 つのファイルを分けた曲（CUE シート）の歌詞は作れません。曲ごとに変換すると作れます。</source>
+            <translation>Lyrics cannot be made for songs split from one file (CUE sheet). Convert them to separate songs first.</translation>
+        </message>
+        <message>
+            <source>プレイリスト</source>
+            <translation>Playlist</translation>
+        </message>
+        <message>
+            <source>プレイリストを作れませんでした: %1</source>
+            <translation>The playlist could not be made: %1</translation>
+        </message>
+        <message>
+            <source>「%1」に足しました。</source>
+            <translation>Added to “%1”.</translation>
+        </message>
+        <message>
+            <source>%1 を鳴らせませんでした（%2）</source>
+            <translation>%1 could not be played (%2)</translation>
+        </message>
+        <message>
+            <source>%1 を開けませんでした（%2）</source>
+            <translation>%1 could not be opened (%2)</translation>
+        </message>
+    </context>
+    <context>
+        <name>SettingsView</name>
+        <message>
+            <source>キーとマウス</source>
+            <translation>Keys and mouse</translation>
+        </message>
+        <message>
+            <source>「%1」からは外しました。</source>
+            <translation>Removed from “%1”.</translation>
+        </message>
+        <message>
+            <source>設定を書き出す</source>
+            <translation>Export settings</translation>
+        </message>
+        <message>
+            <source>設定 (*.json)</source>
+            <translation>Settings (*.json)</translation>
+        </message>
+        <message>
+            <source>書き出しました。</source>
+            <translation>Exported.</translation>
+        </message>
+        <message>
+            <source>設定を読み込む</source>
+            <translation>Import settings</translation>
+        </message>
+        <message>
+            <source>読み込みました。</source>
+            <translation>Imported.</translation>
+        </message>
+        <message>
+            <source>設定</source>
+            <translation>Settings</translation>
+        </message>
+        <message>
+            <source>設定を探す</source>
+            <translation>Search settings</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>戻す</source>
+            <translation>Reset</translation>
+        </message>
+        <message>
+            <source>%1 を最初の値に戻す</source>
+            <translation>Reset %1 to its default</translation>
+        </message>
+        <message>
+            <source>入</source>
+            <translation>On</translation>
+        </message>
+        <message>
+            <source>切</source>
+            <translation>Off</translation>
+        </message>
+        <message>
+            <source>%1 を外す</source>
+            <translation>Remove %1</translation>
+        </message>
+        <message>
+            <source>押すと外れます</source>
+            <translation>Press to remove</translation>
+        </message>
+        <message>
+            <source>押すと外れます。%1では、別の操作になります</source>
+            <translation>Press to remove. In %1 it does something else</translation>
+        </message>
+        <message>
+            <source>・</source>
+            <translation>, </translation>
+        </message>
+        <message>
+            <source>割り当てる</source>
+            <translation>Assign</translation>
+        </message>
+        <message>
+            <source>足す</source>
+            <translation>Add</translation>
+        </message>
+        <message>
+            <source>%1 に割り当てる</source>
+            <translation>Assign to %1</translation>
+        </message>
+        <message>
+            <source>%1 を最初の割り当てに戻す</source>
+            <translation>Reset %1 to its default input</translation>
+        </message>
+        <message>
+            <source>見つかりません</source>
+            <translation>Nothing found</translation>
+        </message>
+        <message>
+            <source>書き出す</source>
+            <translation>Export</translation>
+        </message>
+        <message>
+            <source>読み込む</source>
+            <translation>Import</translation>
+        </message>
+        <message>
+            <source>設定も割り当ても戻します。もう一度押すと実行</source>
+            <translation>This resets settings and inputs. Press again to go ahead</translation>
+        </message>
+        <message>
+            <source>全部を最初に戻す</source>
+            <translation>Reset everything</translation>
+        </message>
+        <message>
+            <source>全部を最初に戻しました。</source>
+            <translation>Everything was reset.</translation>
+        </message>
+        <message>
+            <source>%1では、「%2」が先に効きます。</source>
+            <translation>In %1, “%2” comes first.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SongLibrary</name>
+        <message>
+            <source>アルバム名なし</source>
+            <translation>Unknown album</translation>
+        </message>
+        <message>
+            <source>アーティスト名なし</source>
+            <translation>Unknown artist</translation>
+        </message>
+    </context>
+    <context>
+        <name>SongView</name>
+        <message>
+            <source>ジャケット</source>
+            <translation>Cover</translation>
+        </message>
+        <message>
+            <source>時刻を直す</source>
+            <translation>Adjust times</translation>
+        </message>
+        <message>
+            <source>歌詞を作る</source>
+            <translation>Make lyrics</translation>
+        </message>
+        <message>
+            <source>歌詞はありません。曲と同じ名前の .lrc か .txt を、同じフォルダに置くと出ます。</source>
+            <translation>No lyrics. Put a .lrc or .txt with the same name as the song in the same folder.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SoundPanel</name>
+        <message>
+            <source>音</source>
+            <translation>Sound</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>イコライザー</source>
+            <translation>Equalizer</translation>
+        </message>
+        <message>
+            <source>イコライザーの形</source>
+            <translation>Equalizer shape</translation>
+        </message>
+        <message>
+            <source>自分で決めた形</source>
+            <translation>Custom</translation>
+        </message>
+        <message>
+            <source>音が割れないように、全体を %1 dB 下げています。</source>
+            <translation>The whole is lowered by %1 dB to prevent clipping.</translation>
+        </message>
+        <message>
+            <source>数字を押すと 0 に戻ります。</source>
+            <translation>Press a number to return it to 0.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TabStrip</name>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>新しいタブ</source>
+            <translation>New tab</translation>
+        </message>
+        <message>
+            <source>一覧</source>
+            <translation>List</translation>
+        </message>
+        <message>
+            <source>設定</source>
+            <translation>Settings</translation>
+        </message>
+    </context>
+    <context>
+        <name>TracksPanel</name>
+        <message>
+            <source>字幕のファイルを選ぶ</source>
+            <translation>Choose a subtitle file</translation>
+        </message>
+        <message>
+            <source>字幕 (*.srt *.ass *.ssa *.vtt *.sub *.idx *.sup *.smi *.lrc)</source>
+            <translation>Subtitles (*.srt *.ass *.ssa *.vtt *.sub *.idx *.sup *.smi *.lrc)</translation>
+        </message>
+        <message>
+            <source>すべて (*)</source>
+            <translation>All files (*)</translation>
+        </message>
+        <message>
+            <source>0.1 秒早く</source>
+            <translation>0.1 s earlier</translation>
+        </message>
+        <message>
+            <source>%1 秒</source>
+            <translation>%1 s</translation>
+        </message>
+        <message>
+            <source>ずれを 0 に戻す</source>
+            <translation>Reset offset to 0</translation>
+        </message>
+        <message>
+            <source>0.1 秒遅く</source>
+            <translation>0.1 s later</translation>
+        </message>
+        <message>
+            <source>字幕</source>
+            <translation>Subtitles</translation>
+        </message>
+        <message>
+            <source>閉じる</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>ファイルから足す</source>
+            <translation>Add from file</translation>
+        </message>
+        <message>
+            <source>2 つ目</source>
+            <translation>Second</translation>
+        </message>
+        <message>
+            <source>上に出す、2 つ目の字幕</source>
+            <translation>Second subtitles, shown at the top</translation>
+        </message>
+        <message>
+            <source>字幕のずれ</source>
+            <translation>Subtitle offset</translation>
+        </message>
+        <message>
+            <source>大きさ・位置</source>
+            <translation>Size and position</translation>
+        </message>
+        <message>
+            <source>書体</source>
+            <translation>Font</translation>
+        </message>
+        <message>
+            <source>字幕の書体</source>
+            <translation>Subtitle font</translation>
+        </message>
+        <message>
+            <source>おまかせ</source>
+            <translation>Automatic</translation>
+        </message>
+        <message>
+            <source>文字コード</source>
+            <translation>Encoding</translation>
+        </message>
+        <message>
+            <source>字幕の文字コード</source>
+            <translation>Subtitle encoding</translation>
+        </message>
+        <message>
+            <source>自動</source>
+            <translation>Automatic</translation>
+        </message>
+        <message>
+            <source>中国語（簡体字）</source>
+            <translation>Chinese (Simplified)</translation>
+        </message>
+        <message>
+            <source>中国語（繁体字）</source>
+            <translation>Chinese (Traditional)</translation>
+        </message>
+        <message>
+            <source>韓国語</source>
+            <translation>Korean</translation>
+        </message>
+        <message>
+            <source>西ヨーロッパ</source>
+            <translation>Western European</translation>
+        </message>
+        <message>
+            <source>音声</source>
+            <translation>Audio</translation>
+        </message>
+        <message>
+            <source>無し</source>
+            <translation>None</translation>
+        </message>
+        <message>
+            <source>音声のずれ</source>
+            <translation>Audio offset</translation>
+        </message>
+    </context>
+    <context>
+        <name>VideoView</name>
+        <message>
+            <source>止まっています。押すと始まります</source>
+            <translation>Paused. Press to start</translation>
+        </message>
+    </context>
+    <context>
+        <name>main</name>
+        <message>
+            <source>動画・音楽・画像・プレイリスト・フォルダ・DVD</source>
+            <translation>Videos, music, pictures, playlists, folders or DVDs</translation>
+        </message>
+    </context>
+</TS>

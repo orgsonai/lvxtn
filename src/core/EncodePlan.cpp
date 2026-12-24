@@ -245,10 +245,15 @@ QString fileName(const Source &source, int number, int count, const QString &nam
     const int width = std::max<int>(2, int(QString::number(count).size()));
     const QList<std::pair<QString, QString>> words{
         {QStringLiteral("{番号}"), QString::number(number).rightJustified(width, QLatin1Char('0'))},
+        {QStringLiteral("{number}"), QString::number(number).rightJustified(width, QLatin1Char('0'))},
         {QStringLiteral("{曲名}"), source.info.title.isEmpty() ? original : source.info.title},
+        {QStringLiteral("{title}"), source.info.title.isEmpty() ? original : source.info.title},
         {QStringLiteral("{歌手}"), source.info.artist},
+        {QStringLiteral("{artist}"), source.info.artist},
         {QStringLiteral("{アルバム}"), source.info.album},
+        {QStringLiteral("{album}"), source.info.album},
         {QStringLiteral("{元の名前}"), original},
+        {QStringLiteral("{name}"), original},
     };
     // 曲名の中の「{番号}」を読み替えないよう、前から 1 度だけ置き換える
     QString result;

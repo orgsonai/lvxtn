@@ -12,11 +12,6 @@ constexpr int kLargest = 128;          // 1 辺。横に並べた絵の幅が 16
 constexpr int kLargestFlat = 65536;
 constexpr qint64 kLargestFile = 256LL * 1024 * 1024;
 
-QString words(const char *text)
-{
-    return QCoreApplication::translate("CubeLut", text);
-}
-
 } // namespace
 
 CubeLut CubeLut::load(const QString &path)
@@ -24,7 +19,7 @@ CubeLut CubeLut::load(const QString &path)
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly) || file.size() > kLargestFile) {
         CubeLut failed;
-        failed.m_error = words("ファイルを読めません");
+        failed.m_error = QCoreApplication::translate("CubeLut", "ファイルを読めません");
         return failed;
     }
     return parse(file.readAll());
@@ -32,9 +27,9 @@ CubeLut CubeLut::load(const QString &path)
 
 CubeLut CubeLut::parse(const QByteArray &text)
 {
-    const auto fail = [](const char *reason) {
+    const auto fail = [](const QString &reason) {
         CubeLut failed;
-        failed.m_error = words(reason);
+        failed.m_error = reason;
         return failed;
     };
     CubeLut lut;
@@ -56,12 +51,12 @@ CubeLut CubeLut::parse(const QByteArray &text)
         } else if (word == "DOMAIN_MIN" || word == "DOMAIN_MAX") {
             const QVector3D value(number(1, &a), number(2, &b), number(3, &c));
             if (!a || !b || !c)
-                return fail("書き方が決まりと違います");
+                return fail(QCoreApplication::translate("CubeLut", "書き方が決まりと違います"));
             (word == "DOMAIN_MIN" ? lut.m_low : lut.m_high) = value;
         } else if (word == "LUT_3D_INPUT_RANGE" || word == "LUT_1D_INPUT_RANGE") {
             const float low = number(1, &a), high = number(2, &b);
             if (!a || !b)
-                return fail("書き方が決まりと違います");
+                return fail(QCoreApplication::translate("CubeLut", "書き方が決まりと違います"));
             lut.m_low = {low, low, low};
             lut.m_high = {high, high, high};
         } else {
@@ -69,21 +64,21 @@ CubeLut CubeLut::parse(const QByteArray &text)
             if (a && b && c && parts.size() == 3 && std::isfinite(value.length()))
                 lut.m_values << value;
             else if (!lut.m_values.isEmpty())
-                return fail("書き方が決まりと違います"); // 題名など、知らない行は数字の前だけにある
+                return fail(QCoreApplication::translate("CubeLut", "書き方が決まりと違います")); // 題名など、知らない行は数字の前だけにある
         }
     }
     if (solid > 0 && flat > 0)
-        return fail("1D と 3D を合わせた形には、まだ対応していません");
+        return fail(QCoreApplication::translate("CubeLut", "1D と 3D を合わせた形には、まだ対応していません"));
     lut.m_flat = flat > 0;
     lut.m_size = lut.m_flat ? flat : solid;
     if (lut.m_size < 2 || lut.m_size > (lut.m_flat ? kLargestFlat : kLargest))
-        return fail("LUT のファイルではないか、大きさに対応していません");
+        return fail(QCoreApplication::translate("CubeLut", "LUT のファイルではないか、大きさに対応していません"));
     const qsizetype wanted = lut.m_flat ? lut.m_size : qsizetype(lut.m_size) * lut.m_size * lut.m_size;
     if (lut.m_values.size() != wanted)
-        return fail("数字の数が足りないか、多すぎます");
+        return fail(QCoreApplication::translate("CubeLut", "数字の数が足りないか、多すぎます"));
     for (int i = 0; i < 3; ++i) {
         if (!(lut.m_high[i] > lut.m_low[i]))
-            return fail("書き方が決まりと違います");
+            return fail(QCoreApplication::translate("CubeLut", "書き方が決まりと違います"));
     }
     return lut;
 }

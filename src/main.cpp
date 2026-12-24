@@ -12,9 +12,12 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QLocale>
 #include <QQuickImageProvider>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSettings>
+#include <QTranslator>
 
 #include <clocale>
 
@@ -36,6 +39,15 @@ public:
     }
 };
 
+// 元の文は日本語。日本語の環境でなければ英語にする
+bool wantsEnglish()
+{
+    const QString chosen = QSettings().value(QStringLiteral("look.language")).toString();
+    if (chosen == QLatin1String("ja") || chosen == QLatin1String("en"))
+        return chosen == QLatin1String("en");
+    return !QLocale::system().uiLanguages().value(0).startsWith(QLatin1String("ja"));
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -53,6 +65,9 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("LVXTN"));
     QGuiApplication::setApplicationVersion(QStringLiteral(LVXTN_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral(LVXTN_APP_ID));
+    QTranslator english;
+    if (wantsEnglish() && english.load(QStringLiteral(":/i18n/lvxtn_en.qm")))
+        QCoreApplication::installTranslator(&english); // どの文よりも先に入れる
     // 日本語と英数字の太さが揃うよう、書体を明示する
     QFont font;
     font.setFamilies({QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"), QStringLiteral("sans-serif")});
@@ -63,7 +78,7 @@ int main(int argc, char *argv[])
     QCommandLineParser parser;
     parser.addHelpOption();
     parser.addVersionOption();
-    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("動画・音楽・画像・プレイリスト・フォルダ・DVD"), QStringLiteral("[file...]"));
+    parser.addPositionalArgument(QStringLiteral("file"), QCoreApplication::translate("main", "動画・音楽・画像・プレイリスト・フォルダ・DVD"), QStringLiteral("[file...]"));
     parser.process(app);
     const QStringList paths = OneWindow::absolute(parser.positionalArguments());
     OneWindow one;

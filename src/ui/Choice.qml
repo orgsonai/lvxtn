@@ -27,7 +27,6 @@ ComboBox {
     }
     contentItem: Text {
         leftPadding: 10
-        rightPadding: 28
         text: choice.displayText
         color: Theme.ink
         font: choice.font

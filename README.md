@@ -23,6 +23,7 @@
 - 登録したフォルダの曲を、アーティスト・アルバム・言葉で探す
 - メディアキー（MPRIS）
 - プレイリストをまとめて変換（FLAC・ALAC・WAV・Opus・MP3・AAC・Vorbis）。動画は動画のままでも、音だけでも変換できる。元のファイルには書きません
+- 日本語と英語。設定で選べる
 - 設定の画面と、キー・マウスの割り当て。設定はファイルに書き出して、別の PC で読み込める
 
 AI での高画質化はこれからです。
@@ -36,7 +37,7 @@ AI での高画質化はこれからです。
 Qt 6.8 以上、libmpv 0.42 以上、FFmpeg（`ffmpeg` と `ffprobe`）、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-wayland mpv ffmpeg
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure

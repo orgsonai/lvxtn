@@ -12,14 +12,14 @@ namespace {
 
 struct Option {
     QVariant value;
-    const char *label;
+    QString label;
 };
 
 struct Item {
     const char *key;
-    const char *section; // 空なら、設定の画面には出さない（動かした所を覚えるだけ）
-    const char *label;
-    const char *help;
+    QString section; // 空なら、設定の画面には出さない（動かした所を覚えるだけ）
+    QString label;
+    QString help;
     QVariant initial;
     QList<Option> options;
 };
@@ -27,61 +27,64 @@ struct Item {
 const QList<Item> &table()
 {
     static const QList<Item> items{
-        {"look.theme", "見た目", "明るさ", "", QStringLiteral("dark"),
-         {{QStringLiteral("dark"), "暗い"}, {QStringLiteral("light"), "明るい"},
-          {QStringLiteral("system"), "OS に合わせる"}}},
-        {"look.place", "見た目", "一覧の置き方", "重ねると、画像と動画が窓いっぱいになります。マウスを止めると一覧と帯が消えます。",
+        // 言葉の名前は、どの言葉で使っていても読めるように、そのまま出す
+        {"look.language", Preferences::tr("見た目"), Preferences::tr("言葉"), Preferences::tr("次にアプリを開いた時から変わります。"), QStringLiteral("system"),
+         {{QStringLiteral("system"), Preferences::tr("OS に合わせる")}, {QStringLiteral("ja"), "日本語"}, {QStringLiteral("en"), "English"}}},
+        {"look.theme", Preferences::tr("見た目"), Preferences::tr("明るさ"), "", QStringLiteral("dark"),
+         {{QStringLiteral("dark"), Preferences::tr("暗い")}, {QStringLiteral("light"), Preferences::tr("明るい")},
+          {QStringLiteral("system"), Preferences::tr("OS に合わせる")}}},
+        {"look.place", Preferences::tr("見た目"), Preferences::tr("一覧の置き方"), Preferences::tr("重ねると、画像と動画が窓いっぱいになります。マウスを止めると一覧と帯が消えます。"),
          QStringLiteral("beside"),
-         {{QStringLiteral("beside"), "横に置く"}, {QStringLiteral("over"), "上に重ねる"}}},
-        {"look.scale", "見た目", "文字と間隔", "", 1.0,
-         {{0.9, "小さい"}, {1.0, "ふつう"}, {1.15, "大きい"}, {1.3, "とても大きい"}}},
-        {"look.hideAfter", "見た目", "一覧と帯が消えるまで", "全画面と、一覧を重ねている時に効きます。", 2,
-         {{1, "1 秒"}, {2, "2 秒"}, {4, "4 秒"}, {8, "8 秒"}}},
-        {"color.next", "見た目", "次のファイルの色", "色の調整を、ファイルが替わった時にどうするか。", QStringLiteral("reset"),
-         {{QStringLiteral("reset"), "元に戻す"}, {QStringLiteral("keep"), "同じ色を続ける"},
-          {QStringLiteral("file"), "ファイルごとに覚える"}}},
+         {{QStringLiteral("beside"), Preferences::tr("横に置く")}, {QStringLiteral("over"), Preferences::tr("上に重ねる")}}},
+        {"look.scale", Preferences::tr("見た目"), Preferences::tr("文字と間隔"), "", 1.0,
+         {{0.9, Preferences::tr("小さい")}, {1.0, Preferences::tr("ふつう")}, {1.15, Preferences::tr("大きい")}, {1.3, Preferences::tr("とても大きい")}}},
+        {"look.hideAfter", Preferences::tr("見た目"), Preferences::tr("一覧と帯が消えるまで"), Preferences::tr("全画面と、一覧を重ねている時に効きます。"), 2,
+         {{1, Preferences::tr("1 秒")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {8, Preferences::tr("8 秒")}}},
+        {"color.next", Preferences::tr("見た目"), Preferences::tr("次のファイルの色"), Preferences::tr("色の調整を、ファイルが替わった時にどうするか。"), QStringLiteral("reset"),
+         {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("同じ色を続ける")},
+          {QStringLiteral("file"), Preferences::tr("ファイルごとに覚える")}}},
 
-        {"image.enhance", "画像", "小さい画像を大きく見る時に、輪郭を整える", "GPU で計算します。元の画像は変えません。", true, {}},
-        {"image.ahead", "画像", "先に読んでおく枚数", "めくった時に、待たずに出ます。メモリの空きの 4 分の 1（最大 2 GB）まで使います。", 5,
-         {{0, "先に読まない"}, {2, "2 枚"}, {5, "5 枚"}, {10, "10 枚"}, {20, "20 枚"}}},
-        {"slideshow.seconds", "画像", "スライドショーの間隔", "", 5,
-         {{2, "2 秒"}, {3, "3 秒"}, {5, "5 秒"}, {10, "10 秒"}, {20, "20 秒"}, {60, "1 分"}}},
-        {"slideshow.order", "画像", "スライドショーの順番", "", QStringLiteral("name"),
-         {{QStringLiteral("name"), "一覧の順"}, {QStringLiteral("shuffle"), "混ぜる"}}},
-        {"slideshow.repeat", "画像", "最後まで来たら、最初から繰り返す", "", true, {}},
+        {"image.enhance", Preferences::tr("画像"), Preferences::tr("小さい画像を大きく見る時に、輪郭を整える"), Preferences::tr("GPU で計算します。元の画像は変えません。"), true, {}},
+        {"image.ahead", Preferences::tr("画像"), Preferences::tr("先に読んでおく枚数"), Preferences::tr("めくった時に、待たずに出ます。メモリの空きの 4 分の 1（最大 2 GB）まで使います。"), 5,
+         {{0, Preferences::tr("先に読まない")}, {2, Preferences::tr("2 枚")}, {5, Preferences::tr("5 枚")}, {10, Preferences::tr("10 枚")}, {20, Preferences::tr("20 枚")}}},
+        {"slideshow.seconds", Preferences::tr("画像"), Preferences::tr("スライドショーの間隔"), "", 5,
+         {{2, Preferences::tr("2 秒")}, {3, Preferences::tr("3 秒")}, {5, Preferences::tr("5 秒")}, {10, Preferences::tr("10 秒")}, {20, Preferences::tr("20 秒")}, {60, Preferences::tr("1 分")}}},
+        {"slideshow.order", Preferences::tr("画像"), Preferences::tr("スライドショーの順番"), "", QStringLiteral("name"),
+         {{QStringLiteral("name"), Preferences::tr("一覧の順")}, {QStringLiteral("shuffle"), Preferences::tr("混ぜる")}}},
+        {"slideshow.repeat", Preferences::tr("画像"), Preferences::tr("最後まで来たら、最初から繰り返す"), "", true, {}},
 
-        {"video.afterEnd", "動画", "動画が終わったら", "", QStringLiteral("stop"),
-         {{QStringLiteral("stop"), "止まる"}, {QStringLiteral("next"), "同じフォルダの次の動画へ"},
-          {QStringLiteral("repeat"), "繰り返す"}}},
-        {"video.resume", "動画", "前に止めた所から始める", "どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。", true, {}},
-        {"video.keepInBackground", "動画", "見ていないタブの動画も続ける", "切なら、タブを離れると止まり、戻ると続きから再生します。",
+        {"video.afterEnd", Preferences::tr("動画"), Preferences::tr("動画が終わったら"), "", QStringLiteral("stop"),
+         {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")},
+          {QStringLiteral("repeat"), Preferences::tr("繰り返す")}}},
+        {"video.resume", Preferences::tr("動画"), Preferences::tr("前に止めた所から始める"), Preferences::tr("どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。"), true, {}},
+        {"video.keepInBackground", Preferences::tr("動画"), Preferences::tr("見ていないタブの動画も続ける"), Preferences::tr("切なら、タブを離れると止まり、戻ると続きから再生します。"),
          false, {}},
-        {"video.step", "動画", "戻る・進む の長さ", "", 5, {{3, "3 秒"}, {5, "5 秒"}, {10, "10 秒"}, {30, "30 秒"}}},
-        {"video.jump", "動画", "ホイール 1 回で動く量", "動画全体の長さに対する割合です。", 2,
+        {"video.step", Preferences::tr("動画"), Preferences::tr("戻る・進む の長さ"), "", 5, {{3, Preferences::tr("3 秒")}, {5, Preferences::tr("5 秒")}, {10, Preferences::tr("10 秒")}, {30, Preferences::tr("30 秒")}}},
+        {"video.jump", Preferences::tr("動画"), Preferences::tr("ホイール 1 回で動く量"), Preferences::tr("動画全体の長さに対する割合です。"), 2,
          {{1, "1%"}, {2, "2%"}, {5, "5%"}, {10, "10%"}}},
-        {"video.keepPitch", "動画", "速さを変えても、声の高さを変えない", "切なら、テープの早回しのように高さも変わります。", true, {}},
-        {"video.hardware", "動画", "GPU で再生する", "軽くなります。絵が乱れる時は切ってください。", true, {}},
-        {"video.enhance", "動画", "小さい動画を大きく見る時に、輪郭を整える", "GPU の仕事が増えます。動きが引っかかる時は切ってください。", false, {}},
-        {"section.search", "動画", "区切りの無い動画は、自動で探す",
-         "動画を開いた時に、裏で全体を調べます。1 分より短い動画は調べません。切でも、区切りの欄から探せます。", false, {}},
-        {"subtitle.scale", "動画", "字幕の大きさ", "", 1.0,
-         {{0.7, "小さい"}, {0.85, "少し小さい"}, {1.0, "ふつう"}, {1.2, "大きい"}, {1.5, "特大"}}},
-        {"subtitle.position", "動画", "字幕の位置", "", 100,
-         {{100, "下"}, {92, "少し上"}, {80, "もっと上"}, {10, "画面の上"}}},
+        {"video.keepPitch", Preferences::tr("動画"), Preferences::tr("速さを変えても、声の高さを変えない"), Preferences::tr("切なら、テープの早回しのように高さも変わります。"), true, {}},
+        {"video.hardware", Preferences::tr("動画"), Preferences::tr("GPU で再生する"), Preferences::tr("軽くなります。絵が乱れる時は切ってください。"), true, {}},
+        {"video.enhance", Preferences::tr("動画"), Preferences::tr("小さい動画を大きく見る時に、輪郭を整える"), Preferences::tr("GPU の仕事が増えます。動きが引っかかる時は切ってください。"), false, {}},
+        {"section.search", Preferences::tr("動画"), Preferences::tr("区切りの無い動画は、自動で探す"),
+         Preferences::tr("動画を開いた時に、裏で全体を調べます。1 分より短い動画は調べません。切でも、区切りの欄から探せます。"), false, {}},
+        {"subtitle.scale", Preferences::tr("動画"), Preferences::tr("字幕の大きさ"), "", 1.0,
+         {{0.7, Preferences::tr("小さい")}, {0.85, Preferences::tr("少し小さい")}, {1.0, Preferences::tr("ふつう")}, {1.2, Preferences::tr("大きい")}, {1.5, Preferences::tr("特大")}}},
+        {"subtitle.position", Preferences::tr("動画"), Preferences::tr("字幕の位置"), "", 100,
+         {{100, Preferences::tr("下")}, {92, Preferences::tr("少し上")}, {80, Preferences::tr("もっと上")}, {10, Preferences::tr("画面の上")}}},
 
-        {"music.playNext", "音楽", "曲が終わったら次の曲へ", "", true, {}},
-        {"music.crossfade", "音楽", "曲と曲を重ねてつなぐ", "前の曲を小さくしながら、次の曲を大きくします。1 つのファイルを分けた曲（CUE シート）は、重ねずにそのままつなぎます。", 0,
-         {{0, "重ねない"}, {2, "2 秒"}, {4, "4 秒"}, {6, "6 秒"}, {8, "8 秒"}, {12, "12 秒"}}},
-        {"music.shuffle", "音楽", "シャッフル", "順番を混ぜて、全部の曲を 1 度ずつ鳴らします。", false, {}},
-        {"music.resumeAfterVideo", "音楽", "動画が終わったら音楽に戻る", "動画のために止まった曲だけが、続きから鳴ります。", true, {}},
-        {"volume.step", "音楽", "音量を 1 回で動かす量", "", 5, {{1, "1"}, {2, "2"}, {5, "5"}, {10, "10"}}},
+        {"music.playNext", Preferences::tr("音楽"), Preferences::tr("曲が終わったら次の曲へ"), "", true, {}},
+        {"music.crossfade", Preferences::tr("音楽"), Preferences::tr("曲と曲を重ねてつなぐ"), Preferences::tr("前の曲を小さくしながら、次の曲を大きくします。1 つのファイルを分けた曲（CUE シート）は、重ねずにそのままつなぎます。"), 0,
+         {{0, Preferences::tr("重ねない")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {6, Preferences::tr("6 秒")}, {8, Preferences::tr("8 秒")}, {12, Preferences::tr("12 秒")}}},
+        {"music.shuffle", Preferences::tr("音楽"), Preferences::tr("シャッフル"), Preferences::tr("順番を混ぜて、全部の曲を 1 度ずつ鳴らします。"), false, {}},
+        {"music.resumeAfterVideo", Preferences::tr("音楽"), Preferences::tr("動画が終わったら音楽に戻る"), Preferences::tr("動画のために止まった曲だけが、続きから鳴ります。"), true, {}},
+        {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", 5, {{1, "1"}, {2, "2"}, {5, "5"}, {10, "10"}}},
 
-        {"open.outside", "タブ", "ほかのアプリからファイルを開いた時", "ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。", QStringLiteral("tab"),
-         {{QStringLiteral("tab"), "新しいタブ"}, {QStringLiteral("here"), "今のタブ"}}},
-        {"tabs.restore", "タブ", "前のタブを開いた状態で始める", "動画は止まった状態で戻ります。", true, {}},
+        {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),
+         {{QStringLiteral("tab"), Preferences::tr("新しいタブ")}, {QStringLiteral("here"), Preferences::tr("今のタブ")}}},
+        {"tabs.restore", Preferences::tr("タブ"), Preferences::tr("前のタブを開いた状態で始める"), Preferences::tr("動画は止まった状態で戻ります。"), true, {}},
 
-        {"encode.parallel", "変換", "同時に変換する曲数", "少なくすると、変換している間もほかの作業が重くなりません。", 0,
-         {{0, "CPU に合わせる"}, {1, "1 曲"}, {2, "2 曲"}, {4, "4 曲"}}},
+        {"encode.parallel", Preferences::tr("変換"), Preferences::tr("同時に変換する曲数"), Preferences::tr("少なくすると、変換している間もほかの作業が重くなりません。"), 0,
+         {{0, Preferences::tr("CPU に合わせる")}, {1, Preferences::tr("1 曲")}, {2, Preferences::tr("2 曲")}, {4, Preferences::tr("4 曲")}}},
 
         {"lyrics.besideList", "", "", "", true, {}},   // プレイリストの横
         {"lyrics.besideImage", "", "", "", false, {}}, // 画像の横
@@ -135,17 +138,17 @@ QVariantList Preferences::items() const
 {
     QVariantList list;
     for (const Item &item : table()) {
-        if (!*item.section)
+        if (item.section.isEmpty())
             continue;
         QVariantList options;
         for (const Option &option : item.options) {
             options << QVariantMap{{QStringLiteral("value"), option.value},
-                                   {QStringLiteral("label"), QString::fromUtf8(option.label)}};
+                                   {QStringLiteral("label"), option.label}};
         }
         list << QVariantMap{{QStringLiteral("key"), QString::fromLatin1(item.key)},
-                            {QStringLiteral("section"), QString::fromUtf8(item.section)},
-                            {QStringLiteral("label"), QString::fromUtf8(item.label)},
-                            {QStringLiteral("help"), QString::fromUtf8(item.help)},
+                            {QStringLiteral("section"), item.section},
+                            {QStringLiteral("label"), item.label},
+                            {QStringLiteral("help"), item.help},
                             {QStringLiteral("options"), options}};
     }
     return list;
@@ -183,7 +186,7 @@ void Preferences::reset(const QString &key)
 void Preferences::resetAll()
 {
     for (const Item &item : table()) {
-        if (*item.section)
+        if (!item.section.isEmpty())
             set(QString::fromLatin1(item.key), item.initial);
     }
 }
@@ -203,7 +206,7 @@ QString Preferences::exportTo(const QUrl &url) const
     QVariantMap values;
     for (const Item &item : table()) {
         const QString key = QString::fromLatin1(item.key);
-        if (*item.section)
+        if (!item.section.isEmpty())
             values.insert(key, m_values.value(key));
     }
     const QVariantMap all{{QStringLiteral("app"), QStringLiteral("lvxtn")},

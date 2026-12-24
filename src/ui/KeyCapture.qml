@@ -101,7 +101,7 @@ Rectangle {
             text: capture.pending
                   ? qsTr("%1 は「%2」で使っています。こちらに替えると、そちらからは外れます。")
                         .arg(capture.actions.describe(capture.pending))
-                        .arg(capture.conflicts.map(id => capture.actions.label(id)).join("」「"))
+                        .arg(capture.conflicts.map(id => capture.actions.label(id)).join(qsTr("」「")))
                   : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt と一緒でも構いません。")
             color: Theme.sub
             font.pixelSize: Theme.textSize

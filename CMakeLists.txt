@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus ShaderTools Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus ShaderTools LinguistTools Test)
 find_package(PkgConfig REQUIRED)
 # 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
@@ -86,6 +86,13 @@ qt_add_qml_module(lvxtn
         src/ui/Theme.qml
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
+# 元の文は日本語。文を変えたら cmake --build build --target update_translations で一覧に足し、英語を書く
+qt_add_translations(lvxtn
+    SOURCE_TARGETS lvxtn lvxtn_core
+    TS_FILES src/i18n/lvxtn_en.ts
+    RESOURCE_PREFIX /i18n
+    LUPDATE_OPTIONS -source-language ja -target-language en -locations none -no-obsolete
+)
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}" LVXTN_APP_ID="${LVXTN_APP_ID}")
 target_link_libraries(lvxtn PRIVATE
