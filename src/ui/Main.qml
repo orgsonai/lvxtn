@@ -475,6 +475,17 @@ ApplicationWindow {
             canvas.panBy(distance)
     }
 
+    // ほかのアプリから頼まれた。空なら、窓を前に出すだけ
+    function openOutside(paths) {
+        if (paths.length > 0)
+            core.openUrls(paths.map(p => "file://" + p.split("/").map(encodeURIComponent).join("/")),
+                          prefs["open.outside"] === "tab" && core.path !== "")
+        if (visibility === Window.Minimized)
+            show()
+        raise()
+        requestActivate()
+    }
+
     function sceneNow(): int {
         if (making)
             return Actions.LyricMaking

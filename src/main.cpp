@@ -2,6 +2,7 @@
 #include "ColorState.h"
 #include "CubeLut.h"
 #include "ImageState.h"
+#include "OneWindow.h"
 #include "PictureCache.h"
 #include "PictureProvider.h"
 #include "Session.h"
@@ -51,7 +52,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("lvxtn"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("LVXTN"));
     QGuiApplication::setApplicationVersion(QStringLiteral(LVXTN_VERSION));
-    QGuiApplication::setDesktopFileName(QStringLiteral("lvxtn"));
+    QGuiApplication::setDesktopFileName(QStringLiteral(LVXTN_APP_ID));
     // 日本語と英数字の太さが揃うよう、書体を明示する
     QFont font;
     font.setFamilies({QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"), QStringLiteral("sans-serif")});
@@ -64,6 +65,10 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("動画・音楽・画像・プレイリスト・フォルダ・DVD"), QStringLiteral("[file...]"));
     parser.process(app);
+    const QStringList paths = OneWindow::absolute(parser.positionalArguments());
+    OneWindow one;
+    if (!one.claim(paths))
+        return 0; // もう動いている方で開いた
 
     qmlRegisterType<Actions>("Lvxtn.Core", 1, 0, "Actions");
     qmlRegisterType<Session>("Lvxtn.Core", 1, 0, "Session");
@@ -74,10 +79,16 @@ int main(int argc, char *argv[])
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
     engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
     engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);
-    engine.setInitialProperties({{QStringLiteral("startPaths"), parser.positionalArguments()}});
+    engine.setInitialProperties({{QStringLiteral("startPaths"), paths}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Lvxtn", "Main");
+    if (!engine.rootObjects().isEmpty()) {
+        QObject *window = engine.rootObjects().constFirst();
+        QObject::connect(&one, &OneWindow::asked, window, [window](const QStringList &asked) {
+            QMetaObject::invokeMethod(window, "openOutside", Q_ARG(QVariant, asked));
+        });
+    }
     const int code = app.exec();
     PictureCache::shared().clear(); // 先読みの続きを待たずに終わる
     return code;

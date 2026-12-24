@@ -14,6 +14,9 @@ pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
+# デスクトップがアプリを見分ける名前。.desktop・アイコン・D-Bus で同じものを使う
+set(LVXTN_APP_ID com.zerotoship.lvxtn)
+
 # 画面なしでテストできる部分
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
@@ -74,6 +77,7 @@ qt_add_qml_module(lvxtn
         src/player/Snapshot.cpp src/player/Snapshot.h
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
+        src/desktop/OneWindow.cpp src/desktop/OneWindow.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
@@ -83,7 +87,7 @@ qt_add_qml_module(lvxtn
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
-target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}" LVXTN_APP_ID="${LVXTN_APP_ID}")
 target_link_libraries(lvxtn PRIVATE
     lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL Qt6::DBus PkgConfig::MPV)
 install(TARGETS lvxtn)
@@ -99,3 +103,10 @@ target_include_directories(tst_AnimatedPicture PRIVATE src/player)
 target_link_libraries(tst_AnimatedPicture PRIVATE Qt6::Quick Qt6::Test)
 add_test(NAME AnimatedPicture COMMAND tst_AnimatedPicture)
 set_tests_properties(AnimatedPicture Photo PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# デスクトップへの登録。アイコンは 3 案から選ぶまで、仮に a を使う
+include(GNUInstallDirs)
+install(TARGETS lvxtn RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/${LVXTN_APP_ID}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/${LVXTN_APP_ID}.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES packaging/icons/a.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME ${LVXTN_APP_ID}.svg)
