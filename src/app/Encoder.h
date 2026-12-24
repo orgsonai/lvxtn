@@ -30,6 +30,7 @@ public:
     int finished() const { return count(Done); }
     int failed() const { return count(Failed); }
     int remaining() const { return total() - finished(); }
+    int waiting() const { return int(m_tasks.size()); } // まだ終わっていない曲。失敗した曲は数えない
     double progress() const;
     QString message() const { return m_message; }
 

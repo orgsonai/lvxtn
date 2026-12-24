@@ -1,5 +1,6 @@
 #include "Session.h"
 
+#include "Encoder.h"
 #include "PlaylistModel.h"
 
 #include <QDir>
@@ -435,6 +436,7 @@ PlaylistModel *Session::playlistAt(const QString &file)
         if (list == m_source)
             emit musicGainChanged(currentGain());
     });
+    connect(list->encoder(), &Encoder::changed, this, &Session::convertingChanged);
     return list;
 }
 
@@ -483,6 +485,16 @@ QVariantList Session::playlists() const
                               {QStringLiteral("path"), file}};
     }
     return result;
+}
+
+int Session::converting() const
+{
+    int songs = 0;
+    for (const PlaylistModel *list : m_playlists) {
+        if (list->encoder()->running())
+            songs += list->encoder()->waiting();
+    }
+    return songs;
 }
 
 // ---- 音楽

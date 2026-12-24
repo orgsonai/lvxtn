@@ -154,7 +154,13 @@ ApplicationWindow {
         core.restore(startPaths)
         findMovie()
     }
-    onClosing: core.save()
+    onClosing: close => {
+        core.save()
+        if (core.converting > 0 && !leave.confirmed) {
+            close.accepted = false
+            leave.ask()
+        }
+    }
     onOverlayChanged: idle.restart()
     onSettingsShownChanged: {
         if (settingsShown)
@@ -435,6 +441,70 @@ ApplicationWindow {
                 wrapMode: Text.Wrap
             }
             TapHandler { onTapped: core.message = "" }
+        }
+
+        // 変換の途中で閉じようとした時の確認。変換が終われば消える
+        Rectangle {
+            id: leave
+            property bool asking: false
+            property bool confirmed: false
+            function ask() {
+                asking = true
+                stay.forceActiveFocus()
+            }
+            function cancel() {
+                asking = false
+                stage.forceActiveFocus()
+            }
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            height: leaveRow.implicitHeight + 20
+            visible: asking && core.converting > 0
+            onVisibleChanged: {
+                if (!visible && asking)
+                    cancel()
+            }
+            color: Theme.surface
+            Keys.onEscapePressed: cancel()
+            // 下の画面へクリックやホイールを通さない
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onWheel: wheel => wheel.accepted = true
+            }
+            Rectangle { width: parent.width; height: 1; color: Theme.line }
+            Flow {
+                id: leaveRow
+                anchors.verticalCenter: parent.verticalCenter
+                x: 16
+                width: parent.width - 32
+                spacing: Theme.gap
+                Text {
+                    width: Math.min(implicitWidth, parent.width)
+                    height: Math.max(implicitHeight, Theme.target)
+                    verticalAlignment: Text.AlignVCenter
+                    text: qsTr("あと %1 曲を変換しています。閉じると、残りは変換されません。").arg(core.converting)
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.pixelSize: Theme.textSize
+                    wrapMode: Text.Wrap
+                }
+                FlatButton {
+                    id: stay
+                    text: qsTr("変換を続ける")
+                    framed: true
+                    onClicked: leave.cancel()
+                }
+                FlatButton {
+                    text: qsTr("変換を止めて閉じる")
+                    onClicked: {
+                        leave.confirmed = true
+                        window.close()
+                    }
+                }
+            }
         }
 
         ControlBar {

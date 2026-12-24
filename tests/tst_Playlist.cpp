@@ -206,8 +206,10 @@ private slots:
         settings.insert(QStringLiteral("format"), QStringLiteral("opus"));
         settings.insert(QStringLiteral("applyGain"), false);
         m_list->encoder()->start(settings);
+        QCOMPARE(m_list->encoder()->waiting(), 1);
         QTest::qWait(150);
         m_list->encoder()->stop();
+        QCOMPARE(m_list->encoder()->waiting(), 0);
         QVERIFY(!m_list->encoder()->running());
         QVERIFY(QDir(at(QStringLiteral("出力"))).isEmpty());
         QCOMPARE(m_list->encoder()->remaining(), 1);

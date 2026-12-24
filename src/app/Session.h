@@ -35,6 +35,8 @@ class Session : public QAbstractListModel
     // 下の帯が動画を操作しているか。偽なら音楽
     Q_PROPERTY(bool barIsVideo READ barIsVideo NOTIFY playbackChanged)
     Q_PROPERTY(QString message READ message WRITE setMessage NOTIFY messageChanged)
+    // これから変換する曲と変換中の曲の数。閉じる前の確認に使う
+    Q_PROPERTY(int converting READ converting NOTIFY convertingChanged)
     Q_PROPERTY(QString playlistHome READ playlistHome CONSTANT)
 
 public:
@@ -59,6 +61,7 @@ public:
     QString musicTitle() const;
     bool barIsVideo() const;
     QString message() const { return m_message; }
+    int converting() const;
     QString playlistHome() const { return m_home; }
     const PlaybackPolicy::State &state() const { return m_state; }
 
@@ -110,6 +113,7 @@ signals:
     void stageChanged();
     void playbackChanged();
     void messageChanged();
+    void convertingChanged();
 
     // 再生側への頼みごと。id はタブの番号
     void loadVideo(int id, const QString &path, bool paused);
