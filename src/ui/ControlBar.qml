@@ -17,6 +17,7 @@ Rectangle {
     property bool musicPlaying: false
     property real volume: 100
     property bool shuffle: false
+    property AnimatedPicture animation: null // 動く画像を見ている間だけ
     property bool colorful: false      // 色を変えられるものが出ている
     property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
@@ -110,6 +111,33 @@ Rectangle {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
             text: qsTr("%1 倍速").arg(bar.ready ? Number(bar.player.speed.toFixed(2)) : 1)
             onClicked: bar.run("video.normalSpeed")
+        }
+        Row {
+            visible: bar.animation !== null
+            FlatButton {
+                text: qsTr("コマ戻し")
+                glyph: "M15 5l-7 7 7 7"
+                onClicked: bar.run("image.previousFrame")
+            }
+            FlatButton {
+                text: bar.animation?.playing ? qsTr("動きを止める") : qsTr("動かす")
+                glyph: bar.animation?.playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"
+                onClicked: bar.run("image.animate")
+            }
+            FlatButton {
+                text: qsTr("コマ送り")
+                glyph: "M9 5l7 7-7 7"
+                onClicked: bar.run("image.nextFrame")
+            }
+            Text {
+                height: Theme.target
+                leftPadding: 4
+                verticalAlignment: Text.AlignVCenter
+                text: bar.animation ? (bar.animation.frame + 1) + " / " + bar.animation.frameCount : ""
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+                font.features: { "tnum": 1 }
+            }
         }
         FlatButton {
             visible: bar.colorful && !bar.menu && bar.width > 420

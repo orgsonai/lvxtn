@@ -50,6 +50,7 @@ qt_add_qml_module(lvxtn
         src/player/MpvCore.cpp src/player/MpvCore.h
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
+        src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
         src/player/Snapshot.cpp src/player/Snapshot.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
@@ -72,3 +73,8 @@ foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics Pl
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
 endforeach()
+qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
+target_include_directories(tst_AnimatedPicture PRIVATE src/player)
+target_link_libraries(tst_AnimatedPicture PRIVATE Qt6::Quick Qt6::Test)
+add_test(NAME AnimatedPicture COMMAND tst_AnimatedPicture)
+set_tests_properties(AnimatedPicture PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

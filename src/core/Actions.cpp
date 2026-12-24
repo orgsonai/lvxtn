@@ -71,10 +71,10 @@ QList<Actions::Action> Actions::defaults()
         {text("settings.open"), text("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("playlist.new"), text("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
 
-        {text("image.next"), text("次の画像"), Image, {key(Qt::Key_Right)}},
-        {text("image.previous"), text("前の画像"), Image, {key(Qt::Key_Left)}},
-        {text("image.zoomIn"), text("拡大"), Image, {fromWheel(1, 0), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("image.zoomOut"), text("縮小"), Image, {fromWheel(-1, 0), key(Qt::Key_Minus)}},
+        {text("image.next"), text("次の画像"), Image, {key(Qt::Key_Right), fromWheel(-1, 0)}},
+        {text("image.previous"), text("前の画像"), Image, {key(Qt::Key_Left), fromWheel(1, 0)}},
+        {text("image.zoomIn"), text("拡大"), Image, {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+        {text("image.zoomOut"), text("縮小"), Image, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
         {text("image.fit"), text("窓に合わせる"), Image, {key(Qt::Key_0)}},
         {text("image.actual"), text("等倍"), Image, {key(Qt::Key_1)}},
         {text("image.pan"), text("見る場所を動かす"), Image, {fromDrag(int(Qt::LeftButton), 0)}},
@@ -82,6 +82,9 @@ QList<Actions::Action> Actions::defaults()
         {text("image.rotateLeft"), text("左に回転"), Image, {key(Qt::Key_R, shift)}},
         {text("image.flipH"), text("左右を反転"), Image, {key(Qt::Key_H, shift)}},
         {text("image.flipV"), text("上下を反転"), Image, {key(Qt::Key_V, shift)}},
+        {text("image.animate"), text("動く画像を再生 / 停止"), Image, {left}},
+        {text("image.nextFrame"), text("コマ送り（動く画像）"), Image, {key(Qt::Key_Period)}},
+        {text("image.previousFrame"), text("コマ戻し（動く画像）"), Image, {key(Qt::Key_Comma)}},
 
         {text("playlist.play"), text("選んだ曲を鳴らす"), Music, {key(Qt::Key_Return), key(Qt::Key_Enter)}},
         {text("playlist.selectUp"), text("上の曲を選ぶ"), Music, {key(Qt::Key_Up)}},
@@ -92,6 +95,7 @@ QList<Actions::Action> Actions::defaults()
         {text("playlist.remove"), text("選んだ曲を外す"), Music, {key(Qt::Key_Delete)}},
         {text("playlist.findMissing"), text("見つからない曲を探す"), Music, {}},
 
+        {text("video.toggle"), text("動画を再生 / 一時停止"), Video, {left}},
         {text("video.back"), text("戻る"), Video, {key(Qt::Key_Left)}},
         {text("video.forward"), text("進む"), Video, {key(Qt::Key_Right)}},
         {text("video.volumeUp"), text("音量を上げる（動画）"), Video, {fromWheel(1, 0)}},

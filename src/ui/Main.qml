@@ -28,6 +28,8 @@ ApplicationWindow {
     readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
+    readonly property AnimatedPicture animation: core.kind === "image"
+        ? ((views.itemAt(core.current)?.["picture"] as ImageView)?.animation ?? null) : null // qmllint disable missing-property
     property ColorState tint: null // 今のタブの色
     property string side: ""       // 横に出している欄: tracks / color
     property bool comparing: false
@@ -69,7 +71,22 @@ ApplicationWindow {
         case "file.previous": core.openNeighbor(-1); break
         case "image.next": core.openNeighbor(1, true); break
         case "image.previous": core.openNeighbor(-1, true); break
-        case "play.toggle": core.toggle(); break
+        case "play.toggle":
+            if (animation && !core.hasMusic)
+                animation.playing = !animation.playing
+            else
+                core.toggle()
+            break
+        case "video.toggle":
+            if (core.barIsVideo)
+                core.toggle()
+            break
+        case "image.animate":
+            if (animation)
+                animation.playing = !animation.playing
+            break
+        case "image.nextFrame": animation?.step(1); break
+        case "image.previousFrame": animation?.step(-1); break
         case "music.toggle": core.toggleMusic(); break
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
@@ -590,7 +607,18 @@ ApplicationWindow {
                     interval: Application.styleHints.mouseDoubleClickInterval
                     onTriggered: window.dispatch(click.input)
                 }
-                onWheel: wheel => window.dispatch(keymap.fromWheel(wheel.angleDelta.y, wheel.modifiers))
+                // タッチパッドや細かく回るホイールは、少しずつ何度も届く。1 目盛り分たまったら 1 回にする
+                property real turned: 0
+                onWheel: wheel => {
+                    const delta = wheel.angleDelta.y
+                    if (turned * delta < 0)
+                        turned = 0
+                    turned += delta
+                    while (Math.abs(turned) >= 120) {
+                        window.dispatch(keymap.fromWheel(turned, wheel.modifiers))
+                        turned -= Math.sign(turned) * 120
+                    }
+                }
             }
 
             // 変えた値を少しの間だけ出す
@@ -860,6 +888,7 @@ ApplicationWindow {
             volume: window.volume
             shuffle: window.prefs["music.shuffle"]
             look: window.look
+            animation: window.animation
             colorful: window.tint !== null
             colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen

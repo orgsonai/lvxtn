@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Window
 import Lvxtn
 
@@ -90,6 +91,36 @@ Item {
             player: movie
             layer.enabled: view.colored
             layer.effect: ColorLayer { tint: view.tint }
+        }
+    }
+    // まだ始まっていない時の印。前のタブを戻した時は止まっていて、最初の絵が真っ黒なことも多い
+    Rectangle {
+        anchors.centerIn: parent
+        width: hint.implicitWidth + 40
+        height: 104
+        visible: movie.loaded && movie.paused && !movie.discMenu && movie.position < 0.05
+        color: Theme.surface
+        border.color: Theme.line
+        Accessible.role: Accessible.StaticText
+        Accessible.name: hint.text
+        Shape {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 16
+            width: 40
+            height: 40
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: Theme.ink
+                PathSvg { path: "M8 4l28 16L8 36z" }
+            }
+        }
+        Text {
+            id: hint
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 68
+            text: qsTr("止まっています。押すと始まります")
+            color: Theme.ink
+            font.pixelSize: Theme.textSize
         }
     }
     Text {

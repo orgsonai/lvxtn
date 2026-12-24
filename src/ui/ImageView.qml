@@ -13,6 +13,22 @@ Item {
     property bool colored: false
     signal showed(url source)
 
+    // 動く画像なら AnimatedPicture、そうでなければ null
+    readonly property AnimatedPicture animation: moving ? film : null
+    property bool moving: false
+    onSourceChanged: decide()
+    Component.onCompleted: decide()
+    function decide() {
+        moving = film.moves(source)
+        film.source = moving ? source : ""
+    }
+    function arrived(size) {
+        if (String(shownBefore) !== String(source))
+            look.reset()
+        look.content = size
+        showed(source)
+    }
+
     clip: true
 
     Binding { target: view.look; property: "view"; value: Qt.size(view.width, view.height) }
@@ -33,7 +49,8 @@ Item {
             rotation: view.look.rotation
             mirror: view.look.flipH
             mirrorVertically: view.look.flipV
-            source: view.source
+            visible: !view.moving
+            source: view.moving ? "" : view.source
             asynchronous: true
             autoTransform: true // 撮った向きに合わせる
             retainWhileLoading: true
@@ -41,13 +58,22 @@ Item {
             mipmap: true
             smooth: view.look.percent < 400 // 大きくした時は、1 つ 1 つの点が見えるようにする
             onStatusChanged: {
-                if (status !== Image.Ready)
-                    return
-                if (String(view.shownBefore) !== String(source))
-                    view.look.reset()
-                view.look.content = Qt.size(implicitWidth, implicitHeight)
-                view.showed(source)
+                if (status === Image.Ready && !view.moving)
+                    view.arrived(Qt.size(implicitWidth, implicitHeight))
             }
+        }
+        AnimatedPicture {
+            id: film
+            x: view.look.centre.x - width / 2
+            y: view.look.centre.y - height / 2
+            width: view.look.size.width
+            height: view.look.size.height
+            rotation: view.look.rotation
+            mirrorH: view.look.flipH
+            mirrorV: view.look.flipV
+            smooth: view.look.percent < 400
+            visible: view.moving
+            onReady: size => view.arrived(size)
         }
     }
     Text {
