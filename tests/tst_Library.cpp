@@ -21,6 +21,13 @@ class LibraryTest : public QObject
     }
 
 private slots:
+    void subtitleNames()
+    {
+        QVERIFY(Media::isSubtitle(QStringLiteral("/a.b/海.ja.SRT")));
+        QVERIFY(!Media::isSubtitle(QStringLiteral("/a.srt/海.mp4")));
+        QVERIFY(!Media::isSubtitle(QStringLiteral("srt")));
+    }
+
     void kinds()
     {
         QCOMPARE(Media::kindOfName(QStringLiteral("海.MP4")), MediaKind::Video);

@@ -117,6 +117,11 @@ ApplicationWindow {
         case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
         case "video.back": movie?.seekBy(-prefs["video.step"]); break
         case "video.forward": movie?.seekBy(prefs["video.step"]); break
+        case "video.tracks": tracks.shown = !tracks.shown; break
+        case "video.nextSubtitle": stepTrack("subtitle"); break
+        case "video.nextAudio": stepTrack("audio"); break
+        case "video.subtitleEarlier": stepDelay(-0.1); break
+        case "video.subtitleLater": stepDelay(0.1); break
         case "video.aspect": stepAspect(); break
         case "video.slower": stepSpeed(-1); break
         case "video.faster": stepSpeed(1); break
@@ -163,6 +168,35 @@ ApplicationWindow {
         const all = ["", "16:9", "4:3", "2.35:1", "1:1"]
         view.aspect = all[(all.indexOf(view.aspect) + 1) % all.length]
         flash.show(qsTr("縦横比 %1").arg(view.aspect || qsTr("元のまま")))
+    }
+
+    function stepTrack(what: string) {
+        const list = what === "audio" ? movie?.audioTracks : movie?.subtitles
+        if (!list || list.length === 0)
+            return
+        const now = list.findIndex(t => t.value === (what === "audio" ? movie.audioTrack : movie.subtitle))
+        const next = list[(now + 1) % list.length]
+        movie.selectTrack(what, next.value)
+        flash.show((what === "audio" ? qsTr("音声: %1") : qsTr("字幕: %1")).arg(next.label))
+    }
+
+    function stepDelay(seconds: real) {
+        if (!movie)
+            return
+        const next = Math.round((movie.subtitleDelay + seconds) * 10) / 10
+        movie.setSubtitleDelay(next)
+        flash.show(qsTr("字幕のずれ %1 秒").arg(next.toFixed(1)))
+    }
+
+    // 動画を見ている時に字幕を落としたら、開かずに足す
+    function dropped(urls) {
+        const rest = []
+        for (const url of urls) {
+            if (!(core.barIsVideo && core.isSubtitle(url) && movie?.addSubtitle(url)))
+                rest.push(url)
+        }
+        if (rest.length > 0)
+            core.openUrls(rest)
     }
 
     function stepSpeed(step: int) {
@@ -426,7 +460,7 @@ ApplicationWindow {
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
-                    anchors.rightMargin: songView.beside ? songView.width : 0
+                    anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : 0
                     visible: here
                     onMovieChanged: {
                         if (here)
@@ -442,6 +476,8 @@ ApplicationWindow {
                             tabId: tab.tabId
                             volume: window.volume
                             hardware: window.prefs["video.hardware"]
+                            subtitleScale: window.prefs["subtitle.scale"]
+                            subtitlePosition: window.prefs["subtitle.position"]
                             look: tab.look
                             onStarted: {
                                 tab.look.reset()
@@ -476,7 +512,7 @@ ApplicationWindow {
             MouseArea {
                 id: pointer
                 anchors.fill: parent
-                anchors.rightMargin: songView.beside ? songView.width : 0
+                anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : 0
                 visible: core.kind !== "playlist"
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
@@ -584,7 +620,7 @@ ApplicationWindow {
                 enabled: core.kind !== "playlist"
                 onDropped: event => {
                     if (event.hasUrls)
-                        core.openUrls(event.urls)
+                        window.dropped(event.urls)
                 }
             }
 
@@ -651,6 +687,25 @@ ApplicationWindow {
             visible: window.barShown
             HoverHandler { id: tabsHover }
             onRun: action => window.run(action)
+        }
+
+        TracksPanel {
+            id: tracks
+            property bool shown: false
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            width: Math.min(380, parent.width)
+            // 広ければ映像の横に並べる。字幕を見ながら、ずれや大きさを直せるように
+            readonly property bool beside: visible && screen.width >= 640
+            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            visible: shown && core.barIsVideo && window.movie !== null && !window.settingsShown
+            player: window.movie
+            view: visible ? window.videoView() : null
+            preferences: core.preferences
+            onClosed: {
+                shown = false
+                stage.forceActiveFocus()
+            }
         }
 
         SettingsView {

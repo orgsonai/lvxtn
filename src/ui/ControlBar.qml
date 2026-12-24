@@ -100,6 +100,11 @@ Rectangle {
             onClicked: bar.run("video.discMenu")
         }
         FlatButton {
+            visible: bar.isVideo && bar.ready && !bar.menu && bar.width > 420
+            text: qsTr("字幕と音声")
+            onClicked: bar.run("video.tracks")
+        }
+        FlatButton {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
             text: qsTr("%1 倍速").arg(bar.ready ? Number(bar.player.speed.toFixed(2)) : 1)
             onClicked: bar.run("video.normalSpeed")

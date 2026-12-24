@@ -211,6 +211,11 @@ void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
         open(paths[i], inNewTab || i > 0);
 }
 
+bool Session::isSubtitle(const QUrl &url)
+{
+    return url.isLocalFile() && Media::isSubtitle(url.toLocalFile());
+}
+
 void Session::showFolder(const QString &path)
 {
     if (!QFileInfo(path).isDir())

@@ -81,6 +81,15 @@ QString kindName(MediaKind kind)
     return QStringLiteral("other");
 }
 
+bool isSubtitle(const QString &fileName)
+{
+    static const QStringList suffixes{QStringLiteral("srt"), QStringLiteral("ass"), QStringLiteral("ssa"),
+                                      QStringLiteral("vtt"), QStringLiteral("sub"), QStringLiteral("idx"),
+                                      QStringLiteral("sup"), QStringLiteral("smi"), QStringLiteral("lrc")};
+    return suffixes.contains(fileName.section(QLatin1Char('/'), -1).section(QLatin1Char('.'), 1).section(QLatin1Char('.'), -1),
+                             Qt::CaseInsensitive);
+}
+
 bool isBlockDevice(const QString &path)
 {
     struct stat info;

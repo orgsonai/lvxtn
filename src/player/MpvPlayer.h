@@ -3,6 +3,8 @@
 #include "MpvCore.h"
 
 #include <QObject>
+#include <QUrl>
+#include <QVariantList>
 #include <QPointF>
 #include <QSize>
 #include <QSizeF>
@@ -24,6 +26,14 @@ class MpvPlayer : public QObject
     Q_PROPERTY(bool disc READ disc NOTIFY discChanged)
     Q_PROPERTY(bool discMenu READ discMenu NOTIFY discMenuChanged)
     Q_PROPERTY(QSizeF videoSize READ videoSize NOTIFY videoSizeChanged) // 縦横比を直した後の大きさ
+    // 選べる音声と字幕: [{value, label}]。value は番号で、0 は「無し」
+    Q_PROPERTY(QVariantList audioTracks READ audioTracks NOTIFY tracksChanged)
+    Q_PROPERTY(QVariantList subtitles READ subtitles NOTIFY tracksChanged)
+    Q_PROPERTY(int audioTrack READ audioTrack NOTIFY tracksChanged)
+    Q_PROPERTY(int subtitle READ subtitle NOTIFY tracksChanged)
+    Q_PROPERTY(int secondSubtitle READ secondSubtitle NOTIFY tracksChanged) // 上に出す、2 つ目の字幕
+    Q_PROPERTY(double audioDelay READ audioDelay NOTIFY delaysChanged)
+    Q_PROPERTY(double subtitleDelay READ subtitleDelay NOTIFY delaysChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(QString decoder READ decoder NOTIFY decoderChanged)
@@ -44,6 +54,13 @@ public:
     bool disc() const { return m_disc; }
     bool discMenu() const { return m_discMenu; }
     QSizeF videoSize() const { return m_videoSize; }
+    QVariantList audioTracks() const { return m_audioTracks; }
+    QVariantList subtitles() const { return m_subtitles; }
+    int audioTrack() const { return m_audioTrack; }
+    int subtitle() const { return m_subtitle; }
+    int secondSubtitle() const { return m_secondSubtitle; }
+    double audioDelay() const { return m_audioDelay; }
+    double subtitleDelay() const { return m_subtitleDelay; }
     double speed() const { return m_speed; }
     QString name() const { return m_name; }
     QString decoder() const { return m_decoder; }
@@ -70,6 +87,14 @@ public:
     Q_INVOKABLE void setLook(double zoom, QPointF panPart, int rotation, bool flipH, bool flipV);
     Q_INVOKABLE void setAspect(const QString &aspect); // "16:9" など。空なら元のまま
     Q_INVOKABLE void setSpeed(double speed);
+    // what は audio / subtitle / second。0 で切る
+    Q_INVOKABLE void selectTrack(const QString &what, int number);
+    Q_INVOKABLE bool addSubtitle(const QUrl &file);
+    // 正の数で、遅らせて出す
+    Q_INVOKABLE void setAudioDelay(double seconds);
+    Q_INVOKABLE void setSubtitleDelay(double seconds);
+    Q_INVOKABLE void setSubtitleStyle(double scale, int position); // position は上から何 % か
+    Q_INVOKABLE void setSubtitleEncoding(const QString &encoding); // 空なら自動
     Q_INVOKABLE void stepFrame(int direction); // 止まっている時に使う
     // 字幕も回転も無い、元の絵のまま保存する。終わると snapped が来る
     Q_INVOKABLE void snapshot(const QString &path);
@@ -90,6 +115,8 @@ signals:
     void discMenuChanged();
     void videoSizeChanged();
     void speedChanged();
+    void tracksChanged();
+    void delaysChanged();
     void snapped(const QString &path, bool ok);
     void nameChanged();
     void decoderChanged();
@@ -108,6 +135,7 @@ private:
     void updateEnded();
     void updateVideoSize();
     void applyFlip();
+    void readTracks();
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -144,6 +172,13 @@ private:
     bool m_flipV = false;
     QByteArray m_filter;   // 今かけている反転
     double m_speed = 1;
+    QVariantList m_audioTracks;
+    QVariantList m_subtitles;
+    int m_audioTrack = 0;
+    int m_subtitle = 0;
+    int m_secondSubtitle = 0;
+    double m_audioDelay = 0;
+    double m_subtitleDelay = 0;
     QStringList m_shots;   // 保存を頼んだ順
     QString m_name;
     QString m_decoder;

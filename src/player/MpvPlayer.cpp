@@ -38,6 +38,9 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     mpv_observe_property(mpv, 0, "video-params/dh", MPV_FORMAT_INT64);
     mpv_observe_property(mpv, 0, "video-dec-params/rotate", MPV_FORMAT_INT64);
     mpv_observe_property(mpv, 0, "speed", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(mpv, 0, "track-list", MPV_FORMAT_NODE);
+    mpv_observe_property(mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(mpv, 0, "sub-delay", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "hwdec-current", MPV_FORMAT_STRING);
     m_core->setPlayer(this);
     // 届け先を入れる前に来た知らせを取りこぼさない
@@ -223,6 +226,95 @@ void MpvPlayer::stepFrame(int direction)
         command({direction < 0 ? "frame-back-step" : "frame-step"});
 }
 
+void MpvPlayer::readTracks()
+{
+    m_audioTracks.clear();
+    m_subtitles = {QVariantMap{{QStringLiteral("value"), 0}, {QStringLiteral("label"), tr("無し")}}};
+    m_audioTrack = m_subtitle = m_secondSubtitle = 0;
+    mpv_node list;
+    if (mpv_get_property(m_core->handle(), "track-list", MPV_FORMAT_NODE, &list) < 0) {
+        emit tracksChanged();
+        return;
+    }
+    for (int i = 0; list.format == MPV_FORMAT_NODE_ARRAY && i < list.u.list->num; ++i) {
+        const mpv_node &track = list.u.list->values[i];
+        if (track.format != MPV_FORMAT_NODE_MAP)
+            continue;
+        QVariantMap values;
+        for (int k = 0; k < track.u.list->num; ++k) {
+            const mpv_node &value = track.u.list->values[k];
+            const QString key = QString::fromUtf8(track.u.list->keys[k]);
+            if (value.format == MPV_FORMAT_STRING)
+                values.insert(key, QString::fromUtf8(value.u.string));
+            else if (value.format == MPV_FORMAT_INT64)
+                values.insert(key, qlonglong(value.u.int64));
+            else if (value.format == MPV_FORMAT_FLAG)
+                values.insert(key, value.u.flag != 0);
+        }
+        const auto text = [&](const char *key) { return values.value(QLatin1String(key)).toString(); };
+        const int id = values.value(QStringLiteral("id")).toInt();
+        const bool selected = values.value(QStringLiteral("selected")).toBool();
+        QStringList words;
+        for (const QString &word : {text("lang"), text("title")}) {
+            if (!word.isEmpty())
+                words << word;
+        }
+        if (words.isEmpty() || values.value(QStringLiteral("forced")).toBool())
+            words << (words.isEmpty() ? tr("%1 番").arg(id) : tr("一部だけ"));
+        const QVariantMap row{{QStringLiteral("value"), id}, {QStringLiteral("label"), words.join(QStringLiteral("　"))}};
+        if (text("type") == QLatin1String("audio")) {
+            m_audioTracks << row;
+            if (selected)
+                m_audioTrack = id;
+        } else if (text("type") == QLatin1String("sub")) {
+            m_subtitles << row;
+            if (selected)
+                (values.value(QStringLiteral("main-selection")).toInt() == 1 ? m_secondSubtitle : m_subtitle) = id;
+        }
+    }
+    mpv_free_node_contents(&list);
+    emit tracksChanged();
+}
+
+void MpvPlayer::selectTrack(const QString &what, int number)
+{
+    const char *property = what == QLatin1String("audio") ? "aid" : what == QLatin1String("second") ? "secondary-sid" : "sid";
+    command({"set", property, number > 0 ? QByteArray::number(number) : "no"});
+}
+
+bool MpvPlayer::addSubtitle(const QUrl &file)
+{
+    if (!m_loaded || !file.isLocalFile() || !QFileInfo(file.toLocalFile()).isFile())
+        return false;
+    command({"sub-add", QFile::encodeName(file.toLocalFile()), "select"});
+    return true;
+}
+
+void MpvPlayer::setAudioDelay(double seconds)
+{
+    command({"set", "audio-delay", QByteArray::number(seconds, 'f', 3)});
+}
+
+void MpvPlayer::setSubtitleDelay(double seconds)
+{
+    command({"set", "sub-delay", QByteArray::number(seconds, 'f', 3)});
+}
+
+void MpvPlayer::setSubtitleStyle(double scale, int position)
+{
+    command({"set", "sub-scale", QByteArray::number(scale, 'f', 2)});
+    command({"set", "secondary-sub-scale", QByteArray::number(scale, 'f', 2)});
+    command({"set", "sub-pos", QByteArray::number(position)});
+}
+
+void MpvPlayer::setSubtitleEncoding(const QString &encoding)
+{
+    // 「+」は、UTF-8 に見えてもこの文字コードで読む、の意味
+    command({"set", "sub-codepage", encoding.isEmpty() ? "auto" : "+" + encoding.toUtf8()});
+    if (m_subtitle > 0)
+        command({"sub-reload"});
+}
+
 void MpvPlayer::snapshot(const QString &path)
 {
     if (!m_loaded || path.isEmpty()) {
@@ -386,6 +478,12 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         m_fileRotation = integer();
         updateVideoSize();
         applyFlip();
+    } else if (is("track-list")) {
+        readTracks();
+    } else if (is("audio-delay")) {
+        update(m_audioDelay, number(), &MpvPlayer::delaysChanged);
+    } else if (is("sub-delay")) {
+        update(m_subtitleDelay, number(), &MpvPlayer::delaysChanged);
     } else if (is("speed")) {
         if (present)
             update(m_speed, number(), &MpvPlayer::speedChanged);

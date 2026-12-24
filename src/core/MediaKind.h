@@ -14,6 +14,9 @@ MediaKind kindOfPath(const QString &path);
 // 画面側で使う名前: "image" など
 QString kindName(MediaKind kind);
 
+// 動画に足せる字幕か
+bool isSubtitle(const QString &fileName);
+
 bool isBlockDevice(const QString &path);
 bool isDvdFolder(const QString &path);
 

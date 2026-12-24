@@ -78,6 +78,7 @@ public:
     Q_INVOKABLE void open(const QString &path, bool newTab = false);
     // 1 つなら今のタブで、複数なら 1 つずつ別のタブで開く
     Q_INVOKABLE void openUrls(const QList<QUrl> &urls, bool newTab = false);
+    Q_INVOKABLE static bool isSubtitle(const QUrl &url);
     Q_INVOKABLE void showFolder(const QString &path);
     Q_INVOKABLE void showParentFolder();
     // 同じフォルダの次・前。onlyImages なら画像だけ

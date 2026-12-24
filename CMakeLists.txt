@@ -53,7 +53,7 @@ qt_add_qml_module(lvxtn
         src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
-        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )

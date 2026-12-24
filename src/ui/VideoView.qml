@@ -15,6 +15,12 @@ Item {
     required property var look // ImageState。拡大や回転はタブが持つ
     signal started
     readonly property alias picture: screen
+    property real subtitleScale: 1
+    property int subtitlePosition: 100
+    property string subtitleEncoding: ""
+    onSubtitleScaleChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)
+    onSubtitlePositionChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)
+    onSubtitleEncodingChanged: movie.setSubtitleEncoding(subtitleEncoding)
     property string aspect: ""
     onAspectChanged: movie.setAspect(aspect)
 
@@ -42,6 +48,8 @@ Item {
         onOpened: hasSound => {
             view.aspect = ""
             movie.speed = 1
+            movie.setSubtitleDelay(0)
+            movie.setAudioDelay(0)
             view.started()
             view.session.videoLoaded(view.tabId, hasSound)
         }
