@@ -7,6 +7,7 @@ namespace {
 // 区切りの頭へ飛んでも、絵のコマの都合で少しだけ手前になることがある
 constexpr double kNear = 0.1;
 constexpr double kBackToStart = 3;
+constexpr double kTooClose = 0.5; // これより近い所には足さない
 }
 
 QList<Section> Sections::tidy(QList<Section> sections)
@@ -17,6 +18,20 @@ QList<Section> Sections::tidy(QList<Section> sections)
     if (sections.size() == 1 && sections.first().start <= kNear)
         sections.clear();
     return sections;
+}
+
+int Sections::add(QList<Section> &sections, double start)
+{
+    if (sections.isEmpty() && start >= kTooClose)
+        sections << Section{};
+    const auto after = std::upper_bound(sections.begin(), sections.end(), start,
+                                        [](double p, const Section &s) { return p < s.start; });
+    if ((after != sections.end() && after->start - start < kTooClose)
+        || (after != sections.begin() && start - std::prev(after)->start < kTooClose))
+        return -1;
+    const int index = int(after - sections.begin());
+    sections.insert(index, Section{start, {}});
+    return index;
 }
 
 int Sections::at(const QList<Section> &sections, double position)

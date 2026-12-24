@@ -171,6 +171,13 @@ ApplicationWindow {
             break
         case "video.nextSection": stepSection(1); break
         case "video.previousSection": stepSection(-1); break
+        case "video.addSection":
+            if (movie?.loaded && !movie.disc) {
+                const added = movie.addSection()
+                flash.show(added < 0 ? qsTr("すぐ近くに、もう区切りがあります")
+                                     : qsTr("区切りを足しました: %1").arg(Theme.clock(movie.sections[added].start)))
+            }
+            break
         case "video.loopSection": loopSection(); break
         case "video.loopPoints": loopPoints(); break
         case "video.stopLoop":
@@ -502,6 +509,17 @@ ApplicationWindow {
     Connections {
         target: window.movie
         function onSnapped(path, ok) { window.shotDone(path, ok) }
+    }
+
+    Connections {
+        target: core.sections
+        function onSearched(path, count) {
+            if (path === core.path && count === 0 && window.side === "sections")
+                flash.show(qsTr("区切りになりそうな所は見つかりませんでした"), 3000)
+            else if (path === core.path && count > 0)
+                flash.show(qsTr("%1 つの区切りに分けました").arg(count), 3000)
+        }
+        function onFailed(path, reason) { core.message = reason }
     }
 
     Timer {
@@ -846,6 +864,9 @@ ApplicationWindow {
             height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
             visible: window.side === "sections" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
+            view: visible ? window.videoView() : null
+            book: core.sections
+            onAddAsked: window.run("video.addSection")
             onPicked: index => window.movie.goToSection(index)
             onClosed: {
                 window.side = ""

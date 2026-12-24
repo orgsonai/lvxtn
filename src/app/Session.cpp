@@ -37,6 +37,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     , m_home(dataDirectory(dataDir) + QStringLiteral("/playlists"))
     , m_cache(dataDirectory(dataDir) + QStringLiteral("/tracks.json"))
     , m_watched(dataDirectory(dataDir) + QStringLiteral("/watched.json"))
+    , m_sections(dataDirectory(dataDir) + QStringLiteral("/sections.json"))
 {
     QDir().mkpath(m_home);
     Tab first = makeTab();

@@ -251,17 +251,86 @@ void MpvPlayer::readSections()
         }
         mpv_free_node_contents(&list);
     }
-    found = Sections::tidy(found);
-    if (found == m_sections)
+    m_fileSections = Sections::tidy(found);
+    applySections();
+}
+
+void MpvPlayer::giveSections(const QVariantList &sections, const QString &origin)
+{
+    m_givenSections.clear();
+    for (const QVariant &row : sections) {
+        const QVariantMap values = row.toMap();
+        m_givenSections << Section{values.value(QStringLiteral("start")).toDouble(),
+                                   values.value(QStringLiteral("title")).toString()};
+    }
+    m_givenSections = Sections::tidy(m_givenSections);
+    m_givenOrigin = origin;
+    applySections();
+}
+
+void MpvPlayer::applySections()
+{
+    const bool own = m_givenOrigin == QLatin1String("own");
+    const bool file = !own && !m_fileSections.isEmpty();
+    const QList<Section> &wanted = file ? m_fileSections : m_givenSections;
+    const QString origin = own ? m_givenOrigin : file ? QStringLiteral("file")
+        : wanted.isEmpty() ? QString() : m_givenOrigin;
+    if (wanted == m_sections && origin == m_sectionOrigin)
         return;
-    m_sections = found;
+    if (m_loopingSection)
+        stopLoop(); // 繰り返していた区切りの長さが変わる
+    m_sections = wanted;
+    m_sectionOrigin = origin;
     m_sectionRows.clear();
     for (const Section &section : std::as_const(m_sections)) {
         const QString title = section.title.isEmpty() ? tr("区切り %1").arg(m_sectionRows.size() + 1) : section.title;
-        m_sectionRows << QVariantMap{{QStringLiteral("start"), section.start}, {QStringLiteral("title"), title}};
+        m_sectionRows << QVariantMap{{QStringLiteral("start"), section.start}, {QStringLiteral("title"), title},
+                                     {QStringLiteral("named"), !section.title.isEmpty()}};
     }
     emit sectionsChanged();
     updateSection();
+}
+
+int MpvPlayer::addSection()
+{
+    if (!m_loaded || m_disc)
+        return -1;
+    QList<Section> sections = m_sections;
+    const int index = Sections::add(sections, m_position);
+    if (index >= 0)
+        edited(sections);
+    if (index >= m_sections.size())
+        return -1; // 頭に 1 つだけの区切りは、無いのと同じ
+    return index;
+}
+
+void MpvPlayer::removeSection(int index)
+{
+    if (m_disc || index < 0 || index >= m_sections.size())
+        return;
+    QList<Section> sections = m_sections;
+    sections.removeAt(index);
+    edited(sections);
+}
+
+void MpvPlayer::renameSection(int index, const QString &title)
+{
+    if (m_disc || index < 0 || index >= m_sections.size() || m_sections[index].title == title.trimmed())
+        return;
+    QList<Section> sections = m_sections;
+    sections[index].title = title.trimmed();
+    edited(sections);
+}
+
+void MpvPlayer::edited(QList<Section> sections)
+{
+    m_givenSections = Sections::tidy(std::move(sections));
+    m_givenOrigin = QStringLiteral("own");
+    applySections();
+    QVariantList rows;
+    for (const Section &section : std::as_const(m_givenSections))
+        rows << QVariantMap{{QStringLiteral("start"), section.start}, {QStringLiteral("title"), section.title}};
+    emit sectionsEdited(rows);
 }
 
 void MpvPlayer::updateSection()

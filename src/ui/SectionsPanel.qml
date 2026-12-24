@@ -4,15 +4,27 @@ import QtQuick
 import QtQuick.Controls.Basic
 import Lvxtn
 
-// 今の動画の区切り。押すとその頭へ飛ぶ
+// 今の動画の区切り。押すとその頭へ飛ぶ。直した分は動画のファイルに書かず、アプリの側で覚える
 Rectangle {
     id: panel
 
     required property MpvPlayer player
+    required property var view // VideoView
+    required property var book // SectionBook
+    readonly property bool editable: player !== null && player.loaded && !player.disc
+    readonly property string origin: player?.sectionOrigin ?? ""
+    readonly property var progress: view ? book.searching[view.path] : undefined // 調べていなければ undefined
     signal picked(int index)
+    signal addAsked
     signal closed
 
-    implicitHeight: head.height + list.contentHeight + 25
+    function rename(start: real, title: string) {
+        const index = player?.sections.findIndex(s => s.start === start) ?? -1
+        if (index >= 0)
+            player.renameSection(index, title)
+    }
+
+    implicitHeight: head.height + (list.count > 0 ? list.contentHeight : Theme.row) + foot.height + 25
     color: Theme.surface
 
     // 下の画面へクリックやホイールを通さない
@@ -50,7 +62,7 @@ Rectangle {
         width: parent.width - 32
         height: Theme.row
         visible: list.count === 0
-        text: qsTr("この動画には区切りが入っていません。")
+        text: qsTr("この動画には区切りがありません。")
         color: Theme.sub
         font.pixelSize: Theme.textSize
         wrapMode: Text.Wrap
@@ -59,8 +71,7 @@ Rectangle {
     ListView {
         id: list
         anchors.top: head.bottom
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        anchors.bottom: foot.top
         x: 1
         width: parent.width - 1
         clip: true
@@ -75,6 +86,19 @@ Rectangle {
                 positionViewAtIndex(now, ListView.Contain)
         }
         onNowChanged: follow()
+        onModelChanged: {
+            finish(true) // 名前を打っている間に、ほかの区切りを直した
+            Qt.callLater(follow)
+        }
+        property int renaming: -1
+        // 打ちかけの名前。並びが変わっても迷わないよう、番号ではなく時刻で覚える
+        property var draft: null
+        function finish(save: bool) {
+            if (save && draft)
+                Qt.callLater(panel.rename, draft.start, draft.title)
+            draft = null
+            renaming = -1
+        }
         onVisibleChanged: follow()
         HoverHandler { id: over }
 
@@ -107,6 +131,9 @@ Rectangle {
                     color: Theme.accent
                 }
             }
+            readonly property bool editing: list.renaming === index
+            readonly property bool tools: panel.editable && !editing
+                && (hovered || activeFocus || rename.activeFocus || remove.activeFocus)
             contentItem: Item {
                 Text {
                     id: time
@@ -120,16 +147,117 @@ Rectangle {
                 }
                 Text {
                     anchors.left: time.right
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
+                    anchors.right: row.tools ? edit.left : parent.right
+                    anchors.rightMargin: row.tools ? 4 : 16
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: !row.editing
                     text: row.text
                     textFormat: Text.PlainText
                     color: Theme.ink
                     font.pixelSize: Theme.textSize
                     elide: Text.ElideRight
                 }
+                Row {
+                    id: edit
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.tools
+                    FlatButton {
+                        id: rename
+                        text: qsTr("名前を変える")
+                        glyph: "M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3"
+                        onClicked: {
+                            name.text = row.modelData.named ? row.modelData.title : ""
+                            list.renaming = row.index
+                            name.forceActiveFocus()
+                            name.selectAll()
+                        }
+                    }
+                    FlatButton {
+                        id: remove
+                        text: qsTr("この区切りを消す")
+                        glyph: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"
+                        onClicked: panel.player.removeSection(row.index)
+                    }
+                }
+                Field {
+                    id: name
+                    onTextEdited: list.draft = { start: row.modelData.start, title: text }
+                    anchors.left: time.right
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.editing
+                    placeholderText: qsTr("区切り %1").arg(row.index + 1)
+                    Accessible.name: qsTr("区切りの名前")
+                    Keys.onEscapePressed: {
+                        list.finish(false)
+                        row.forceActiveFocus()
+                    }
+                    onAccepted: {
+                        list.finish(true)
+                        row.forceActiveFocus()
+                    }
+                    onActiveFocusChanged: {
+                        if (!activeFocus && row.editing && Window.active)
+                            list.finish(true)
+                    }
+                }
             }
+        }
+    }
+
+    Column {
+        id: foot
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: panel.editable ? 8 : 12
+        x: 6
+        width: parent.width - 12
+        visible: panel.editable
+        height: visible ? implicitHeight : 0
+
+        Flow {
+            width: parent.width
+            FlatButton {
+                text: qsTr("今の位置に足す")
+                onClicked: panel.addAsked()
+            }
+            FlatButton {
+                visible: panel.origin === "" && panel.progress === undefined
+                text: qsTr("自動で探す")
+                onClicked: panel.view.searchSections()
+            }
+            FlatButton {
+                visible: panel.progress !== undefined
+                text: qsTr("探すのをやめる（%1%）").arg(Math.floor((panel.progress ?? 0) * 100))
+                onClicked: panel.book.cancel(panel.view.path)
+            }
+            // 直した分は戻せないので、2 回押してもらう
+            FlatButton {
+                id: undo
+                property bool sure: false
+                visible: panel.origin === "own"
+                onVisibleChanged: sure = false
+                onActiveFocusChanged: sure = false
+                text: sure ? qsTr("もう一度押すと、直した分が消えます") : qsTr("直す前に戻す")
+                onClicked: {
+                    if (sure) {
+                        panel.book.forget(panel.view.path)
+                        panel.view.readSections()
+                    }
+                    sure = !sure
+                }
+            }
+        }
+        Text {
+            x: 10
+            width: parent.width - 20
+            visible: panel.origin === "found"
+            text: qsTr("暗転・無音・場面の切り替わりから見つけたものです。違う所もあります。")
+            color: Theme.sub
+            font.pixelSize: Theme.smallSize
+            wrapMode: Text.Wrap
         }
     }
 }

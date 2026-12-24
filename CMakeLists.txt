@@ -26,6 +26,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
     src/core/ReadAhead.cpp src/core/ReadAhead.h
     src/core/Relocate.cpp src/core/Relocate.h
+    src/core/SectionSearch.cpp src/core/SectionSearch.h
     src/core/Sections.cpp src/core/Sections.h
     src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
@@ -35,6 +36,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/ImageState.cpp src/app/ImageState.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Preferences.cpp src/app/Preferences.h
+    src/app/SectionBook.cpp src/app/SectionBook.h
     src/app/Session.cpp src/app/Session.h
     src/app/SongDetails.cpp src/app/SongDetails.h
     src/app/TaskPool.cpp src/app/TaskPool.h
@@ -70,7 +72,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Sections Session Shuffle SongDetails ViewTransform WatchLog)
+foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

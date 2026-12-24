@@ -35,6 +35,8 @@ class MpvPlayer : public QObject
     Q_PROPERTY(int secondSubtitle READ secondSubtitle NOTIFY tracksChanged) // 上に出す、2 つ目の字幕
     // 区切り: [{start, title}]。section は今いる番号で、最初の区切りより前なら -1
     Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+    // 今の区切りの元: file（動画の中）/ own（手で直した）/ found（自動で見つけた）/ 空（無い）
+    Q_PROPERTY(QString sectionOrigin READ sectionOrigin NOTIFY sectionsChanged)
     Q_PROPERTY(int section READ section NOTIFY sectionChanged)
     // 繰り返す範囲（秒）。決めていなければ -1。loopStart だけなら、終わりを決めるのを待っている
     Q_PROPERTY(double loopStart READ loopStart NOTIFY loopChanged)
@@ -68,6 +70,7 @@ public:
     int subtitle() const { return m_subtitle; }
     int secondSubtitle() const { return m_secondSubtitle; }
     QVariantList sections() const { return m_sectionRows; }
+    QString sectionOrigin() const { return m_sectionOrigin; }
     int section() const { return m_section; }
     double loopStart() const { return m_loopStart; }
     double loopEnd() const { return m_loopEnd; }
@@ -94,6 +97,12 @@ public:
     // 前後の区切りへ。飛んだ先の番号を返す。行き先が無ければ何もせず -1
     Q_INVOKABLE int stepSection(int count);
     Q_INVOKABLE void goToSection(int index);
+    // 動画の外で覚えていた区切り。own なら動画の中のものより優先し、found なら中に無い時だけ使う
+    Q_INVOKABLE void giveSections(const QVariantList &sections, const QString &origin);
+    // 手で直す。直すと sectionsEdited が来る。addSection は今の位置へ足し、近くにもうあれば -1
+    Q_INVOKABLE int addSection();
+    Q_INVOKABLE void removeSection(int index);
+    Q_INVOKABLE void renameSection(int index, const QString &title);
     // 今の区切りを繰り返す。区切りを移ると、移った先を繰り返す。区切りが無ければ偽
     Q_INVOKABLE bool loopSection();
     // 今の位置を、1 回目は始め、2 回目は終わりにする。近すぎて繰り返せなければ偽
@@ -138,6 +147,7 @@ signals:
     void tracksChanged();
     void sectionsChanged();
     void sectionChanged();
+    void sectionsEdited(const QVariantList &sections);
     void loopChanged();
     void delaysChanged();
     void snapped(const QString &path, bool ok);
@@ -160,6 +170,8 @@ private:
     void applyFlip();
     void readTracks();
     void readSections();
+    void applySections();
+    void edited(QList<Section> sections);
     void updateSection();
     void setLoop(double start, double end, bool section);
     void onProperty(const mpv_event_property &property);
@@ -204,7 +216,11 @@ private:
     int m_audioTrack = 0;
     int m_subtitle = 0;
     int m_secondSubtitle = 0;
-    QList<Section> m_sections;
+    QList<Section> m_sections;     // 今使っているもの
+    QList<Section> m_fileSections; // 動画の中のもの
+    QList<Section> m_givenSections;
+    QString m_givenOrigin;
+    QString m_sectionOrigin;
     QVariantList m_sectionRows;
     int m_section = -1;
     double m_sectionTarget = -1; // 区切りへ飛んでいる途中の行き先。続けて押した時は、ここから数える

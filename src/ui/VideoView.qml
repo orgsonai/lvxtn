@@ -16,6 +16,32 @@ Item {
     required property var look // ImageState。拡大や回転はタブが持つ
     required property var tint // ColorState
     property bool colored: false
+    // 覚えている区切りを渡し直す
+    function readSections(): var {
+        const known = session.sections.read(path)
+        movie.giveSections(known.sections, known.origin)
+        return known
+    }
+    function searchSections() {
+        session.sections.search(path, movie.duration, movie.audioTracks.length > 0)
+    }
+    // 開いてすぐは、長さや動画の中の区切りがまだ届いていない
+    Timer {
+        id: later
+        interval: 1500
+        onTriggered: {
+            if (view.session.preferences.values["section.search"] && movie.loaded && !movie.disc && movie.duration >= 60
+                    && movie.sectionOrigin === "" && !view.session.sections.read(view.path).searched)
+                view.searchSections()
+        }
+    }
+    Connections {
+        target: view.session.sections
+        function onSearched(path) {
+            if (path === view.path)
+                view.readSections()
+        }
+    }
     signal started
     signal resumed(real seconds) // 途中から始まった
     property string path: ""
@@ -73,9 +99,14 @@ Item {
             view.started()
             view.begun = !movie.paused
             view.settled = true
+            later.restart()
             if (view.from > 0 && !movie.paused)
                 view.resumed(view.from)
             view.session.videoLoaded(view.tabId, hasSound)
+        }
+        onSectionsEdited: sections => {
+            if (view.settled)
+                view.session.sections.keep(view.path, sections)
         }
         onFailed: reason => view.session.videoFailed(view.tabId, reason)
         onPausedChanged: {
@@ -106,6 +137,7 @@ Item {
             view.path = path
             view.from = view.session.resumeAt(path)
             movie.openPath(path, paused, 0, view.from)
+            view.readSections()
         }
         function onPlayVideo(id) {
             if (id === view.tabId)

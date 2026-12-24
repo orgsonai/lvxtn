@@ -35,6 +35,20 @@ private slots:
         QCOMPARE(Sections::end(three, 2, 60), 60.0);
     }
 
+    void adds()
+    {
+        QList<Section> list;
+        QCOMPARE(Sections::add(list, 0.2), 0); // 頭そのものに足した
+        list.clear();
+        QCOMPARE(Sections::add(list, 20), 1);
+        QCOMPARE(list.first().start, 0.0);
+        QCOMPARE(Sections::add(list, 20.3), -1);
+        QCOMPARE(Sections::add(list, 19.7), -1);
+        QCOMPARE(Sections::add(list, 10), 1);
+        QCOMPARE(Sections::add(list, 30), 3);
+        QCOMPARE(list.size(), 4);
+    }
+
     void next()
     {
         QCOMPARE(Sections::step(three, 0, 1), 1);
