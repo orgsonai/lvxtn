@@ -1,0 +1,175 @@
+#pragma once
+
+#include "FolderModel.h"
+#include "PlaybackPolicy.h"
+#include "TaskPool.h"
+#include "TrackCache.h"
+
+#include <QAbstractListModel>
+#include <QHash>
+#include <QTimer>
+#include <QUrl>
+
+class PlaylistModel;
+
+// タブの並びと、アプリ全体で 1 つの音楽。設計書 §4 のルールはここから使う。
+// 再生そのものは行わず、「この動画を止めて」のように知らせるだけ。だから画面なしでテストできる
+class Session : public QAbstractListModel
+{
+    Q_OBJECT
+    Q_MOC_INCLUDE("PlaylistModel.h")
+    Q_PROPERTY(int current READ current WRITE activate NOTIFY currentChanged)
+    Q_PROPERTY(int currentId READ currentId NOTIFY currentChanged)
+    // 今のタブに出ているもの: "" / image / video / disc / audio / playlist / other
+    Q_PROPERTY(QString kind READ kind NOTIFY stageChanged)
+    Q_PROPERTY(QString path READ path NOTIFY stageChanged)
+    Q_PROPERTY(QString title READ title NOTIFY stageChanged)
+    Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
+    Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
+    Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
+    Q_PROPERTY(bool musicPlaying READ musicPlaying NOTIFY playbackChanged)
+    Q_PROPERTY(QString musicPath READ musicPath NOTIFY playbackChanged)
+    Q_PROPERTY(QString musicTitle READ musicTitle NOTIFY playbackChanged)
+    // 下の帯が動画を操作しているか。偽なら音楽
+    Q_PROPERTY(bool barIsVideo READ barIsVideo NOTIFY playbackChanged)
+    Q_PROPERTY(QString message READ message WRITE setMessage NOTIFY messageChanged)
+    Q_PROPERTY(QString playlistHome READ playlistHome CONSTANT)
+
+public:
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole };
+
+    // dataDir はプレイリストと曲の記録の置き場。空ならいつもの場所
+    explicit Session(QObject *parent = nullptr, const QString &dataDir = {});
+    ~Session() override;
+
+    int count() const { return int(m_tabs.size()); }
+    int current() const { return m_current; }
+    int currentId() const { return m_tabs[m_current].id; }
+    QString kind() const;
+    QString path() const { return m_tabs[m_current].path; }
+    QString title() const { return titleOf(m_tabs[m_current]); }
+    PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
+    FolderModel *folder() { return &m_folder; }
+    bool hasMusic() const { return m_state.hasMusic; }
+    bool musicPlaying() const { return m_state.musicPlaying; }
+    QString musicPath() const { return m_musicPath; }
+    QString musicTitle() const;
+    bool barIsVideo() const;
+    QString message() const { return m_message; }
+    QString playlistHome() const { return m_home; }
+    const PlaybackPolicy::State &state() const { return m_state; }
+
+    // 起動した時に 1 度だけ。前のタブを戻し、渡されたものを開く
+    Q_INVOKABLE void restore(const QStringList &paths);
+    Q_INVOKABLE void save();
+
+    Q_INVOKABLE void open(const QString &path, bool newTab = false);
+    // 1 つなら今のタブで、複数なら 1 つずつ別のタブで開く
+    Q_INVOKABLE void openUrls(const QList<QUrl> &urls, bool newTab = false);
+    Q_INVOKABLE void showFolder(const QString &path);
+    Q_INVOKABLE void showParentFolder();
+    // 同じフォルダの次・前。onlyImages なら画像だけ
+    Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false);
+
+    Q_INVOKABLE void newTab();
+    Q_INVOKABLE void close(int index);
+    Q_INVOKABLE void reopen();
+    Q_INVOKABLE void activate(int index);
+    Q_INVOKABLE void activateNext(int step);
+    Q_INVOKABLE void moveTab(int from, int to);
+
+    Q_INVOKABLE void newPlaylist(const QStringList &paths = {});
+    Q_INVOKABLE void addToPlaylist(const QString &playlist, const QStringList &paths);
+    // 置き場にあるプレイリスト: [{name, path}]
+    Q_INVOKABLE QVariantList playlists() const;
+    Q_INVOKABLE void playRow(int row);
+
+    // 帯に出ているものを再生・一時停止
+    Q_INVOKABLE void toggle();
+    Q_INVOKABLE void toggleMusic();
+    Q_INVOKABLE void stepMusic(int step);
+
+    // 再生側からの知らせ
+    Q_INVOKABLE void videoLoaded(int id, bool hasSound);
+    Q_INVOKABLE void videoEnded(int id);
+    Q_INVOKABLE void videoFailed(int id, const QString &reason);
+    Q_INVOKABLE void musicEnded();
+    Q_INVOKABLE void musicFailed(const QString &reason);
+
+    Q_INVOKABLE QVariant setting(const QString &key) const;
+    Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
+
+    void setMessage(const QString &message);
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+signals:
+    void currentChanged();
+    void stageChanged();
+    void playbackChanged();
+    void messageChanged();
+    void settingChanged(const QString &key);
+
+    // 再生側への頼みごと。id はタブの番号
+    void loadVideo(int id, const QString &path, bool paused);
+    void playVideo(int id);
+    void pauseVideo(int id);
+    void startMusic(const QString &path, double gain);
+    void resumeMusic();
+    void pauseMusic();
+    void musicGainChanged(double gain);
+
+private:
+    struct Tab {
+        int id = 0;
+        QString path;
+        MediaKind kind = MediaKind::Other;
+        QString folder;
+        PlaylistModel *playlist = nullptr;
+        bool loaded = false;   // 動画を読み込んだ
+        bool hold = false;     // 読み込んでも止めておく（前回のタブを戻した時）
+        bool hasSound = false;
+        bool playing = false;  // 離れた時に再生中だった
+        bool inBackground = false; // 裏で再生を続けている
+        bool ended = false;
+    };
+    static bool isVideo(const Tab &tab);
+    static PlaybackPolicy::Stage stageOf(const Tab &tab);
+    static QString titleOf(const Tab &tab);
+    int rowOf(int id) const;
+    Tab makeTab();
+    void put(const QString &path, MediaKind kind);
+    void apply(const PlaybackPolicy::Event &event, int leaving, int entering);
+    void leaveCurrent();
+    PlaybackPolicy::Event arrival(const Tab &tab, bool closing) const;
+    void arrive(bool closing, int leaving);
+    void touchTab(int row);
+    void changedStage();
+    PlaylistModel *playlistAt(const QString &file);
+    void playFile(const QString &path);
+    bool playFromSource(int row, int step, bool byUser);
+    void startCurrentMusic(bool byUser);
+    double currentGain() const;
+
+    QString m_home;
+    TaskPool m_pool;
+    TrackCache m_cache;
+    FolderModel m_folder;
+    QList<Tab> m_tabs;
+    int m_current = 0;
+    int m_nextId = 1;
+    QList<Tab> m_closed;
+    PlaybackPolicy::State m_state;
+
+    // 鳴らす順番。プレイリストからならその並び、フォルダからなら曲の一覧
+    PlaylistModel *m_source = nullptr;
+    QStringList m_queue;
+    QString m_musicPath;
+
+    QList<PlaylistModel *> m_playlists; // 一度開いたもの。閉じても、鳴らす・変換するために残す
+    QString m_message;
+    QTimer m_save;
+    bool m_restored = false;
+};

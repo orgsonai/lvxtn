@@ -6,7 +6,6 @@
 #include <QPointF>
 #include <QSize>
 #include <QSizeF>
-#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
 struct mpv_event_property;
@@ -29,7 +28,7 @@ class MpvPlayer : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
-    explicit MpvPlayer(QObject *parent = nullptr);
+    explicit MpvPlayer(QObject *parent = nullptr, bool audioOnly = false);
     ~MpvPlayer() override;
 
     std::shared_ptr<MpvCore> core() const { return m_core; }
@@ -48,10 +47,11 @@ public:
 
     void setVolume(double volume);
 
-    Q_INVOKABLE void openUrl(const QUrl &url);
-    Q_INVOKABLE void openPath(const QString &path);
-    Q_INVOKABLE void openDiscDrive();
-    Q_INVOKABLE void togglePause();
+    // gain は音量揃えで動かす量（dB）。この 1 本にだけ効く
+    Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0);
+    Q_INVOKABLE void setGain(double gain);
+    Q_INVOKABLE void play();
+    Q_INVOKABLE void pause();
     Q_INVOKABLE void seekTo(double seconds);
     Q_INVOKABLE void seekBy(double seconds);
     Q_INVOKABLE void stepSection(int count);
@@ -61,6 +61,9 @@ public:
     Q_INVOKABLE void discPointer(QPointF point, QSizeF view, bool click);
 
 signals:
+    // 開き終わった。音の無い動画なら hasSound は偽
+    void opened(bool hasSound);
+    void failed(const QString &reason);
     void loadedChanged();
     void pausedChanged();
     void endedChanged();
@@ -82,7 +85,7 @@ private:
     void command(const QList<QByteArray> &arguments);
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
-    void load(const QString &target, const QString &discDevice);
+    void load(const QString &target, const QString &discDevice, bool paused, double gain);
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -96,7 +99,10 @@ private:
 
     std::shared_ptr<MpvCore> m_core;
     bool m_rendererReady = false;
-    QString m_pending; // 描く準備ができる前に頼まれたもの
+    // 描く準備ができる前に頼まれたもの
+    QString m_pending;
+    bool m_pendingPaused = false;
+    double m_pendingGain = 0;
     bool m_loaded = false;
     bool m_paused = false;
     bool m_ended = false;
@@ -109,4 +115,17 @@ private:
     QString m_name;
     QString m_decoder;
     QString m_error;
+};
+
+// 音楽。アプリ全体で 1 つだけ使う
+class MusicPlayer : public MpvPlayer
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+public:
+    explicit MusicPlayer(QObject *parent = nullptr)
+        : MpvPlayer(parent, true)
+    {
+    }
 };

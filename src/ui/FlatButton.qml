@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Shapes
@@ -32,8 +34,11 @@ AbstractButton {
         Text {
             id: label
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
             visible: !button.glyph
             text: button.text
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
             color: Theme.ink
             font.pixelSize: Theme.textSize
         }

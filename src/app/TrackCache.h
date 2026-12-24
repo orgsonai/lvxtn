@@ -1,0 +1,30 @@
+#pragma once
+
+#include "MediaInfo.h"
+
+#include <QJsonObject>
+#include <QString>
+
+#include <optional>
+
+// 一度調べた曲の情報と音量を覚えておく。ファイルが変わっていたら使わない
+class TrackCache
+{
+public:
+    explicit TrackCache(const QString &file); // 空なら保存しない
+    ~TrackCache();
+
+    std::optional<MediaInfo> info(const QString &path) const;
+    std::optional<Loudness::Track> loudness(const QString &path) const;
+    void setInfo(const QString &path, const MediaInfo &info);
+    void setLoudness(const QString &path, const Loudness::Track &track);
+    void save();
+
+private:
+    QJsonObject entry(const QString &path) const;
+    void store(const QString &path, QJsonObject values);
+
+    QString m_file;
+    QJsonObject m_entries;
+    bool m_changed = false;
+};

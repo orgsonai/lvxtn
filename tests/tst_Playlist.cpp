@@ -1,0 +1,220 @@
+#include "Encoder.h"
+#include "M3u.h"
+#include "PlaylistModel.h"
+#include "TaskPool.h"
+#include "TrackCache.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <cmath>
+#include <memory>
+#include <utility>
+
+class PlaylistTest : public QObject
+{
+    Q_OBJECT
+
+    std::unique_ptr<QTemporaryDir> m_dir;
+    std::unique_ptr<TaskPool> m_pool;
+    std::unique_ptr<TrackCache> m_cache;
+    std::unique_ptr<PlaylistModel> m_list;
+
+    QString at(const QString &name) const { return m_dir->filePath(name); }
+
+    static QByteArray read(const QString &path)
+    {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }
+
+    static void write(const QString &path, const QByteArray &bytes)
+    {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(bytes);
+    }
+
+    QStringList names() const
+    {
+        QStringList result;
+        for (const PlaylistModel::Entry &entry : m_list->entries())
+            result << QFileInfo(entry.path).completeBaseName();
+        return result;
+    }
+
+    // 調べ終わったことにした曲を置く。ffmpeg は動かさない
+    void song(const QString &name, double lufs, double peak, const QString &album = {})
+    {
+        write(at(name), name.toUtf8());
+        MediaInfo info;
+        info.title = QFileInfo(name).completeBaseName();
+        info.album = album;
+        info.codec = QStringLiteral("flac");
+        info.hasAudio = true;
+        info.duration = 100;
+        m_cache->setInfo(at(name), info);
+        m_cache->setLoudness(at(name), {lufs, peak});
+    }
+
+private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+    void init()
+    {
+        QSettings().clear();
+        m_dir = std::make_unique<QTemporaryDir>();
+        m_pool = std::make_unique<TaskPool>();
+        m_cache = std::make_unique<TrackCache>(QString());
+        write(at(QStringLiteral("home/夜.m3u8")), "#EXTM3U\n");
+        m_list = std::make_unique<PlaylistModel>(at(QStringLiteral("home")), m_pool.get(), m_cache.get());
+        QVERIFY(m_list->load(at(QStringLiteral("home/夜.m3u8"))));
+    }
+
+    void cleanup()
+    {
+        m_list.reset();
+        m_cache.reset();
+        m_pool.reset();
+    }
+
+    // 設計書 §2 の例と同じ数
+    void alignsToTheAverage()
+    {
+        song(QStringLiteral("朝.flac"), -8, -1);
+        song(QStringLiteral("帰り道.flac"), -14, -6);
+        song(QStringLiteral("港の灯.flac"), -20, -4);
+        m_list->addPaths({at(QStringLiteral("朝.flac")), at(QStringLiteral("帰り道.flac")), at(QStringLiteral("港の灯.flac"))});
+        QCOMPARE(m_list->playbackGain(0), 0.0); // 揃えていない間は動かさない
+        m_list->setAlign(true);
+        QCOMPARE(m_list->target(), -17.0);
+        QCOMPARE(m_list->lowered(), 3.0);
+        QCOMPARE(m_list->playbackGain(0), -9.0);
+        QCOMPARE(m_list->playbackGain(1), -3.0);
+        QCOMPARE(m_list->playbackGain(2), 3.0);
+
+        m_list->select(1);
+        m_list->alignToSelected();
+        QCOMPARE(m_list->alignTo(), QStringLiteral("track"));
+    }
+
+    void movesAndKeepsWhatIsPlaying()
+    {
+        for (const char *name : {"a.flac", "b.flac", "c.flac", "d.flac"}) {
+            song(QString::fromLatin1(name), -14, -5);
+            m_list->addPaths({at(QString::fromLatin1(name))});
+        }
+        m_list->setCurrent(1);
+        m_list->select(1);
+        m_list->select(2, Qt::ShiftModifier);
+        m_list->moveSelected(-1);
+        QCOMPARE(names(), (QStringList{QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("a"), QStringLiteral("d")}));
+        m_list->moveSelected(-1); // 端で止まり、順番は崩れない
+        QCOMPARE(names().first(), QStringLiteral("b"));
+        QCOMPARE(m_list->current(), 0);
+        m_list->moveTo(0, 3);
+        QCOMPARE(m_list->current(), 3);
+        QCOMPARE(names().last(), QStringLiteral("b"));
+        m_list->removeSelected(); // b と c
+        QCOMPARE(names(), (QStringList{QStringLiteral("a"), QStringLiteral("d")}));
+        QCOMPARE(m_list->current(), -1);
+        m_list->saveNow();
+        QVERIFY(read(m_list->file()).contains("a.flac"));
+        QVERIFY(!read(m_list->file()).contains("b.flac"));
+    }
+
+    void findsDuplicates()
+    {
+        song(QStringLiteral("a.flac"), -14, -5);
+        const QString a = at(QStringLiteral("a.flac"));
+        m_list->addPaths({a, a});
+        QCOMPARE(m_list->selectDuplicates(), 1);
+        QCOMPARE(m_list->focusRow(), 1);
+    }
+
+    void doesNotTouchForeignFiles()
+    {
+        song(QStringLiteral("a.flac"), -14, -5);
+        const QByteArray original = "#EXTM3U\n#EXT-X-OTHER:1\na.flac\nhttp://example.com/x\n";
+        write(at(QStringLiteral("よそ.m3u8")), original);
+        QVERIFY(m_list->load(at(QStringLiteral("よそ.m3u8"))));
+        QCOMPARE(m_list->count(), 1);
+        m_list->addPaths({at(QStringLiteral("a.flac"))});
+        m_list->saveNow();
+        QCOMPARE(read(at(QStringLiteral("よそ.m3u8"))), original);
+        QCOMPARE(m_list->file(), at(QStringLiteral("home/よそ.m3u8")));
+        QCOMPARE(m_list->count(), 2);
+    }
+
+    // 本物の ffmpeg で、測る → 揃える → 変換 → もう一度測る
+    void encodesForReal()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        for (const auto &[name, volume] : {std::pair{"大.flac", "-6dB"}, std::pair{"小.flac", "-26dB"}}) {
+            const int code = QProcess::execute(
+                QStringLiteral("ffmpeg"),
+                {QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
+                 QStringLiteral("-i"), QStringLiteral("sine=f=440:d=5,volume=") + QString::fromLatin1(volume),
+                 at(QString::fromUtf8(name))});
+            QCOMPARE(code, 0);
+        }
+        const QByteArray original = read(at(QStringLiteral("大.flac")));
+        m_list->addPaths({at(QStringLiteral("大.flac")), at(QStringLiteral("小.flac"))});
+        m_list->setAlign(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->analyzing() && m_list->unmeasured() == 0, 20000);
+
+        QVariantMap settings = m_list->encoder()->settings();
+        settings.insert(QStringLiteral("directory"), at(QStringLiteral("出力")));
+        settings.insert(QStringLiteral("nameTemplate"), QStringLiteral("{元の名前}"));
+        m_list->encoder()->start(settings);
+        QVERIFY(m_list->encoder()->running());
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->encoder()->running(), 20000);
+        QCOMPARE(m_list->encoder()->finished(), 2);
+        QCOMPARE(m_list->encoder()->progress(), 1.0);
+        QCOMPARE(read(at(QStringLiteral("大.flac"))), original);
+        QCOMPARE(QDir(at(QStringLiteral("出力"))).entryList(QDir::Files | QDir::Hidden).size(), 3); // 2 曲と m3u8
+
+        QVERIFY(m_list->load(at(QStringLiteral("出力/夜.m3u8"))));
+        QCOMPARE(m_list->count(), 2);
+        m_list->measure();
+        QTRY_VERIFY_WITH_TIMEOUT(m_list->unmeasured() == 0, 20000);
+        QVERIFY(std::abs(m_list->entries()[0].loudness->lufs - m_list->entries()[1].loudness->lufs) < 0.3);
+    }
+
+    void stopLeavesNothingBehind()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        QCOMPARE(QProcess::execute(QStringLiteral("ffmpeg"),
+                                   {QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-f"),
+                                    QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("sine=f=440:d=1200"),
+                                    at(QStringLiteral("長い.flac"))}),
+                 0);
+        m_list->addPaths({at(QStringLiteral("長い.flac"))});
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->analyzing(), 20000);
+        QVariantMap settings = m_list->encoder()->settings();
+        settings.insert(QStringLiteral("directory"), at(QStringLiteral("出力")));
+        settings.insert(QStringLiteral("format"), QStringLiteral("opus"));
+        settings.insert(QStringLiteral("applyGain"), false);
+        m_list->encoder()->start(settings);
+        QTest::qWait(150);
+        m_list->encoder()->stop();
+        QVERIFY(!m_list->encoder()->running());
+        QVERIFY(QDir(at(QStringLiteral("出力"))).isEmpty());
+        QCOMPARE(m_list->encoder()->remaining(), 1);
+        m_list->encoder()->resume();
+        QTRY_COMPARE_WITH_TIMEOUT(m_list->encoder()->finished(), 1, 60000);
+    }
+};
+
+QTEST_GUILESS_MAIN(PlaylistTest)
+#include "tst_Playlist.moc"

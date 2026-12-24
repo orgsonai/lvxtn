@@ -1,0 +1,32 @@
+#pragma once
+
+#include "Loudness.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+// ffprobe・ffmpeg へ渡す命令と、返ってきた文字の読み取り。
+// 動かすのは TaskPool。ここは文字だけを扱う
+struct MediaInfo {
+    QString title;
+    QString artist;
+    QString album;
+    QString track; // "3/9" のような形のこともある
+    QString codec;
+    double duration = 0;
+    bool hasAudio = false;
+    bool hasVideo = false; // ジャケットは含まない
+    bool hasCover = false;
+
+    static QStringList probeArguments(const QString &path);
+    static std::optional<MediaInfo> parseProbe(const QByteArray &json);
+
+    static QStringList loudnessArguments(const QString &path);
+    static std::optional<Loudness::Track> parseLoudness(const QByteArray &log);
+
+    // -progress の出力から、終わった所までの秒。無ければ空
+    static std::optional<double> parseProgress(const QByteArray &output);
+};

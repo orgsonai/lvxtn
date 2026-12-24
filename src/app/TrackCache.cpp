@@ -1,0 +1,114 @@
+#include "TrackCache.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QSaveFile>
+
+#include <algorithm>
+
+namespace {
+
+QString stamp(const QString &path)
+{
+    const QFileInfo info(path);
+    return QStringLiteral("%1-%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+}
+
+} // namespace
+
+TrackCache::TrackCache(const QString &file)
+    : m_file(file)
+{
+    QFile in(m_file);
+    if (!m_file.isEmpty() && in.open(QIODevice::ReadOnly))
+        m_entries = QJsonDocument::fromJson(in.readAll()).object();
+}
+
+TrackCache::~TrackCache()
+{
+    save();
+}
+
+QJsonObject TrackCache::entry(const QString &path) const
+{
+    const QJsonObject found = m_entries.value(path).toObject();
+    if (found.isEmpty() || found.value(QLatin1String("stamp")).toString() != stamp(path))
+        return {};
+    return found;
+}
+
+void TrackCache::store(const QString &path, QJsonObject values)
+{
+    values.insert(QLatin1String("stamp"), stamp(path));
+    m_entries.insert(path, values);
+    m_changed = true;
+}
+
+std::optional<MediaInfo> TrackCache::info(const QString &path) const
+{
+    const QJsonObject e = entry(path);
+    if (!e.contains(QLatin1String("codec")))
+        return std::nullopt;
+    MediaInfo info;
+    info.title = e.value(QLatin1String("title")).toString();
+    info.artist = e.value(QLatin1String("artist")).toString();
+    info.album = e.value(QLatin1String("album")).toString();
+    info.track = e.value(QLatin1String("track")).toString();
+    info.codec = e.value(QLatin1String("codec")).toString();
+    info.duration = e.value(QLatin1String("duration")).toDouble();
+    info.hasAudio = e.value(QLatin1String("audio")).toBool();
+    info.hasVideo = e.value(QLatin1String("video")).toBool();
+    info.hasCover = e.value(QLatin1String("cover")).toBool();
+    return info;
+}
+
+void TrackCache::setInfo(const QString &path, const MediaInfo &info)
+{
+    QJsonObject e = entry(path);
+    e.insert(QLatin1String("title"), info.title);
+    e.insert(QLatin1String("artist"), info.artist);
+    e.insert(QLatin1String("album"), info.album);
+    e.insert(QLatin1String("track"), info.track);
+    e.insert(QLatin1String("codec"), info.codec);
+    e.insert(QLatin1String("duration"), info.duration);
+    e.insert(QLatin1String("audio"), info.hasAudio);
+    e.insert(QLatin1String("video"), info.hasVideo);
+    e.insert(QLatin1String("cover"), info.hasCover);
+    store(path, e);
+}
+
+std::optional<Loudness::Track> TrackCache::loudness(const QString &path) const
+{
+    const QJsonObject e = entry(path);
+    if (!e.contains(QLatin1String("lufs")))
+        return std::nullopt;
+    Loudness::Track track;
+    track.lufs = e.value(QLatin1String("lufs")).toDouble();
+    track.truePeak = e.value(QLatin1String("peak")).toDouble();
+    return track;
+}
+
+void TrackCache::setLoudness(const QString &path, const Loudness::Track &track)
+{
+    QJsonObject e = entry(path);
+    // JSON は無限を書けない。無音は十分に小さい数にする
+    e.insert(QLatin1String("lufs"), std::max(-200.0, track.lufs));
+    e.insert(QLatin1String("peak"), std::max(-200.0, track.truePeak));
+    store(path, e);
+}
+
+void TrackCache::save()
+{
+    if (!m_changed || m_file.isEmpty())
+        return;
+    QDir().mkpath(QFileInfo(m_file).absolutePath());
+    QSaveFile out(m_file);
+    if (!out.open(QIODevice::WriteOnly))
+        return;
+    out.write(QJsonDocument(m_entries).toJson(QJsonDocument::Compact));
+    if (out.commit())
+        m_changed = false;
+}

@@ -1,0 +1,214 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import Lvxtn
+
+// 左の一覧。今のフォルダにあるものを、種類を分けずに並べる
+Rectangle {
+    id: pane
+
+    required property var session
+    signal done // 画面へ戻る
+
+    implicitWidth: 280
+    color: Theme.surface
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.rightMargin: 1
+        spacing: 0
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            Layout.topMargin: 2
+            spacing: 0
+            FlatButton {
+                text: qsTr("上のフォルダへ")
+                glyph: "M12 19V6M6 12l6-6 6 6"
+                onClicked: pane.session.showParentFolder()
+            }
+            Text {
+                Layout.fillWidth: true
+                text: pane.session.folder.name
+                textFormat: Text.PlainText
+                color: Theme.ink
+                font.pixelSize: Theme.textSize
+                elide: Text.ElideMiddle
+            }
+            FlatButton {
+                text: qsTr("プレイリスト")
+                onClicked: pane.session.showFolder(pane.session.playlistHome)
+            }
+        }
+        Field {
+            id: filter
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.bottomMargin: 8
+            placeholderText: qsTr("絞り込み")
+            Accessible.name: placeholderText
+            text: pane.session.folder.filter
+            onTextEdited: pane.session.folder.filter = text
+            Keys.onEscapePressed: {
+                pane.session.folder.filter = ""
+                pane.done()
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Theme.line
+        }
+
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: pane.session.folder
+            ScrollBar.vertical: ScrollBar {}
+
+            function showCurrent() {
+                for (let i = 0; i < count; ++i) {
+                    if (model.data(model.index(i, 0), Qt.UserRole + 2) === pane.session.path) {
+                        positionViewAtIndex(i, ListView.Contain)
+                        return
+                    }
+                }
+            }
+            Connections {
+                target: pane.session
+                function onStageChanged() { Qt.callLater(list.showCurrent) }
+            }
+
+            delegate: Rectangle {
+                id: row
+
+                required property string name
+                required property string path
+                required property url url
+                required property string kind
+                readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
+
+                width: list.width
+                height: 44
+                color: path === pane.session.path ? Theme.raised : hover.hovered ? Theme.ground : "transparent"
+                Accessible.role: Accessible.ListItem
+                Accessible.name: name
+
+                HoverHandler { id: hover }
+                function openIn(newTab: bool) {
+                    pane.session.open(path, newTab)
+                    pane.done()
+                }
+                TapHandler {
+                    acceptedModifiers: Qt.NoModifier
+                    onTapped: row.openIn(false)
+                }
+                TapHandler {
+                    acceptedModifiers: Qt.ControlModifier
+                    onTapped: row.openIn(true)
+                }
+                TapHandler {
+                    acceptedButtons: Qt.MiddleButton
+                    onTapped: row.openIn(true)
+                }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: rowMenu.showFor(row.path, row.kind)
+                }
+
+                Image {
+                    x: 12
+                    width: 44
+                    height: 32
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.kind === "image"
+                    source: visible ? row.url : ""
+                    sourceSize.width: 88
+                    asynchronous: true
+                    autoTransform: true
+                    fillMode: Image.PreserveAspectCrop
+                }
+                KindIcon {
+                    x: 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.kind !== "image"
+                    kind: row.kind
+                    ink: row.sounding ? Theme.accent : Theme.sub
+                }
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: 66
+                    anchors.rightMargin: 14
+                    verticalAlignment: Text.AlignVCenter
+                    text: row.name
+                    textFormat: Text.PlainText
+                    color: row.sounding ? Theme.accent : Theme.ink
+                    font.pixelSize: Theme.textSize
+                    elide: Text.ElideMiddle
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: list.count === 0
+                text: pane.session.folder.filter ? qsTr("見つかりません") : qsTr("開けるものがありません")
+                color: Theme.sub
+                font.pixelSize: Theme.textSize
+            }
+        }
+    }
+
+    Menu {
+        id: rowMenu
+
+        property string path: ""
+        property bool addable: false
+        property var lists: []
+
+        function showFor(path, kind) {
+            rowMenu.path = path
+            addable = kind === "audio" || kind === "video" || kind === "folder" || kind === "playlist"
+            lists = pane.session.playlists().filter(l => l.path !== path)
+            popup()
+        }
+
+        MenuItem {
+            text: qsTr("新しいタブで開く")
+            onTriggered: pane.session.open(rowMenu.path, true)
+        }
+        Menu {
+            id: addMenu
+            title: qsTr("プレイリストに足す")
+            enabled: rowMenu.addable
+            MenuItem {
+                text: qsTr("新しいプレイリスト")
+                onTriggered: pane.session.addToPlaylist("", [rowMenu.path])
+            }
+            Instantiator {
+                model: rowMenu.lists
+                delegate: MenuItem {
+                    required property var modelData
+                    text: modelData.name
+                    onTriggered: pane.session.addToPlaylist(modelData.path, [rowMenu.path])
+                }
+                onObjectAdded: (index, object) => addMenu.insertItem(index + 1, object as MenuItem)
+                onObjectRemoved: (index, object) => addMenu.removeItem(object as MenuItem)
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.right: parent.right
+        width: 1
+        height: parent.height
+        color: Theme.line
+    }
+}

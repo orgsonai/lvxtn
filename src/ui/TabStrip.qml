@@ -1,0 +1,124 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Lvxtn
+
+// タブの列。種類で分けず、名前だけを並べる
+Rectangle {
+    id: strip
+
+    required property var session
+    signal run(string action)
+
+    implicitHeight: 44
+    color: Theme.ground
+
+    ListView {
+        id: list
+        anchors.left: parent.left
+        anchors.right: buttons.left
+        height: parent.height
+        orientation: ListView.Horizontal
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        model: strip.session
+        currentIndex: strip.session.current
+        highlightFollowsCurrentItem: false
+        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+        delegate: Rectangle {
+            id: tab
+
+            required property int index
+            required property string title
+            required property bool sounding
+            readonly property bool here: index === strip.session.current
+
+            width: Math.max(96, Math.min(200, list.width / Math.max(1, list.count)))
+            height: list.height
+            color: here ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
+            Accessible.role: Accessible.PageTab
+            Accessible.name: title
+
+            HoverHandler { id: hover }
+            TapHandler {
+                onTapped: strip.session.activate(tab.index)
+            }
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                onTapped: strip.session.close(tab.index)
+            }
+            DragHandler {
+                yAxis.enabled: false
+                target: null
+                onCentroidChanged: {
+                    if (!active)
+                        return
+                    const point = tab.mapToItem(list.contentItem, centroid.position.x, 1)
+                    const to = list.indexAt(point.x, 1)
+                    if (to >= 0 && to !== tab.index)
+                        strip.session.moveTab(tab.index, to)
+                }
+            }
+
+            Text {
+                anchors.left: parent.left
+                anchors.right: closer.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: tab.title
+                textFormat: Text.PlainText
+                color: tab.sounding ? Theme.accent : tab.here ? Theme.ink : Theme.sub
+                font.pixelSize: Theme.textSize
+                elide: Text.ElideMiddle
+            }
+            FlatButton {
+                id: closer
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36
+                visible: tab.here || hover.hovered
+                text: qsTr("閉じる")
+                glyph: "M8 8l8 8M16 8l-8 8"
+                focusPolicy: Qt.NoFocus
+                onClicked: strip.session.close(tab.index)
+            }
+            Rectangle {
+                anchors.right: parent.right
+                width: 1
+                height: parent.height
+                color: Theme.line
+            }
+        }
+    }
+
+    Row {
+        id: buttons
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        FlatButton {
+            text: qsTr("新しいタブ")
+            glyph: "M12 6v12M6 12h12"
+            onClicked: strip.run("tab.new")
+        }
+        FlatButton {
+            text: qsTr("一覧")
+            onClicked: strip.run("view.list")
+        }
+    }
+
+    Rectangle {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: 1
+        color: Theme.line
+    }
+
+    DropArea {
+        anchors.fill: parent
+        onDropped: event => {
+            if (event.hasUrls)
+                strip.session.openUrls(event.urls, true)
+        }
+    }
+}

@@ -1,0 +1,300 @@
+#include "Encoder.h"
+
+#include "M3u.h"
+#include "PlaylistModel.h"
+#include "TaskPool.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QUrl>
+
+#include <algorithm>
+#include <cstdio>
+#include <functional>
+#include <utility>
+
+namespace {
+
+QString localPath(const QString &text)
+{
+    return text.startsWith(QLatin1String("file:")) ? QUrl(text).toLocalFile() : text;
+}
+
+EncodePlan::Settings fromMap(const QVariantMap &map)
+{
+    EncodePlan::Settings s;
+    s.format = map.value(QStringLiteral("format"), s.format).toString();
+    s.bitrate = map.value(QStringLiteral("bitrate"), s.bitrate).toInt();
+    s.sampleRate = map.value(QStringLiteral("sampleRate"), s.sampleRate).toInt();
+    s.bits = map.value(QStringLiteral("bits"), s.bits).toInt();
+    s.directory = localPath(map.value(QStringLiteral("directory")).toString());
+    s.nameTemplate = map.value(QStringLiteral("nameTemplate"), s.nameTemplate).toString();
+    s.applyGain = map.value(QStringLiteral("applyGain"), s.applyGain).toBool();
+    s.copyUnchanged = map.value(QStringLiteral("copyUnchanged"), s.copyUnchanged).toBool();
+    s.takeAudioFromVideo = map.value(QStringLiteral("takeAudioFromVideo"), s.takeAudioFromVideo).toBool();
+    const QString existing = map.value(QStringLiteral("existing")).toString();
+    s.existing = existing == QLatin1String("skip") ? EncodePlan::Existing::Skip
+        : existing == QLatin1String("overwrite")   ? EncodePlan::Existing::Overwrite
+                                                   : EncodePlan::Existing::Rename;
+    return s;
+}
+
+} // namespace
+
+Encoder::Encoder(PlaylistModel *playlist, TaskPool *pool)
+    : QObject(playlist)
+    , m_playlist(playlist)
+    , m_pool(pool)
+{
+}
+
+QVariantList Encoder::formats() const
+{
+    QVariantList list;
+    for (const EncodePlan::Format &f : EncodePlan::formats()) {
+        QVariantList bitrates;
+        for (int rate : f.bitrates)
+            bitrates << rate;
+        list << QVariantMap{{QStringLiteral("id"), f.id},
+                            {QStringLiteral("label"), f.label},
+                            {QStringLiteral("lossless"), f.lossless},
+                            {QStringLiteral("bitrates"), bitrates},
+                            {QStringLiteral("defaultBitrate"), f.defaultBitrate}};
+    }
+    return list;
+}
+
+QVariantMap Encoder::settings() const
+{
+    const EncodePlan::Settings d;
+    QVariantMap map{{QStringLiteral("format"), d.format},
+                    {QStringLiteral("bitrate"), d.bitrate},
+                    {QStringLiteral("sampleRate"), d.sampleRate},
+                    {QStringLiteral("bits"), d.bits},
+                    {QStringLiteral("directory"),
+                     QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + QStringLiteral("/lvxtn")},
+                    {QStringLiteral("nameTemplate"), d.nameTemplate},
+                    {QStringLiteral("applyGain"), d.applyGain},
+                    {QStringLiteral("copyUnchanged"), d.copyUnchanged},
+                    {QStringLiteral("takeAudioFromVideo"), d.takeAudioFromVideo},
+                    {QStringLiteral("existing"), QStringLiteral("rename")},
+                    {QStringLiteral("makePlaylist"), true}};
+    map.insert(QSettings().value(QStringLiteral("encode")).toMap());
+    map.insert(QStringLiteral("onlySelected"), false); // これだけは毎回選ぶ
+    return map;
+}
+
+EncodePlan::Plan Encoder::plan(const QVariantMap &settings, QList<int> *entries) const
+{
+    const bool onlySelected = settings.value(QStringLiteral("onlySelected")).toBool();
+    QList<EncodePlan::Source> sources;
+    for (const PlaylistModel::Entry &entry : m_playlist->entries()) {
+        if (onlySelected && !entry.selected)
+            continue;
+        sources.append({entry.path, entry.missing ? MediaInfo() : entry.info.value_or(MediaInfo()), entry.gain});
+        if (entries)
+            *entries << entry.id;
+    }
+    return EncodePlan::make(sources, fromMap(settings));
+}
+
+QVariantMap Encoder::preview(const QVariantMap &settings) const
+{
+    const EncodePlan::Plan p = plan(settings);
+    return {{QStringLiteral("jobs"), int(p.jobs.size())},
+            {QStringLiteral("existing"), p.existing},
+            {QStringLiteral("skipped"), p.skipped},
+            {QStringLiteral("lossyAgain"), p.lossyAgain},
+            {QStringLiteral("example"),
+             p.jobs.isEmpty() ? QString() : QFileInfo(p.jobs.first().output).fileName()}};
+}
+
+void Encoder::start(const QVariantMap &settings)
+{
+    if (running() || m_playlist->analyzing())
+        return;
+    const EncodePlan::Settings wanted = fromMap(settings);
+    const bool gains = wanted.applyGain;
+    if (gains && m_playlist->unmeasured() > 0)
+        return; // 測り終わる前に始めると、揃わないまま書き込んでしまう
+
+    m_directory = wanted.directory;
+    if (m_directory.isEmpty() || !QDir().mkpath(m_directory) || !QFileInfo(m_directory).isWritable()) {
+        m_message = tr("保存先に書き込めません: %1").arg(m_directory);
+        emit changed();
+        return;
+    }
+    QSettings().setValue(QStringLiteral("encode"), settings);
+
+    for (const Item &item : std::as_const(m_jobs))
+        m_playlist->setJob(item.entry, PlaylistModel::NoJob);
+    m_jobs.clear();
+    m_playlistFile.clear();
+    m_message.clear();
+    m_existing = wanted.existing;
+    m_makePlaylist = settings.value(QStringLiteral("makePlaylist"), true).toBool();
+
+    QList<int> entries;
+    const EncodePlan::Plan p = plan(settings, &entries);
+    for (const EncodePlan::Job &job : p.jobs) {
+        Item item;
+        item.job = job;
+        item.entry = entries.at(job.row);
+        for (const PlaylistModel::Entry &entry : m_playlist->entries()) {
+            if (entry.id == item.entry && entry.info)
+                item.title = entry.info->title;
+        }
+        m_jobs << item;
+    }
+    if (m_jobs.isEmpty())
+        m_message = tr("変換する曲がありません。");
+    for (int i = 0; i < total(); ++i)
+        launch(i);
+    emit changed();
+    emit progressChanged();
+}
+
+void Encoder::launch(int index)
+{
+    Item &item = m_jobs[index];
+    item.state = Waiting;
+    item.progress = 0;
+    m_playlist->setJob(item.entry, PlaylistModel::Waiting);
+
+    const bool copy = item.job.arguments.isEmpty();
+    const QString program = copy ? QStringLiteral("cp") : QStringLiteral("ffmpeg");
+    const QStringList arguments =
+        copy ? QStringList{QStringLiteral("--"), item.job.source, item.job.partial} : item.job.arguments;
+    const int task = m_pool->add(
+        this, program, arguments,
+        [this, index](const TaskPool::Result &result) {
+            const QString log = QString::fromUtf8(result.log).trimmed().section(QLatin1Char('\n'), -1);
+            if (result.missing)
+                finish(index, false, tr("ffmpeg が見つかりません"));
+            else
+                finish(index, result.ok, log);
+        },
+        [this, index](const QByteArray &output) {
+            Item &running = m_jobs[index];
+            const auto seconds = MediaInfo::parseProgress(output);
+            if (!seconds)
+                return;
+            running.progress = running.job.duration > 0 ? std::clamp(*seconds / running.job.duration, 0.0, 1.0) : 0;
+            m_playlist->setJob(running.entry, PlaylistModel::Running, running.progress);
+            emit progressChanged();
+        });
+    m_tasks.insert(index, task);
+}
+
+void Encoder::finish(int index, bool ok, const QString &log)
+{
+    m_tasks.remove(index);
+    Item &item = m_jobs[index];
+    QString note = log;
+    if (ok && QFileInfo(item.job.partial).size() == 0) {
+        ok = false;
+        note = tr("書き出した中身が空でした");
+    }
+    if (ok) {
+        if (m_existing == EncodePlan::Existing::Overwrite) {
+            ok = std::rename(QFile::encodeName(item.job.partial).constData(),
+                             QFile::encodeName(item.job.output).constData()) == 0;
+            if (!ok)
+                note = tr("正しい名前に変えられませんでした");
+        } else {
+            // 変換している間に同じ名前ができていたら、消さずに失敗にする
+            ok = QFile::rename(item.job.partial, item.job.output);
+            if (!ok)
+                note = tr("保存先に同じ名前のファイルがあります");
+        }
+    } else if (note.isEmpty()) {
+        note = tr("変換できませんでした");
+    }
+    if (!ok)
+        QFile::remove(item.job.partial);
+    item.state = ok ? Done : Failed;
+    item.progress = ok ? 1 : 0;
+    m_playlist->setJob(item.entry, ok ? PlaylistModel::Done : PlaylistModel::Failed, item.progress, note);
+    if (!running())
+        finishAll();
+    emit changed();
+    emit progressChanged();
+}
+
+void Encoder::finishAll()
+{
+    m_message = failed() ? tr("%1 曲を変換し、%2 曲は失敗しました。").arg(finished()).arg(failed())
+                         : tr("%1 曲を変換しました。").arg(finished());
+    if (!m_makePlaylist || finished() == 0)
+        return;
+    QList<M3u::Entry> rows;
+    for (const Item &item : std::as_const(m_jobs)) {
+        if (item.state == Done)
+            rows.append({item.job.output, item.title, item.job.duration});
+    }
+    if (m_playlistFile.isEmpty()) {
+        const QDir dir(m_directory);
+        const QString name = m_playlist->name();
+        m_playlistFile = dir.absoluteFilePath(name + QStringLiteral(".m3u8"));
+        for (int i = 2; QFileInfo::exists(m_playlistFile); ++i)
+            m_playlistFile = dir.absoluteFilePath(QStringLiteral("%1 (%2).m3u8").arg(name).arg(i));
+    }
+    QSaveFile out(m_playlistFile);
+    if (!out.open(QIODevice::WriteOnly) || out.write(M3u::write(rows, m_directory).toUtf8()) < 0 || !out.commit())
+        m_message += tr("プレイリストは作れませんでした。");
+}
+
+void Encoder::stop()
+{
+    const QHash<int, int> tasks = std::exchange(m_tasks, {});
+    // 後ろから止める。前から止めると、待っていた曲が始まってしまう
+    QList<int> order = tasks.keys();
+    std::sort(order.begin(), order.end(), std::greater<>());
+    for (int index : std::as_const(order)) {
+        m_pool->cancel(tasks.value(index));
+        Item &item = m_jobs[index];
+        QFile::remove(item.job.partial);
+        item.state = Stopped;
+        item.progress = 0;
+        m_playlist->setJob(item.entry, PlaylistModel::Stopped);
+    }
+    if (!order.isEmpty())
+        m_message = tr("止めました。%1 曲は終わっています。").arg(finished());
+    emit changed();
+    emit progressChanged();
+}
+
+void Encoder::resume()
+{
+    if (running())
+        return;
+    m_message.clear();
+    for (int i = 0; i < total(); ++i) {
+        if (m_jobs[i].state != Done)
+            launch(i);
+    }
+    emit changed();
+    emit progressChanged();
+}
+
+int Encoder::count(State state) const
+{
+    return int(std::count_if(m_jobs.cbegin(), m_jobs.cend(), [state](const Item &i) { return i.state == state; }));
+}
+
+double Encoder::progress() const
+{
+    // 長い曲ほど重く数える
+    double all = 0;
+    double done = 0;
+    for (const Item &item : m_jobs) {
+        const double weight = std::max(1.0, item.job.duration);
+        all += weight;
+        done += weight * item.progress;
+    }
+    return all > 0 ? done / all : 0;
+}

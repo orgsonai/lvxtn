@@ -1,0 +1,810 @@
+#include "Session.h"
+
+#include "PlaylistModel.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSettings>
+#include <QStandardPaths>
+
+#include <algorithm>
+#include <utility>
+
+using PlaybackPolicy::Command;
+using PlaybackPolicy::Event;
+using PlaybackPolicy::Stage;
+
+namespace {
+
+QString dataDirectory(const QString &wanted)
+{
+    return wanted.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : wanted;
+}
+
+// 設定の最初の値。ここに無い名前は使わない
+const QVariantHash &defaults()
+{
+    static const QVariantHash values{
+        {QStringLiteral("video.keepInBackground"), false},
+        {QStringLiteral("music.resumeAfterVideo"), true},
+        {QStringLiteral("music.playNext"), true},
+        {QStringLiteral("tabs.restore"), true},
+        {QStringLiteral("list.shown"), true},
+        {QStringLiteral("look.dark"), true},
+        {QStringLiteral("volume"), 100.0},
+    };
+    return values;
+}
+
+} // namespace
+
+Session::Session(QObject *parent, const QString &dataDir)
+    : QAbstractListModel(parent)
+    , m_home(dataDirectory(dataDir) + QStringLiteral("/playlists"))
+    , m_cache(dataDirectory(dataDir) + QStringLiteral("/tracks.json"))
+{
+    QDir().mkpath(m_home);
+    Tab first = makeTab();
+    first.folder = QDir::homePath();
+    m_tabs << first;
+    m_folder.open(first.folder);
+
+    m_save.setSingleShot(true);
+    m_save.setInterval(1000);
+    connect(&m_save, &QTimer::timeout, this, &Session::save);
+}
+
+Session::~Session()
+{
+    // TaskPool と TrackCache より先に片付ける
+    qDeleteAll(m_playlists);
+}
+
+// ---- 起動と保存
+
+void Session::save()
+{
+    m_save.stop();
+    if (!m_restored)
+        return; // 戻す前に保存すると、前のタブを消してしまう
+    QJsonArray tabs;
+    for (const Tab &tab : std::as_const(m_tabs)) {
+        tabs.append(QJsonObject{{QStringLiteral("path"), tab.playlist ? tab.playlist->file() : tab.path},
+                                {QStringLiteral("folder"), tab.folder}});
+    }
+    const QJsonObject all{{QStringLiteral("tabs"), tabs}, {QStringLiteral("current"), m_current}};
+    QSettings().setValue(QStringLiteral("session"),
+                         QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact)));
+}
+
+void Session::restore(const QStringList &paths)
+{
+    if (m_restored)
+        return;
+    m_restored = true;
+    if (setting(QStringLiteral("tabs.restore")).toBool()) {
+        const QJsonObject all =
+            QJsonDocument::fromJson(QSettings().value(QStringLiteral("session")).toString().toUtf8()).object();
+        const QJsonArray saved = all.value(QLatin1String("tabs")).toArray();
+        QList<Tab> tabs;
+        int wanted = 0;
+        for (qsizetype i = 0; i < saved.size(); ++i) {
+            const QJsonObject row = saved[i].toObject();
+            Tab tab = makeTab();
+            tab.folder = row.value(QLatin1String("folder")).toString();
+            if (!QFileInfo(tab.folder).isDir())
+                tab.folder = QDir::homePath();
+            const QString path = row.value(QLatin1String("path")).toString();
+            const MediaKind kind = Media::kindOfPath(path);
+            // 曲は鳴らさずに戻すので、フォルダだけ残す
+            if (QFileInfo::exists(path) && kind != MediaKind::Audio && kind != MediaKind::Folder) {
+                tab.path = path;
+                tab.kind = kind;
+                tab.hold = true;
+                if (kind == MediaKind::Playlist)
+                    tab.playlist = playlistAt(path);
+                if (kind == MediaKind::Playlist && !tab.playlist) {
+                    tab.path.clear();
+                    tab.kind = MediaKind::Other;
+                }
+            }
+            if (i <= all.value(QLatin1String("current")).toInt())
+                wanted = int(tabs.size());
+            tabs << tab;
+        }
+        if (!tabs.isEmpty()) {
+            beginResetModel();
+            m_tabs = tabs;
+            m_current = wanted;
+            endResetModel();
+            emit currentChanged();
+            arrive(true, 0);
+        }
+    }
+    for (const QString &path : paths) {
+        const Tab &now = m_tabs[m_current];
+        open(QFileInfo(path).absoluteFilePath(), !now.path.isEmpty());
+    }
+}
+
+QVariant Session::setting(const QString &key) const
+{
+    const QVariant value = QSettings().value(key, defaults().value(key));
+    // 設定ファイルからは文字で返ってくるので、最初の値と同じ型にそろえる
+    QVariant typed = value;
+    if (defaults().contains(key) && !typed.convert(defaults().value(key).metaType()))
+        return defaults().value(key);
+    return typed;
+}
+
+void Session::setSetting(const QString &key, const QVariant &value)
+{
+    if (!defaults().contains(key)) {
+        qWarning("知らない設定: %s", qPrintable(key));
+        return;
+    }
+    if (setting(key) == value)
+        return;
+    QSettings().setValue(key, value);
+    emit settingChanged(key);
+}
+
+// ---- 開く
+
+void Session::open(const QString &path, bool inNewTab)
+{
+    setMessage({});
+    const QFileInfo info(path);
+    if (!info.exists()) {
+        setMessage(tr("見つかりません: %1").arg(path));
+        return;
+    }
+    const QString absolute = info.absoluteFilePath();
+    const MediaKind kind = Media::kindOfPath(absolute);
+    PlaylistModel *list = kind == MediaKind::Playlist ? playlistAt(absolute) : nullptr;
+    if (kind == MediaKind::Playlist && !list) {
+        setMessage(tr("読めませんでした: %1").arg(absolute));
+        return;
+    }
+
+    if (inNewTab)
+        newTab();
+    if (kind == MediaKind::Folder) {
+        showFolder(absolute);
+        return;
+    }
+    Tab &tab = m_tabs[m_current];
+    if (!Media::isBlockDevice(absolute)) {
+        tab.folder = info.absolutePath();
+        m_folder.open(tab.folder);
+    }
+
+    if (kind == MediaKind::Audio) {
+        // 画面に何か出ていれば、そのまま残す（§4 の 5・6）
+        if (tab.path.isEmpty() || tab.kind == MediaKind::Audio)
+            put(absolute, kind);
+        playFile(absolute);
+        return;
+    }
+    put(absolute, kind);
+    Tab &now = m_tabs[m_current];
+    now.playlist = list;
+    now.hold = false;
+    changedStage();
+    if (isVideo(now)) {
+        // 音があるかは、読み込んでから分かる。ルールはその時に使う
+        emit loadVideo(now.id, now.path, false);
+    } else {
+        Event event;
+        event.kind = list ? Event::OpenPlaylist : Event::OpenImage;
+        apply(event, now.id, now.id);
+    }
+}
+
+void Session::put(const QString &path, MediaKind kind)
+{
+    Tab &tab = m_tabs[m_current];
+    tab.path = path;
+    tab.kind = kind;
+    tab.playlist = nullptr;
+    tab.loaded = false;
+    tab.hasSound = false;
+    tab.playing = false;
+    tab.ended = false;
+    changedStage();
+}
+
+void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
+{
+    QStringList paths;
+    for (const QUrl &url : urls) {
+        if (url.isLocalFile())
+            paths << url.toLocalFile();
+    }
+    if (paths.isEmpty()) {
+        setMessage(tr("開けるのは、この PC にあるファイルだけです。"));
+        return;
+    }
+    for (qsizetype i = 0; i < paths.size(); ++i)
+        open(paths[i], inNewTab || i > 0);
+}
+
+void Session::showFolder(const QString &path)
+{
+    if (!QFileInfo(path).isDir())
+        return;
+    m_tabs[m_current].folder = path;
+    m_folder.open(path);
+    touchTab(m_current);
+}
+
+void Session::showParentFolder()
+{
+    QDir dir(m_folder.path());
+    if (dir.cdUp())
+        showFolder(dir.absolutePath());
+}
+
+void Session::openNeighbor(int step, bool onlyImages)
+{
+    const Tab &tab = m_tabs[m_current];
+    const QString from = tab.path.isEmpty() ? m_musicPath : tab.path;
+    const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
+    if (!next.isEmpty())
+        open(next);
+}
+
+// ---- タブ
+
+bool Session::isVideo(const Tab &tab)
+{
+    // 知らない形式も、動画として開いてみる
+    return !tab.path.isEmpty()
+        && (tab.kind == MediaKind::Video || tab.kind == MediaKind::Disc || tab.kind == MediaKind::Other);
+}
+
+Stage Session::stageOf(const Tab &tab)
+{
+    if (isVideo(tab))
+        return Stage::Video;
+    if (tab.kind == MediaKind::Image)
+        return Stage::Image;
+    if (tab.kind == MediaKind::Playlist)
+        return Stage::Playlist;
+    return Stage::Empty;
+}
+
+QString Session::titleOf(const Tab &tab)
+{
+    if (tab.playlist)
+        return tab.playlist->name();
+    if (!tab.path.isEmpty())
+        return QFileInfo(tab.path).fileName();
+    const QString folder = QDir(tab.folder).dirName();
+    return folder.isEmpty() ? tab.folder : folder;
+}
+
+int Session::rowOf(int id) const
+{
+    for (int i = 0; i < count(); ++i) {
+        if (m_tabs[i].id == id)
+            return i;
+    }
+    return -1;
+}
+
+Session::Tab Session::makeTab()
+{
+    Tab tab;
+    tab.id = m_nextId++;
+    return tab;
+}
+
+QString Session::kind() const
+{
+    const Tab &tab = m_tabs[m_current];
+    return tab.path.isEmpty() ? QString() : Media::kindName(tab.kind);
+}
+
+// 今のタブの再生の様子を、タブの側に書き残す
+void Session::leaveCurrent()
+{
+    Tab &tab = m_tabs[m_current];
+    if (!isVideo(tab) || !tab.loaded)
+        return;
+    tab.hasSound = m_state.videoHasSound;
+    tab.playing = m_state.videoPlaying;
+    tab.ended = m_state.videoEnded;
+    tab.inBackground = tab.playing && setting(QStringLiteral("video.keepInBackground")).toBool();
+}
+
+Event Session::arrival(const Tab &tab, bool closing) const
+{
+    Event event;
+    event.kind = Event::ShowTab;
+    event.stage = stageOf(tab);
+    event.closing = closing;
+    event.ended = tab.ended;
+    // まだ読み込んでいない動画は、音があるものとして待つ。
+    // 音楽が一瞬だけ戻って、すぐ止まるのを防ぐ
+    event.hasSound = isVideo(tab) && (!tab.loaded || tab.hasSound);
+    event.wasPlaying = tab.loaded && tab.playing;
+    event.stillPlaying = tab.inBackground;
+    return event;
+}
+
+void Session::arrive(bool closing, int leaving)
+{
+    const Tab now = m_tabs[m_current];
+    m_tabs[m_current].inBackground = false;
+    apply(arrival(now, closing), leaving, now.id);
+    m_folder.open(now.folder);
+    changedStage();
+    if (isVideo(now) && !now.loaded)
+        emit loadVideo(now.id, now.path, now.hold);
+}
+
+void Session::activate(int index)
+{
+    if (index < 0 || index >= count() || index == m_current)
+        return;
+    leaveCurrent();
+    const int leaving = currentId();
+    m_current = index;
+    emit currentChanged();
+    arrive(false, leaving);
+}
+
+void Session::activateNext(int step)
+{
+    if (count() > 1)
+        activate((m_current + (step < 0 ? count() - 1 : 1)) % count());
+}
+
+void Session::newTab()
+{
+    Tab tab = makeTab();
+    tab.folder = m_tabs[m_current].folder;
+    const int row = m_current + 1;
+    beginInsertRows({}, row, row);
+    m_tabs.insert(row, tab);
+    endInsertRows();
+    activate(row);
+}
+
+void Session::close(int index)
+{
+    if (index < 0 || index >= count())
+        return;
+    const Tab gone = m_tabs[index];
+    if (!gone.path.isEmpty()) {
+        m_closed << gone;
+        if (m_closed.size() > 20)
+            m_closed.removeFirst();
+    }
+
+    if (gone.inBackground && gone.hasSound) {
+        Event event;
+        event.kind = Event::BackgroundVideoEnded;
+        apply(event, 0, 0);
+    }
+    if (count() == 1) {
+        if (gone.path.isEmpty())
+            return;
+        // 最後の 1 つは、空のタブに替える
+        Tab empty = makeTab();
+        empty.folder = gone.folder;
+        beginInsertRows({}, 1, 1);
+        m_tabs << empty;
+        endInsertRows();
+    }
+    const bool wasCurrent = index == m_current;
+    const int nextId = wasCurrent ? m_tabs[index + 1 < count() ? index + 1 : index - 1].id : currentId();
+    beginRemoveRows({}, index, index);
+    m_tabs.removeAt(index);
+    m_current = rowOf(nextId);
+    endRemoveRows();
+    emit currentChanged();
+    if (wasCurrent)
+        arrive(true, 0);
+    m_save.start();
+}
+
+void Session::reopen()
+{
+    if (m_closed.isEmpty())
+        return;
+    const Tab tab = m_closed.takeLast();
+    // プレイリストは、閉じた後に名前が変わっていることがある
+    open(tab.playlist ? tab.playlist->file() : tab.path, !m_tabs[m_current].path.isEmpty());
+}
+
+void Session::moveTab(int from, int to)
+{
+    if (from == to || from < 0 || to < 0 || from >= count() || to >= count())
+        return;
+    const int id = currentId();
+    beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
+    m_tabs.move(from, to);
+    m_current = rowOf(id);
+    endMoveRows();
+    emit currentChanged();
+    m_save.start();
+}
+
+// ---- プレイリスト
+
+PlaylistModel *Session::playlistAt(const QString &file)
+{
+    for (PlaylistModel *list : std::as_const(m_playlists)) {
+        if (list->file() == file)
+            return list;
+    }
+    auto *list = new PlaylistModel(m_home, &m_pool, &m_cache, this);
+    if (!list->load(file)) {
+        delete list;
+        return nullptr;
+    }
+    m_playlists << list;
+    connect(list, &PlaylistModel::fileChanged, this, [this, list] {
+        for (int row = 0; row < count(); ++row) {
+            if (m_tabs[row].playlist == list) {
+                m_tabs[row].path = list->file();
+                touchTab(row);
+            }
+        }
+        emit stageChanged();
+    });
+    connect(list, &PlaylistModel::gainsChanged, this, [this, list] {
+        if (list == m_source)
+            emit musicGainChanged(currentGain());
+    });
+    return list;
+}
+
+void Session::newPlaylist(const QStringList &paths)
+{
+    const QDir dir(m_home);
+    const QString name = tr("プレイリスト");
+    int number = 1;
+    const auto path = [&] { return dir.absoluteFilePath(QStringLiteral("%1 %2.m3u8").arg(name).arg(number)); };
+    while (QFileInfo::exists(path()))
+        ++number;
+    QFile file(path());
+    if (!file.open(QIODevice::WriteOnly) || file.write("#EXTM3U\n") < 0) {
+        setMessage(tr("プレイリストを作れませんでした: %1").arg(file.fileName()));
+        return;
+    }
+    file.close();
+    const QString folder = m_tabs[m_current].folder;
+    open(path(), !m_tabs[m_current].path.isEmpty());
+    showFolder(folder); // 曲を足しやすいよう、一覧は今のフォルダのままにする
+    if (playlist() && !paths.isEmpty())
+        playlist()->addPaths(paths);
+}
+
+void Session::addToPlaylist(const QString &file, const QStringList &paths)
+{
+    if (file.isEmpty()) {
+        newPlaylist(paths);
+        return;
+    }
+    PlaylistModel *list = playlistAt(file);
+    if (!list) {
+        setMessage(tr("読めませんでした: %1").arg(file));
+        return;
+    }
+    list->addPaths(paths);
+    setMessage(tr("「%1」に足しました。").arg(list->name()));
+}
+
+QVariantList Session::playlists() const
+{
+    QVariantList result;
+    const QStringList files = FolderModel::files(m_home, MediaKind::Playlist);
+    for (const QString &file : files) {
+        result << QVariantMap{{QStringLiteral("name"), QFileInfo(file).completeBaseName()},
+                              {QStringLiteral("path"), file}};
+    }
+    return result;
+}
+
+// ---- 音楽
+
+QString Session::musicTitle() const
+{
+    if (m_source && m_source->current() >= 0)
+        return m_source->data(m_source->index(m_source->current()), PlaylistModel::TitleRole).toString();
+    return QFileInfo(m_musicPath).fileName();
+}
+
+double Session::currentGain() const
+{
+    return m_source ? m_source->playbackGain(m_source->current()) : 0;
+}
+
+void Session::startCurrentMusic(bool byUser)
+{
+    if (byUser) {
+        Event event;
+        event.kind = Event::OpenMusic;
+        apply(event, currentId(), currentId());
+    } else {
+        // 曲が終わって次へ進んだだけ。画面の（音の無い）動画は止めない
+        emit startMusic(m_musicPath, currentGain());
+        emit playbackChanged();
+    }
+}
+
+void Session::playFile(const QString &path)
+{
+    if (m_source)
+        m_source->setCurrent(-1);
+    m_source = nullptr;
+    m_queue = FolderModel::files(QFileInfo(path).absolutePath(), MediaKind::Audio);
+    m_musicPath = path;
+    startCurrentMusic(true);
+}
+
+bool Session::playFromSource(int row, int step, bool byUser)
+{
+    const int found = m_source->playableFrom(row, step);
+    if (found < 0)
+        return false;
+    m_source->setCurrent(found);
+    m_musicPath = m_source->entries().at(found).path;
+    startCurrentMusic(byUser);
+    return true;
+}
+
+void Session::playRow(int row)
+{
+    PlaylistModel *list = playlist();
+    if (!list || row < 0 || row >= list->count())
+        return;
+    if (list->playableFrom(row, 1) != row) {
+        setMessage(tr("見つかりません: %1").arg(list->entries().at(row).path));
+        return;
+    }
+    if (m_source && m_source != list)
+        m_source->setCurrent(-1);
+    m_source = list;
+    setMessage({});
+    playFromSource(row, 1, true);
+}
+
+void Session::stepMusic(int step)
+{
+    if (!m_state.hasMusic)
+        return;
+    if (m_source) {
+        playFromSource(m_source->current() + step, step, true);
+        return;
+    }
+    const qsizetype next = m_queue.indexOf(m_musicPath) + step;
+    if (next >= 0 && next < m_queue.size()) {
+        m_musicPath = m_queue[next];
+        startCurrentMusic(true);
+    }
+}
+
+void Session::musicEnded()
+{
+    if (!m_state.musicPlaying)
+        return;
+    if (setting(QStringLiteral("music.playNext")).toBool()) {
+        if (m_source) {
+            // 鳴っていた曲が外されていたら、どこの次か分からないので止まる
+            const int row = m_source->current();
+            if (row >= 0 && playFromSource(row + 1, 1, false))
+                return;
+        } else {
+            qsizetype next = m_queue.indexOf(m_musicPath) + 1;
+            while (next < m_queue.size() && !QFileInfo::exists(m_queue[next]))
+                ++next;
+            if (next > 0 && next < m_queue.size()) {
+                m_musicPath = m_queue[next];
+                startCurrentMusic(false);
+                return;
+            }
+        }
+    }
+    Event event;
+    event.kind = Event::MusicEnded;
+    apply(event, currentId(), currentId());
+}
+
+void Session::musicFailed(const QString &reason)
+{
+    setMessage(tr("%1 を鳴らせませんでした（%2）").arg(musicTitle(), reason));
+    musicEnded();
+}
+
+// ---- 再生のルール
+
+bool Session::barIsVideo() const
+{
+    return m_state.stage == Stage::Video && !(m_state.videoEnded && m_state.musicPlaying);
+}
+
+void Session::toggle()
+{
+    Event event;
+    event.kind = barIsVideo() ? Event::ToggleVideo : Event::ToggleMusic;
+    apply(event, currentId(), currentId());
+}
+
+void Session::toggleMusic()
+{
+    Event event;
+    event.kind = Event::ToggleMusic;
+    apply(event, currentId(), currentId());
+}
+
+void Session::videoLoaded(int id, bool hasSound)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    Tab &tab = m_tabs[row];
+    tab.loaded = true;
+    tab.hasSound = hasSound;
+    tab.ended = false;
+    const bool hold = std::exchange(tab.hold, false);
+    if (row != m_current) {
+        // 読み込んでいる間に、ほかのタブへ移っていた
+        tab.playing = !hold;
+        emit pauseVideo(id);
+        return;
+    }
+    Event event;
+    if (hold) {
+        event = arrival(tab, true);
+    } else {
+        event.kind = Event::OpenVideo;
+        event.hasSound = hasSound;
+    }
+    apply(event, id, id);
+}
+
+void Session::videoEnded(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    Tab &tab = m_tabs[row];
+    Event event;
+    if (row == m_current) {
+        event.kind = Event::VideoEnded;
+    } else {
+        tab.ended = true;
+        tab.playing = false;
+        if (!std::exchange(tab.inBackground, false) || !tab.hasSound)
+            return;
+        event.kind = Event::BackgroundVideoEnded;
+    }
+    apply(event, id, id);
+}
+
+void Session::videoFailed(int id, const QString &reason)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    setMessage(tr("%1 を開けませんでした（%2）").arg(titleOf(m_tabs[row]), reason));
+    Tab &tab = m_tabs[row];
+    tab.path.clear();
+    tab.kind = MediaKind::Other;
+    tab.loaded = false;
+    touchTab(row);
+    if (row == m_current) {
+        apply(arrival(tab, true), id, id);
+        changedStage();
+    }
+}
+
+void Session::apply(const Event &event, int leaving, int entering)
+{
+    PlaybackPolicy::Settings settings;
+    settings.keepBackgroundVideo = setting(QStringLiteral("video.keepInBackground")).toBool();
+    settings.resumeMusicAfterVideo = setting(QStringLiteral("music.resumeAfterVideo")).toBool();
+    const PlaybackPolicy::Decision decision = PlaybackPolicy::decide(m_state, event, settings);
+    m_state = decision.state;
+
+    for (Command command : decision.commands) {
+        switch (command) {
+        case Command::PauseVideo:
+            emit pauseVideo(leaving);
+            break;
+        case Command::PlayVideo:
+            emit playVideo(entering);
+            break;
+        case Command::PauseBackground: {
+            QList<int> ids;
+            for (Tab &tab : m_tabs) {
+                if (tab.inBackground && tab.hasSound) {
+                    tab.inBackground = false;
+                    tab.playing = false;
+                    ids << tab.id;
+                }
+            }
+            for (int id : std::as_const(ids))
+                emit pauseVideo(id);
+            break;
+        }
+        case Command::PauseMusic:
+            emit pauseMusic();
+            break;
+        case Command::ResumeMusic:
+            emit resumeMusic();
+            break;
+        case Command::StartMusic:
+            emit startMusic(m_musicPath, currentGain());
+            break;
+        }
+    }
+    emit playbackChanged();
+}
+
+// ---- 一覧として見せる
+
+void Session::touchTab(int row)
+{
+    emit dataChanged(index(row), index(row));
+    m_save.start();
+}
+
+void Session::changedStage()
+{
+    touchTab(m_current);
+    emit stageChanged();
+}
+
+void Session::setMessage(const QString &message)
+{
+    if (m_message == message)
+        return;
+    m_message = message;
+    emit messageChanged();
+}
+
+int Session::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : count();
+}
+
+QVariant Session::data(const QModelIndex &index, int role) const
+{
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid))
+        return {};
+    const Tab &tab = m_tabs[index.row()];
+    switch (role) {
+    case IdRole:
+        return tab.id;
+    case Qt::DisplayRole:
+    case TitleRole:
+        return titleOf(tab);
+    case KindRole:
+        return tab.path.isEmpty() ? QString() : isVideo(tab) ? QStringLiteral("video") : Media::kindName(tab.kind);
+    case PathRole:
+        return tab.path;
+    case UrlRole:
+        return tab.path.isEmpty() ? QUrl() : QUrl::fromLocalFile(tab.path);
+    case PlaylistRole:
+        return QVariant::fromValue(tab.playlist);
+    case SoundRole:
+        return tab.inBackground && tab.hasSound;
+    default:
+        return {};
+    }
+}
+
+QHash<int, QByteArray> Session::roleNames() const
+{
+    return {{IdRole, "tabId"},   {TitleRole, "title"},       {KindRole, "kind"},      {PathRole, "path"},
+            {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}};
+}

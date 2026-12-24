@@ -102,6 +102,11 @@ Decision decide(const State &now, const Event &event, const Settings &settings)
         }
         return {next, commands};
 
+    case Event::MusicEnded:
+        next.musicPlaying = false;
+        next.musicHeld = false;
+        return {next, commands};
+
     case Event::ToggleVideo:
         if (next.stage != Stage::Video)
             break;

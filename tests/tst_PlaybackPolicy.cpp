@@ -160,6 +160,14 @@ private slots:
         QVERIFY(returned.state.videoPlaying);
     }
 
+    void finishedMusicDoesNotComeBack()
+    {
+        State s = decide(playing({}), open(Event::MusicEnded)).state;
+        QVERIFY(!s.musicPlaying);
+        s = decide(s, open(Event::OpenVideo, true)).state;
+        QCOMPARE(decide(s, open(Event::VideoEnded)).commands, C{});
+    }
+
     void musicCanBeLeftStopped()
     {
         Settings settings;

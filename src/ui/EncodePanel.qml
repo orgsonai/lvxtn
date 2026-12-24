@@ -1,0 +1,303 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import Lvxtn
+
+// まとめて変換の設定と進み具合。始める前に、何が起きるかを数で出す
+Rectangle {
+    id: panel
+
+    required property var playlist
+    signal closed
+
+    readonly property var encoder: playlist.encoder
+    readonly property var formats: encoder.formats()
+    property var settings: encoder.settings()
+    readonly property var format: formats.find(f => f.id === settings.format) ?? formats[0]
+    property var preview: ({ jobs: 0, existing: 0, skipped: 0, lossyAgain: 0, example: "" })
+    readonly property bool narrow: width < 560
+
+    implicitHeight: foot.implicitHeight + 22 + (encoder.running ? 0 : body.implicitHeight + 16)
+    color: Theme.surface
+
+    function change(key, value) {
+        const next = Object.assign({}, settings)
+        next[key] = value
+        if (key === "format") {
+            next.bitrate = 0
+            next.bits = 0
+        }
+        settings = next
+        refresh()
+    }
+    function refresh() {
+        preview = encoder.preview(settings)
+    }
+
+    Component.onCompleted: refresh()
+    Connections {
+        target: panel.playlist
+        function onContentChanged() { panel.refresh() }
+        function onAnalyzed() { panel.refresh() }
+        function onSelectionChanged() { panel.refresh() }
+    }
+    Connections {
+        target: panel.encoder
+        function onChanged() { panel.refresh() }
+    }
+
+    FolderDialog {
+        id: chooseFolder
+        title: qsTr("保存先を選ぶ")
+        onAccepted: panel.change("directory", String(selectedFolder))
+    }
+
+    component Label: Text {
+        Layout.topMargin: panel.narrow ? 6 : 0
+        color: Theme.sub
+        font.pixelSize: Theme.smallSize
+    }
+
+    Rectangle { width: parent.width; height: 1; color: Theme.line }
+
+    Flickable {
+        anchors.fill: parent
+        anchors.topMargin: 1
+        anchors.bottomMargin: foot.implicitHeight + 18
+        visible: !panel.encoder.running
+        contentHeight: body.implicitHeight + 16
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        ScrollBar.vertical: ScrollBar {}
+
+        ColumnLayout {
+            id: body
+            x: 16
+            y: 12
+            width: parent.width - 32
+            spacing: 10
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: panel.narrow ? 1 : 2
+                columnSpacing: 16
+                rowSpacing: panel.narrow ? 4 : 8
+
+                Label { text: qsTr("形式") }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Choice {
+                        Accessible.name: qsTr("形式")
+                        implicitWidth: 120
+                        options: panel.formats.map(f => ({ value: f.id, label: f.label }))
+                        current: panel.settings.format
+                        onPicked: value => panel.change("format", value)
+                    }
+                    Choice {
+                        visible: !panel.format.lossless
+                        Accessible.name: qsTr("音質")
+                        options: panel.format.bitrates.map(b => ({ value: b, label: b + " kbps" }))
+                        current: panel.settings.bitrate || panel.format.defaultBitrate
+                        onPicked: value => panel.change("bitrate", value)
+                    }
+                    Choice {
+                        visible: panel.format.lossless
+                        implicitWidth: 176
+                        Accessible.name: qsTr("細かさ")
+                        options: panel.format.id === "wav"
+                                 ? [{ value: 0, label: "16 bit" }, { value: 24, label: "24 bit" }]
+                                 : [{ value: 0, label: qsTr("細かさは自動") }, { value: 16, label: "16 bit" }]
+                        current: panel.settings.bits
+                        onPicked: value => panel.change("bits", value)
+                    }
+                    Choice {
+                        visible: panel.format.id !== "opus"
+                        implicitWidth: 208
+                        Accessible.name: qsTr("サンプリング周波数")
+                        options: [{ value: 0, label: qsTr("周波数は元のまま") }]
+                            .concat([44100, 48000, 88200, 96000].map(r => ({ value: r, label: r + " Hz" })))
+                        current: panel.settings.sampleRate
+                        onPicked: value => panel.change("sampleRate", value)
+                    }
+                }
+
+                Label { text: qsTr("音量") }
+                CheckRow {
+                    Layout.fillWidth: true
+                    text: panel.playlist.align ? qsTr("揃えた音量で書き込む")
+                                               : qsTr("揃えた音量で書き込む（上の「音量を揃える」も入れます）")
+                    checked: panel.settings.applyGain && panel.playlist.align
+                    onClicked: {
+                        if (checked)
+                            panel.playlist.align = true
+                        panel.change("applyGain", checked)
+                        checked = Qt.binding(() => panel.settings.applyGain && panel.playlist.align)
+                    }
+                }
+
+                Label { text: qsTr("保存先") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Field {
+                        Layout.fillWidth: true
+                        text: decodeURIComponent(String(panel.settings.directory).replace(/^file:\/\//, ""))
+                        Accessible.name: qsTr("保存先")
+                        onEditingFinished: panel.change("directory", text)
+                    }
+                    FlatButton { text: qsTr("選ぶ"); onClicked: chooseFolder.open() }
+                }
+
+                Label { text: qsTr("名前") }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Field {
+                        Layout.fillWidth: true
+                        text: panel.settings.nameTemplate
+                        Accessible.name: qsTr("名前の付け方")
+                        onTextEdited: panel.change("nameTemplate", text)
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: (panel.preview.example ? qsTr("例: %1　").arg(panel.preview.example) : "")
+                              + qsTr("使えるもの: {番号} {曲名} {歌手} {アルバム} {元の名前}")
+                        textFormat: Text.PlainText
+                        color: Theme.sub
+                        font.pixelSize: Theme.smallSize
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                Label { text: qsTr("同じ名前") }
+                Choice {
+                    implicitWidth: 220
+                    Accessible.name: qsTr("保存先に同じ名前がある時")
+                    options: [
+                        { value: "rename", label: qsTr("(2) を付けて残す") },
+                        { value: "skip", label: qsTr("その曲は変換しない") },
+                        { value: "overwrite", label: qsTr("上書きする") }
+                    ]
+                    current: panel.settings.existing
+                    onPicked: value => panel.change("existing", value)
+                }
+
+                Label { text: qsTr("そのほか") }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 16
+                    CheckRow {
+                        text: qsTr("選んだ %1 曲だけ").arg(panel.playlist.selectedCount)
+                        enabled: panel.playlist.selectedCount > 0
+                        checked: panel.settings.onlySelected && panel.playlist.selectedCount > 0
+                        onClicked: {
+                            panel.change("onlySelected", checked)
+                            checked = Qt.binding(() => panel.settings.onlySelected && panel.playlist.selectedCount > 0)
+                        }
+                    }
+                    CheckRow {
+                        text: qsTr("変わらない曲はそのまま写す")
+                        checked: panel.settings.copyUnchanged
+                        onToggled: panel.change("copyUnchanged", checked)
+                    }
+                    CheckRow {
+                        text: qsTr("動画は音だけ取り出す")
+                        checked: panel.settings.takeAudioFromVideo
+                        onToggled: panel.change("takeAudioFromVideo", checked)
+                    }
+                    CheckRow {
+                        text: qsTr("変換後の曲でプレイリストを作る")
+                        checked: panel.settings.makePlaylist
+                        onToggled: panel.change("makePlaylist", checked)
+                    }
+                }
+            }
+        }
+    }
+
+    // 見通しと、始める・止める。設定が長くても、いつも見える
+    ColumnLayout {
+        id: foot
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 16
+        anchors.bottomMargin: 10
+        spacing: 8
+
+        // 始める前の見通し
+        Text {
+            Layout.fillWidth: true
+            visible: !panel.encoder.running
+            text: {
+                const parts = [qsTr("%1 曲を変換します。元のファイルは変えません。").arg(panel.preview.jobs)]
+                if (panel.preview.existing > 0)
+                    parts.push(qsTr("%1 曲は、保存先に同じ名前があります。").arg(panel.preview.existing))
+                if (panel.preview.skipped > 0)
+                    parts.push(qsTr("%1 曲は変換しません。").arg(panel.preview.skipped))
+                if (panel.preview.lossyAgain > 0)
+                    parts.push(qsTr("%1 曲は圧縮し直すので、音が少し落ちます。").arg(panel.preview.lossyAgain))
+                return parts.join(" ")
+            }
+            color: Theme.ink
+            font.pixelSize: Theme.smallSize
+            wrapMode: Text.Wrap
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: text
+            text: panel.encoder.running
+                  ? qsTr("%1 / %2 曲　%3%").arg(panel.encoder.finished + panel.encoder.failed)
+                        .arg(panel.encoder.total).arg(Math.floor(panel.encoder.progress * 100))
+                  : panel.encoder.message
+            textFormat: Text.PlainText
+            color: panel.encoder.failed > 0 ? Theme.danger : Theme.ink
+            font.pixelSize: Theme.textSize
+            font.features: { "tnum": 1 }
+            wrapMode: Text.Wrap
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            visible: panel.encoder.running
+            implicitHeight: 3
+            color: Theme.line
+            Rectangle {
+                width: parent.width * panel.encoder.progress
+                height: parent.height
+                color: Theme.ink
+            }
+        }
+        Row {
+            spacing: 8
+            FlatButton {
+                readonly property bool measuring: panel.settings.applyGain && panel.playlist.unmeasured > 0
+                visible: !panel.encoder.running
+                enabled: panel.preview.jobs > 0 && !measuring
+                text: measuring ? qsTr("音量を測っています") : qsTr("変換を始める")
+                framed: true
+                onClicked: panel.encoder.start(Object.assign({}, panel.settings, {
+                    applyGain: panel.settings.applyGain && panel.playlist.align
+                }))
+            }
+            FlatButton {
+                visible: panel.encoder.running
+                text: qsTr("止める")
+                framed: true
+                onClicked: panel.encoder.stop()
+            }
+            FlatButton {
+                visible: !panel.encoder.running && panel.encoder.total > 0 && panel.encoder.remaining > 0
+                text: qsTr("残り %1 曲をもう一度").arg(panel.encoder.remaining)
+                onClicked: panel.encoder.resume()
+            }
+            FlatButton {
+                text: qsTr("たたむ")
+                onClicked: panel.closed()
+            }
+        }
+    }
+}

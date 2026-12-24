@@ -1,4 +1,5 @@
 #include "Actions.h"
+#include "Session.h"
 
 #include <QCommandLineParser>
 #include <QFont>
@@ -32,13 +33,14 @@ int main(int argc, char *argv[])
     QCommandLineParser parser;
     parser.addHelpOption();
     parser.addVersionOption();
-    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("動画、DVD の ISO・フォルダ・ドライブ"));
+    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("動画・音楽・画像・プレイリスト・フォルダ・DVD"), QStringLiteral("[file...]"));
     parser.process(app);
 
     qmlRegisterType<Actions>("Lvxtn.Core", 1, 0, "Actions");
+    qmlRegisterType<Session>("Lvxtn.Core", 1, 0, "Session");
 
     QQmlApplicationEngine engine;
-    engine.setInitialProperties({{QStringLiteral("startPath"), parser.positionalArguments().value(0)}});
+    engine.setInitialProperties({{QStringLiteral("startPaths"), parser.positionalArguments()}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Lvxtn", "Main");

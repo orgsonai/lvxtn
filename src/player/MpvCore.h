@@ -13,7 +13,7 @@ struct mpv_handle;
 class MpvCore
 {
 public:
-    static std::shared_ptr<MpvCore> create();
+    static std::shared_ptr<MpvCore> create(bool audioOnly = false);
     ~MpvCore();
 
     mpv_handle *handle() const { return m_handle; }

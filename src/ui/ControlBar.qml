@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Lvxtn
@@ -7,11 +9,19 @@ import Lvxtn
 Rectangle {
     id: bar
 
-    required property MpvPlayer player
+    required property MpvPlayer player // 動画か音楽。何も無ければ null
+    property string title: ""
+    property bool isVideo: false
+    property string musicTitle: ""     // 動画を操作している間の、もう 1 つの音楽
+    property bool musicPlaying: false
+    property real volume: 100
     property bool fullscreen: false
-    readonly property bool playing: player.loaded && !player.paused && !player.ended
+    readonly property bool ready: player !== null && player.loaded
+    readonly property bool menu: ready && player.discMenu
+    readonly property bool playing: ready && !player.paused && !player.ended
 
     signal run(string action)
+    signal volumeMoved(real value)
 
     implicitHeight: Theme.bar
     color: Theme.surface
@@ -23,17 +33,35 @@ Rectangle {
         anchors.rightMargin: 8
         spacing: Theme.gap
 
-        FlatButton {
-            text: bar.playing ? qsTr("一時停止") : qsTr("再生")
-            glyph: bar.playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"
-            glyphFilled: true
-            enabled: bar.player.loaded
-            onClicked: bar.run("play.toggle")
+        Row {
+            FlatButton {
+                visible: !bar.isVideo && bar.width > 420
+                enabled: bar.ready
+                text: qsTr("前の曲")
+                glyph: "M18 5v14L8 12zM6 5h1.6v14H6z"
+                glyphFilled: true
+                onClicked: bar.run("music.previous")
+            }
+            FlatButton {
+                text: bar.playing ? qsTr("一時停止") : qsTr("再生")
+                glyph: bar.playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4l13 8-13 8z"
+                glyphFilled: true
+                enabled: bar.ready
+                onClicked: bar.run("play.toggle")
+            }
+            FlatButton {
+                visible: !bar.isVideo && bar.width > 420
+                enabled: bar.ready
+                text: qsTr("次の曲")
+                glyph: "M6 5v14l10-7zM16.4 5H18v14h-1.6z"
+                glyphFilled: true
+                onClicked: bar.run("music.next")
+            }
         }
         Text {
-            visible: bar.player.loaded
-            text: bar.player.discMenu ? qsTr("メニュー")
-                                      : Theme.clock(bar.player.position) + " / " + Theme.clock(bar.player.duration)
+            visible: bar.ready
+            text: !bar.ready ? "" : bar.menu ? qsTr("メニュー")
+                                            : Theme.clock(bar.player.position) + " / " + Theme.clock(bar.player.duration)
             color: Theme.sub
             font.pixelSize: Theme.smallSize
             font.features: { "tnum": 1 }
@@ -41,14 +69,21 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             opacity: width > 60 ? 1 : 0 // 「…」だけになるなら出さない
-            text: bar.player.name
+            text: bar.title
             textFormat: Text.PlainText
             color: Theme.ink
             font.pixelSize: Theme.textSize
             elide: Text.ElideMiddle
         }
+        // 動画を見ている間も、音楽を止めたり鳴らしたりできる
         FlatButton {
-            visible: bar.player.disc && !bar.player.discMenu
+            visible: bar.isVideo && bar.musicTitle && bar.width > 640
+            Layout.maximumWidth: 200
+            text: (bar.musicPlaying ? "♪ " : qsTr("音楽を鳴らす: ")) + bar.musicTitle
+            onClicked: bar.run("music.toggle")
+        }
+        FlatButton {
+            visible: bar.ready && bar.player.disc && !bar.menu
             text: qsTr("ディスクのメニュー")
             onClicked: bar.run("video.discMenu")
         }
@@ -56,10 +91,10 @@ Rectangle {
             Layout.preferredWidth: 88
             visible: bar.width > 520
             to: 100
-            current: bar.player.volume
+            current: bar.volume
             fill: Theme.sub
             Accessible.name: qsTr("音量")
-            onMoved: bar.player.volume = value
+            onMoved: bar.volumeMoved(value)
         }
         FlatButton {
             text: bar.fullscreen ? qsTr("全画面をやめる") : qsTr("全画面")
@@ -72,9 +107,9 @@ Rectangle {
         width: parent.width
         y: -height / 2
         implicitHeight: 20
-        enabled: bar.player.loaded && bar.player.duration > 0 && !bar.player.discMenu
-        to: Math.max(1, bar.player.duration)
-        current: bar.player.discMenu ? 0 : bar.player.position
+        enabled: bar.ready && bar.player.duration > 0 && !bar.menu
+        to: bar.ready ? Math.max(1, bar.player.duration) : 1
+        current: bar.ready && !bar.menu ? bar.player.position : 0
         Accessible.name: qsTr("再生位置")
         onMoved: bar.player.seekTo(value)
     }

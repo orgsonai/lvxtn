@@ -35,7 +35,9 @@ private slots:
         QCOMPARE(actions.lookup(Actions::Video, up), id("volume.up"));
         QCOMPARE(actions.lookup(Actions::DiscMenu, up), id("disc.up"));
         QCOMPARE(actions.lookup(Actions::Image, Actions::fromKey(Qt::Key_F, 0)), id("window.fullscreen"));
-        QVERIFY(actions.lookup(Actions::Image, Actions::fromKey(Qt::Key_Left, 0)).isEmpty());
+        QCOMPARE(actions.lookup(Actions::Image, Actions::fromKey(Qt::Key_Left, 0)), id("image.previous"));
+        QCOMPARE(actions.lookup(Actions::Video, Actions::fromKey(Qt::Key_Left, 0)), id("video.back"));
+        QVERIFY(actions.lookup(Actions::Music, Actions::fromKey(Qt::Key_Left, 0)).isEmpty());
     }
 
     void defaultsDoNotCollide()

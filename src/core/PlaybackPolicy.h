@@ -43,6 +43,7 @@ struct Event {
         OpenPlaylist,
         ToggleVideo,
         ToggleMusic,
+        MusicEnded, // 次の曲も無い
         VideoEnded,
         BackgroundVideoEnded,
         ShowTab, // タブを替えた・閉じた。下の値は移った先のタブのもの

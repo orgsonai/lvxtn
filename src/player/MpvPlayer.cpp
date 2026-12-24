@@ -1,9 +1,9 @@
 #include "MpvPlayer.h"
 
+#include "MediaKind.h"
 #include "ViewTransform.h"
 
 #include <QDebug>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 
@@ -11,30 +11,12 @@
 
 #include <algorithm>
 #include <cstring>
-#include <sys/stat.h>
 #include <utility>
 
-namespace {
-
-bool isBlockDevice(const QString &path)
-{
-    struct stat info;
-    return ::stat(QFile::encodeName(path).constData(), &info) == 0 && S_ISBLK(info.st_mode);
-}
-
-bool isDvdFolder(const QString &path)
-{
-    // Linux は大文字と小文字を分けるが、写した DVD は小文字のこともある
-    const QStringList found = QDir(path).entryList(
-        {QStringLiteral("VIDEO_TS"), QStringLiteral("VIDEO_TS.IFO")}, QDir::Dirs | QDir::Files);
-    return !found.isEmpty();
-}
-
-} // namespace
-
-MpvPlayer::MpvPlayer(QObject *parent)
+MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     : QObject(parent)
-    , m_core(MpvCore::create())
+    , m_core(MpvCore::create(audioOnly))
+    , m_rendererReady(audioOnly) // 音楽は、絵を描く準備を待たない
 {
     if (!m_core) {
         m_error = tr("再生の部品（libmpv）を始められませんでした。");
@@ -61,69 +43,68 @@ MpvPlayer::~MpvPlayer()
         m_core->setPlayer(nullptr);
 }
 
-void MpvPlayer::openUrl(const QUrl &url)
-{
-    if (!url.isLocalFile()) {
-        setError(tr("開けるのは、この PC にあるファイルだけです。"));
-        return;
-    }
-    openPath(url.toLocalFile());
-}
-
-void MpvPlayer::openDiscDrive()
-{
-    const QString drive = QStringLiteral("/dev/sr0");
-    if (!isBlockDevice(drive)) {
-        setError(tr("光学ドライブが見つかりません（%1）。").arg(drive));
-        return;
-    }
-    openPath(drive);
-}
-
-void MpvPlayer::openPath(const QString &path)
+void MpvPlayer::openPath(const QString &path, bool paused, double gain)
 {
     if (!m_core)
         return;
     if (!m_rendererReady) {
         m_pending = path;
+        m_pendingPaused = paused;
+        m_pendingGain = gain;
         return;
     }
 
     const QFileInfo info(path);
     if (!info.exists()) {
-        setError(tr("見つかりません: %1").arg(path));
+        setError(tr("見つかりません"));
+        emit failed(m_error);
         return;
     }
     const QString absolute = info.absoluteFilePath();
-    if (isBlockDevice(absolute) || (info.isDir() && isDvdFolder(absolute))) {
-        load(QStringLiteral("dvd://menu"), absolute);
-    } else if (info.isDir()) {
-        setError(tr("このフォルダは DVD ではありません: %1").arg(absolute));
-        return;
+    if (Media::kindOfPath(absolute) == MediaKind::Disc && !info.isFile()) {
+        load(QStringLiteral("dvd://menu"), absolute, paused, gain);
     } else {
-        load(absolute, {}); // ISO は libmpv が中身を見て判断する
+        load(absolute, {}, paused, gain); // ISO は libmpv が中身を見て判断する
     }
     update(m_name, info.fileName(), &MpvPlayer::nameChanged);
 }
 
-void MpvPlayer::load(const QString &target, const QString &discDevice)
+void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain)
 {
     setError({});
     if (!discDevice.isEmpty()) {
         const QByteArray device = QFile::encodeName(discDevice);
         mpv_set_property_string(m_core->handle(), "dvd-device", device.constData());
     }
-    setFlag("pause", false);
-    command({"loadfile", QFile::encodeName(target)});
+    setFlag("pause", paused);
+    // 音量はファイルごとの設定として渡す。鳴っている曲の音量は、替わる瞬間まで動かない
+    command({"loadfile", QFile::encodeName(target), "replace", "-1",
+             "volume-gain=" + QByteArray::number(gain, 'f', 2)});
 }
 
-void MpvPlayer::togglePause()
+void MpvPlayer::setGain(double gain)
 {
-    if (!m_loaded)
+    if (m_core && m_loaded)
+        mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &gain);
+}
+
+// 読み込んでいる途中でも受け付ける。命令は順番どおりに届くので、読み終わった時に効いている
+void MpvPlayer::play()
+{
+    if (!m_core)
         return;
+    m_pendingPaused = false;
     if (m_ended)
         seekTo(0);
-    setFlag("pause", m_ended ? false : !m_paused);
+    setFlag("pause", false);
+}
+
+void MpvPlayer::pause()
+{
+    if (!m_core)
+        return;
+    m_pendingPaused = true;
+    setFlag("pause", true);
 }
 
 void MpvPlayer::seekTo(double seconds)
@@ -197,7 +178,7 @@ void MpvPlayer::rendererReady()
 {
     m_rendererReady = true;
     if (!m_pending.isEmpty())
-        openPath(std::exchange(m_pending, {}));
+        openPath(std::exchange(m_pending, {}), m_pendingPaused, m_pendingGain);
 }
 
 void MpvPlayer::rendererFailed(const QString &reason)
@@ -214,14 +195,24 @@ void MpvPlayer::processEvents()
         switch (event->event_id) {
         case MPV_EVENT_NONE:
             return;
-        case MPV_EVENT_FILE_LOADED:
+        case MPV_EVENT_FILE_LOADED: {
             update(m_loaded, true, &MpvPlayer::loadedChanged);
+            // 音の無い動画では "no" になる。ディスクは、メニューで音が無くても音のあるものとして扱う
+            char *track = mpv_get_property_string(m_core->handle(), "aid");
+            int menu = 0;
+            const bool isDisc = mpv_get_property(m_core->handle(), "disc-menu-active", MPV_FORMAT_FLAG, &menu) >= 0;
+            const bool sound = isDisc || (track && std::strcmp(track, "no") != 0);
+            mpv_free(track);
+            emit opened(sound);
             break;
+        }
         case MPV_EVENT_END_FILE: {
             const auto *end = static_cast<const mpv_event_end_file *>(event->data);
             update(m_loaded, false, &MpvPlayer::loadedChanged);
-            if (end->reason == MPV_END_FILE_REASON_ERROR)
-                setError(tr("開けませんでした: %1").arg(QString::fromUtf8(mpv_error_string(end->error))));
+            if (end->reason == MPV_END_FILE_REASON_ERROR) {
+                setError(QString::fromUtf8(mpv_error_string(end->error)));
+                emit failed(m_error);
+            }
             break;
         }
         case MPV_EVENT_PROPERTY_CHANGE:

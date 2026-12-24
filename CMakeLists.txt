@@ -17,13 +17,23 @@ qt_standard_project_setup(REQUIRES 6.8)
 # 画面なしでテストできる部分
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
+    src/core/EncodePlan.cpp src/core/EncodePlan.h
     src/core/Loudness.cpp src/core/Loudness.h
     src/core/Lyrics.cpp src/core/Lyrics.h
+    src/core/M3u.cpp src/core/M3u.h
+    src/core/MediaInfo.cpp src/core/MediaInfo.h
+    src/core/MediaKind.cpp src/core/MediaKind.h
     src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
     src/core/ReadAhead.cpp src/core/ReadAhead.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
+    src/app/Encoder.cpp src/app/Encoder.h
+    src/app/FolderModel.cpp src/app/FolderModel.h
+    src/app/PlaylistModel.cpp src/app/PlaylistModel.h
+    src/app/Session.cpp src/app/Session.h
+    src/app/TaskPool.cpp src/app/TaskPool.h
+    src/app/TrackCache.cpp src/app/TrackCache.h
 )
-target_include_directories(lvxtn_core PUBLIC src/core)
+target_include_directories(lvxtn_core PUBLIC src/core src/app)
 target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui)
 
 qt_add_executable(lvxtn src/main.cpp)
@@ -35,7 +45,10 @@ qt_add_qml_module(lvxtn
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
     QML_FILES
-        src/ui/Main.qml src/ui/ControlBar.qml src/ui/SeekBar.qml src/ui/FlatButton.qml src/ui/Theme.qml
+        src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
+        src/ui/PlaylistView.qml src/ui/EncodePanel.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
+        src/ui/Theme.qml
 )
 target_include_directories(lvxtn PRIVATE src/player)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
@@ -44,7 +57,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions Loudness Lyrics PlaybackPolicy ReadAhead ViewTransform)
+foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist ReadAhead Session ViewTransform)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

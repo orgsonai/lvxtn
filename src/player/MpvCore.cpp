@@ -12,7 +12,7 @@ MpvCore::MpvCore(mpv_handle *handle)
 {
 }
 
-std::shared_ptr<MpvCore> MpvCore::create()
+std::shared_ptr<MpvCore> MpvCore::create(bool audioOnly)
 {
     mpv_handle *handle = mpv_create();
     if (!handle) {
@@ -21,7 +21,6 @@ std::shared_ptr<MpvCore> MpvCore::create()
     }
 
     static constexpr const char *options[][2] = {
-        {"vo", "libmpv"},
         {"hwdec", "auto-safe"},
         {"keep-open", "yes"}, // 終わっても最後の絵を残す
         {"idle", "yes"},
@@ -40,6 +39,12 @@ std::shared_ptr<MpvCore> MpvCore::create()
         if (error < 0)
             qWarning("mpv の設定 %s: %s", option[0], mpv_error_string(error));
     }
+    // 音楽では絵を出さない。ジャケットはアプリの側で扱う
+    mpv_set_option_string(handle, "vo", audioOnly ? "null" : "libmpv");
+    if (audioOnly)
+        mpv_set_option_string(handle, "vid", "no");
+    // 音量揃えで 12 dB より大きく上げる曲もある
+    mpv_set_option_string(handle, "volume-gain-max", "150");
     mpv_request_log_messages(handle, "warn");
 
     const int error = mpv_initialize(handle);

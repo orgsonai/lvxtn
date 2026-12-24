@@ -1,0 +1,212 @@
+#include "PlaylistModel.h"
+#include "Session.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <memory>
+#include <utility>
+
+// 再生側への頼みごとを、順番どおりに文字で集めて確かめる
+class SessionTest : public QObject
+{
+    Q_OBJECT
+
+    std::unique_ptr<QTemporaryDir> m_dir;
+    std::unique_ptr<Session> m_session;
+    QStringList m_asked;
+
+    QString at(const QString &name) const { return m_dir->filePath(name); }
+    QStringList asked() { return std::exchange(m_asked, {}); }
+
+    void start()
+    {
+        m_session = std::make_unique<Session>(nullptr, at(QStringLiteral("data")));
+        Session *s = m_session.get();
+        connect(s, &Session::loadVideo, this, [this](int id, const QString &, bool paused) {
+            m_asked << QStringLiteral("load%1%2").arg(id).arg(paused ? QStringLiteral(" paused") : QString());
+        });
+        connect(s, &Session::playVideo, this, [this](int id) { m_asked << QStringLiteral("play%1").arg(id); });
+        connect(s, &Session::pauseVideo, this, [this](int id) { m_asked << QStringLiteral("pause%1").arg(id); });
+        connect(s, &Session::startMusic, this, [this](const QString &path, double) {
+            m_asked << QStringLiteral("start ") + QFileInfo(path).fileName();
+        });
+        connect(s, &Session::resumeMusic, this, [this] { m_asked << QStringLiteral("resume"); });
+        connect(s, &Session::pauseMusic, this, [this] { m_asked << QStringLiteral("pause"); });
+    }
+
+    void openFile(const QString &name, bool newTab = false) { m_session->open(at(name), newTab); }
+
+private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+    void init()
+    {
+        QSettings().clear();
+        m_dir = std::make_unique<QTemporaryDir>();
+        for (const char *name : {"1.mp3", "2.mp3", "10.mp3", "a.jpg", "b.jpg", "v.mp4", "w.mp4"}) {
+            QFile file(at(QString::fromLatin1(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        start();
+        m_asked.clear();
+    }
+
+    void cleanup() { m_session.reset(); }
+
+    void musicPlaysOverPictures()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("1.mp3"));
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
+        QCOMPARE(m_session->kind(), QStringLiteral("image"));
+        m_session->openNeighbor(1, true);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("b.jpg")));
+        QVERIFY(asked().isEmpty());
+        QVERIFY(m_session->musicPlaying());
+    }
+
+    void songsFollowInOrder()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        m_session->musicEnded();
+        m_session->musicEnded();
+        QCOMPARE(asked(), (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("start 2.mp3"), QStringLiteral("start 10.mp3")}));
+        m_session->musicEnded();
+        QVERIFY(asked().isEmpty());
+        QVERIFY(!m_session->musicPlaying());
+    }
+
+    void videoWithSoundHoldsTheMusic()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        QCOMPARE(asked(), (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("load%1").arg(id)}));
+        m_session->videoLoaded(id, true);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause")});
+        QVERIFY(m_session->barIsVideo());
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+        QVERIFY(!m_session->barIsVideo());
+    }
+
+    void nextSongDoesNotStopASilentVideo()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        m_session->videoLoaded(m_session->currentId(), false);
+        asked();
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 2.mp3")});
+        QVERIFY(m_session->state().videoPlaying);
+    }
+
+    void tabsPauseAndComeBack()
+    {
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+        openFile(QStringLiteral("a.jpg"), true);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause%1").arg(id)});
+        m_session->activateNext(-1);
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
+    }
+
+    void loadingInTheBackgroundWaits()
+    {
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->newTab();
+        asked();
+        m_session->videoLoaded(id, true);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause%1").arg(id)});
+        m_session->activateNext(-1);
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
+    }
+
+    void backgroundVideoMayGoOn()
+    {
+        m_session->setSetting(QStringLiteral("video.keepInBackground"), true);
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+        openFile(QStringLiteral("a.jpg"), true);
+        QVERIFY(asked().isEmpty());
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+    }
+
+    void closingAndReopening()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("b.jpg"), true);
+        m_session->close(1);
+        QCOMPARE(m_session->count(), 1);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("a.jpg")));
+        m_session->reopen();
+        QCOMPARE(m_session->count(), 2);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("b.jpg")));
+        m_session->close(0);
+        m_session->close(0);
+        QCOMPARE(m_session->count(), 1); // 最後は空のタブが残る
+        QCOMPARE(m_session->kind(), QString());
+    }
+
+    void brokenVideo()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        asked();
+        m_session->videoFailed(m_session->currentId(), QStringLiteral("壊れている"));
+        QVERIFY(m_session->message().contains(QStringLiteral("v.mp4")));
+        QVERIFY(m_session->musicPlaying());
+        QCOMPARE(m_session->kind(), QString());
+    }
+
+    void tabsAreRestoredPaused()
+    {
+        m_session->restore({});
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("v.mp4"), true);
+        m_session->save();
+        start();
+        asked();
+        m_session->restore({});
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->current(), 1);
+        QCOMPARE(asked(), QStringList{QStringLiteral("load%1 paused").arg(m_session->currentId())});
+        m_session->videoLoaded(m_session->currentId(), true);
+        QVERIFY(!m_session->state().videoPlaying);
+    }
+
+    void playlistDrivesTheMusic()
+    {
+        m_session->newPlaylist({at(QStringLiteral("10.mp3")), at(QStringLiteral("1.mp3"))});
+        QCOMPARE(m_session->kind(), QStringLiteral("playlist"));
+        PlaylistModel *list = m_session->playlist();
+        QVERIFY(list);
+        QCOMPARE(list->count(), 2);
+        m_session->playRow(0);
+        list->moveTo(1, 0); // 並べ替えると、次の曲も替わる
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 10.mp3")});
+        QVERIFY(!m_session->musicPlaying());
+
+        m_session->playRow(0);
+        m_session->close(m_session->current()); // 閉じても続く
+        m_session->musicEnded();
+        QCOMPARE(asked(), (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("start 10.mp3")}));
+    }
+};
+
+QTEST_GUILESS_MAIN(SessionTest)
+#include "tst_Session.moc"
