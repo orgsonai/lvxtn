@@ -55,6 +55,19 @@ QPointF ImageState::centre() const
     return QPointF(m_view.width() / 2, m_view.height() / 2) + m_transform.pan;
 }
 
+QPointF ImageState::panPart() const
+{
+    const QSizeF shown = m_transform.rotation % 180 ? size().transposed() : size();
+    if (shown.isEmpty())
+        return {};
+    return {m_transform.pan.x() / shown.width(), m_transform.pan.y() / shown.height()};
+}
+
+QPointF ImageState::source(QPointF point) const
+{
+    return m_transform.toSource(point, m_view, m_content).value_or(QPointF(-1, -1));
+}
+
 double ImageState::percent() const
 {
     return fitScale() * m_transform.zoom * m_ratio * 100;

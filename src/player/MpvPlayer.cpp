@@ -1,7 +1,6 @@
 #include "MpvPlayer.h"
 
 #include "MediaKind.h"
-#include "ViewTransform.h"
 
 #include <QDebug>
 #include <QFile>
@@ -10,8 +9,13 @@
 #include <mpv/client.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <utility>
+
+namespace {
+constexpr uint64_t kSnapshot = 1; // 返事を見分ける番号。ほかの命令は 0
+}
 
 MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     : QObject(parent)
@@ -29,8 +33,11 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     mpv_observe_property(mpv, 0, "duration", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "volume", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "disc-menu-active", MPV_FORMAT_FLAG);
-    mpv_observe_property(mpv, 0, "dwidth", MPV_FORMAT_INT64);
-    mpv_observe_property(mpv, 0, "dheight", MPV_FORMAT_INT64);
+    // dwidth は回転の設定で縦横が入れ替わるので、回す前の値と、動画に書いてある向きから出す
+    mpv_observe_property(mpv, 0, "video-params/dw", MPV_FORMAT_INT64);
+    mpv_observe_property(mpv, 0, "video-params/dh", MPV_FORMAT_INT64);
+    mpv_observe_property(mpv, 0, "video-dec-params/rotate", MPV_FORMAT_INT64);
+    mpv_observe_property(mpv, 0, "speed", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "hwdec-current", MPV_FORMAT_STRING);
     m_core->setPlayer(this);
     // 届け先を入れる前に来た知らせを取りこぼさない
@@ -163,15 +170,69 @@ void MpvPlayer::discCommand(const QString &action)
         command({"discnav", action.toUtf8()});
 }
 
-void MpvPlayer::discPointer(QPointF point, QSizeF view, bool click)
+void MpvPlayer::discPointer(QPointF source, bool click)
 {
-    if (!m_discMenu)
-        return;
-    const auto source = ViewTransform().toSource(point, view, m_videoSize);
-    if (!source)
+    if (!m_discMenu || source.x() < 0 || source.y() < 0)
         return;
     command({"discnav", click ? "mouse-click" : "mouse-move",
-             QByteArray::number(source->x(), 'f', 6), QByteArray::number(source->y(), 'f', 6)});
+             QByteArray::number(source.x(), 'f', 6), QByteArray::number(source.y(), 'f', 6)});
+}
+
+void MpvPlayer::setLook(double zoom, QPointF panPart, int rotation, bool flipH, bool flipV)
+{
+    if (zoom <= 0)
+        return;
+    command({"set", "video-zoom", QByteArray::number(std::log2(zoom), 'f', 6)});
+    command({"set", "video-pan-x", QByteArray::number(panPart.x(), 'f', 6)});
+    command({"set", "video-pan-y", QByteArray::number(panPart.y(), 'f', 6)});
+    command({"set", "video-rotate", QByteArray::number(rotation)});
+    m_flipH = flipH;
+    m_flipV = flipV;
+    applyFlip();
+}
+
+void MpvPlayer::applyFlip()
+{
+    // 反転は、動画に書いてある向きへ回すより前の絵にかかる。横倒しで入っている動画では軸が逆になる
+    const bool lying = m_fileRotation % 180 != 0;
+    QByteArrayList filters;
+    if (lying ? m_flipV : m_flipH)
+        filters << "hflip";
+    if (lying ? m_flipH : m_flipV)
+        filters << "vflip";
+    const QByteArray wanted = filters.join(',');
+    if (wanted == m_filter)
+        return;
+    m_filter = wanted;
+    command({"vf", "set", wanted});
+}
+
+void MpvPlayer::setAspect(const QString &aspect)
+{
+    command({"set", "video-aspect-override", aspect.isEmpty() ? "no" : aspect.toUtf8()});
+}
+
+void MpvPlayer::setSpeed(double speed)
+{
+    command({"set", "speed", QByteArray::number(std::clamp(speed, 0.1, 4.0), 'f', 3)});
+}
+
+void MpvPlayer::stepFrame(int direction)
+{
+    if (m_loaded)
+        command({direction < 0 ? "frame-back-step" : "frame-step"});
+}
+
+void MpvPlayer::snapshot(const QString &path)
+{
+    if (!m_loaded || path.isEmpty()) {
+        emit snapped(path, false);
+        return;
+    }
+    m_shots << path;
+    const QByteArray file = QFile::encodeName(path);
+    const char *arguments[] = {"screenshot-to-file", file.constData(), "video", nullptr};
+    mpv_command_async(m_core->handle(), kSnapshot, arguments);
 }
 
 void MpvPlayer::command(const QList<QByteArray> &arguments)
@@ -258,6 +319,8 @@ void MpvPlayer::processEvents()
             onProperty(*static_cast<const mpv_event_property *>(event->data));
             break;
         case MPV_EVENT_COMMAND_REPLY:
+            if (event->reply_userdata == kSnapshot && !m_shots.isEmpty())
+                emit snapped(m_shots.takeFirst(), event->error >= 0);
             if (event->error < 0)
                 qWarning("mpv の命令が通りませんでした: %s", mpv_error_string(event->error));
             break;
@@ -270,6 +333,14 @@ void MpvPlayer::processEvents()
             break;
         }
     }
+}
+
+void MpvPlayer::updateVideoSize()
+{
+    if (m_rawSize.isEmpty())
+        return; // 切り替わる途中。前の大きさのままにする
+    const QSizeF size = m_fileRotation % 180 ? m_rawSize.transposed() : m_rawSize;
+    update(m_videoSize, size, &MpvPlayer::videoSizeChanged);
 }
 
 void MpvPlayer::updateEnded()
@@ -305,10 +376,19 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         // ディスクを開いている間だけ値がある
         update(m_disc, present, &MpvPlayer::discChanged);
         update(m_discMenu, flag(), &MpvPlayer::discMenuChanged);
-    } else if (is("dwidth")) {
-        m_videoSize.setWidth(integer());
-    } else if (is("dheight")) {
-        m_videoSize.setHeight(integer());
+    } else if (is("video-params/dw")) {
+        m_rawSize.setWidth(integer());
+        updateVideoSize();
+    } else if (is("video-params/dh")) {
+        m_rawSize.setHeight(integer());
+        updateVideoSize();
+    } else if (is("video-dec-params/rotate")) {
+        m_fileRotation = integer();
+        updateVideoSize();
+        applyFlip();
+    } else if (is("speed")) {
+        if (present)
+            update(m_speed, number(), &MpvPlayer::speedChanged);
     } else if (is("hwdec-current")) {
         const QString value = present
             ? QString::fromUtf8(*static_cast<const char *const *>(property.data))

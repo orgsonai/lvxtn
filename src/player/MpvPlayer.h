@@ -23,6 +23,8 @@ class MpvPlayer : public QObject
     Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY volumeChanged)
     Q_PROPERTY(bool disc READ disc NOTIFY discChanged)
     Q_PROPERTY(bool discMenu READ discMenu NOTIFY discMenuChanged)
+    Q_PROPERTY(QSizeF videoSize READ videoSize NOTIFY videoSizeChanged) // 縦横比を直した後の大きさ
+    Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(QString decoder READ decoder NOTIFY decoderChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -41,6 +43,8 @@ public:
     double volume() const { return m_volume; }
     bool disc() const { return m_disc; }
     bool discMenu() const { return m_discMenu; }
+    QSizeF videoSize() const { return m_videoSize; }
+    double speed() const { return m_speed; }
     QString name() const { return m_name; }
     QString decoder() const { return m_decoder; }
     QString error() const { return m_error; }
@@ -60,8 +64,15 @@ public:
     Q_INVOKABLE void stepSection(int count);
     // up / down / left / right / select / menu / prev
     Q_INVOKABLE void discCommand(const QString &action);
-    // 画面の位置をディスクのメニューへ伝える
-    Q_INVOKABLE void discPointer(QPointF point, QSizeF view, bool click);
+    // 元の絵の位置（0〜1）をディスクのメニューへ伝える。絵の外なら何もしない
+    Q_INVOKABLE void discPointer(QPointF source, bool click);
+    // 見せ方。値は ImageState のもの。反転は、こちらで回す前の絵にかける
+    Q_INVOKABLE void setLook(double zoom, QPointF panPart, int rotation, bool flipH, bool flipV);
+    Q_INVOKABLE void setAspect(const QString &aspect); // "16:9" など。空なら元のまま
+    Q_INVOKABLE void setSpeed(double speed);
+    Q_INVOKABLE void stepFrame(int direction); // 止まっている時に使う
+    // 字幕も回転も無い、元の絵のまま保存する。終わると snapped が来る
+    Q_INVOKABLE void snapshot(const QString &path);
 
 signals:
     // 開き終わった。音の無い動画なら hasSound は偽
@@ -77,6 +88,9 @@ signals:
     void volumeChanged();
     void discChanged();
     void discMenuChanged();
+    void videoSizeChanged();
+    void speedChanged();
+    void snapped(const QString &path, bool ok);
     void nameChanged();
     void decoderChanged();
     void errorChanged();
@@ -92,6 +106,8 @@ private:
     void setError(const QString &error);
     void load(const QString &target, const QString &discDevice, bool paused, double gain);
     void updateEnded();
+    void updateVideoSize();
+    void applyFlip();
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -121,7 +137,14 @@ private:
     double m_volume = 100;
     bool m_disc = false;
     bool m_discMenu = false;
-    QSize m_videoSize;
+    QSizeF m_videoSize;
+    QSize m_rawSize;       // 回す前
+    int m_fileRotation = 0; // 動画に書いてある向き（スマホの縦の動画など）
+    bool m_flipH = false;
+    bool m_flipV = false;
+    QByteArray m_filter;   // 今かけている反転
+    double m_speed = 1;
+    QStringList m_shots;   // 保存を頼んだ順
     QString m_name;
     QString m_decoder;
     QString m_error;

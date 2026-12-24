@@ -51,6 +51,19 @@ private slots:
         QCOMPARE(s.centre().y() - s.size().height() / 4, 150.0);
     }
 
+    void whereOnThePicture()
+    {
+        ImageState s;
+        s.setView({1920, 1080});
+        s.setContent({640, 480});
+        QCOMPARE(s.source({200, 500}), QPointF(-1, -1)); // 横の黒い帯
+        QCOMPARE(s.source({960, 540}), QPointF(0.5, 0.5));
+        s.rotate(90);
+        s.panBy({81, 108});
+        // 横倒しでは、見えている幅は元の高さにあたる: 1080 * 480 / 640 = 810
+        QCOMPARE(s.panPart(), QPointF(0.1, 0.1));
+    }
+
     void flipsAsSeen()
     {
         ImageState s;

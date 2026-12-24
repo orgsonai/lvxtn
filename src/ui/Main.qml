@@ -31,7 +31,7 @@ ApplicationWindow {
     // 帯とメディアキーが操作するもの
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
-    property ImageState look: null // 今のタブの画像の見せ方
+    property ImageState look: null // 今のタブの画像か動画の見せ方
     readonly property bool discMenu: movie !== null && movie.discMenu
 
     width: 1120
@@ -89,14 +89,23 @@ ApplicationWindow {
         case "view.lyrics": toggleLyrics(); break
         case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
+        case "video.zoomIn":
         case "image.zoomIn": look?.zoomBy(1.25, pointerSpot()); break
+        case "video.zoomOut":
         case "image.zoomOut": look?.zoomBy(0.8, pointerSpot()); break
+        case "video.fit":
         case "image.fit": look?.fit(); break
+        case "video.actual":
         case "image.actual": look?.actual(pointerSpot()); break
+        case "video.rotateRight":
         case "image.rotateRight": look?.rotate(90); break
+        case "video.rotateLeft":
         case "image.rotateLeft": look?.rotate(-90); break
+        case "video.flipH":
         case "image.flipH": look?.flip(true); break
+        case "video.flipV":
         case "image.flipV": look?.flip(false); break
+        case "video.pan":
         case "image.pan": break // 動かした分は drag() で渡す
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
@@ -108,6 +117,19 @@ ApplicationWindow {
         case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
         case "video.back": movie?.seekBy(-prefs["video.step"]); break
         case "video.forward": movie?.seekBy(prefs["video.step"]); break
+        case "video.aspect": stepAspect(); break
+        case "video.slower": stepSpeed(-1); break
+        case "video.faster": stepSpeed(1); break
+        case "video.normalSpeed":
+            if (movie) {
+                movie.speed = 1
+                flash.show(qsTr("速さ 1 倍"))
+            }
+            break
+        case "video.nextFrame": stepFrame(1); break
+        case "video.previousFrame": stepFrame(-1); break
+        case "shot.seen": takeShot(false); break
+        case "shot.original": takeShot(true); break
         case "video.nextSection": movie?.stepSection(1); break
         case "video.previousSection": movie?.stepSection(-1); break
         case "video.discMenu": movie?.discCommand("menu"); break
@@ -118,7 +140,7 @@ ApplicationWindow {
         case "disc.select": movie?.discCommand("select"); break
         case "disc.previous": movie?.discCommand("prev"); break
         case "disc.click":
-            movie?.discPointer(Qt.point(pointer.mouseX, pointer.mouseY), Qt.size(pointer.width, pointer.height), true)
+            movie?.discPointer(look.source(Qt.point(pointer.mouseX, pointer.mouseY)), true)
             break
         default: console.warn("まだ無い操作:", action)
         }
@@ -130,8 +152,62 @@ ApplicationWindow {
                                      : Qt.point(pointer.width / 2, pointer.height / 2)
     }
 
+    function videoView(): VideoView {
+        return views.itemAt(core.current)?.["video"] ?? null // qmllint disable missing-property
+    }
+
+    function stepAspect() {
+        const view = videoView()
+        if (!view)
+            return
+        const all = ["", "16:9", "4:3", "2.35:1", "1:1"]
+        view.aspect = all[(all.indexOf(view.aspect) + 1) % all.length]
+        flash.show(qsTr("縦横比 %1").arg(view.aspect || qsTr("元のまま")))
+    }
+
+    function stepSpeed(step: int) {
+        if (!movie)
+            return
+        const all = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
+        const now = movie.speed
+        const next = step > 0 ? all.find(s => s > now + 0.001) : all.findLast(s => s < now - 0.001)
+        if (next === undefined)
+            return
+        movie.speed = next
+        flash.show(qsTr("速さ %1 倍").arg(next))
+    }
+
+    function stepFrame(step: int) {
+        if (!movie)
+            return
+        if (core.barIsVideo && !movie.paused)
+            core.toggle() // 止めるのは Session を通す
+        movie.stepFrame(step)
+    }
+
+    // original なら元の画のまま。画像と、画面に何も無い時は、見たままだけ
+    function takeShot(original: bool) {
+        const view = views.itemAt(core.current)
+        if (core.kind === "image")
+            snapshot.take(view["picture"], snapshot.newPath(core.path)) // qmllint disable missing-property
+        else if (movie && movie.loaded) {
+            const path = snapshot.newPath(core.path, movie.position)
+            if (original)
+                movie.snapshot(path)
+            else
+                snapshot.take(videoView().picture, path)
+        }
+    }
+
+    function shotDone(path: string, ok: bool) {
+        if (ok)
+            flash.show(qsTr("保存しました: %1").arg(path))
+        else
+            core.message = qsTr("スクリーンショットを保存できませんでした。")
+    }
+
     function drag(action: string, distance: point) {
-        if (action === "image.pan")
+        if (action === "image.pan" || action === "video.pan")
             look?.panBy(distance)
     }
 
@@ -189,7 +265,7 @@ ApplicationWindow {
     function findMovie() {
         const view = views.itemAt(core.current)
         movie = view ? view["movie"] : null // qmllint disable missing-property
-        look = view && core.kind === "image" ? view["look"] : null // qmllint disable missing-property
+        look = view && core.kind !== "playlist" && core.kind !== "audio" && core.kind !== "" ? view["look"] : null // qmllint disable missing-property
     }
 
     Component.onCompleted: {
@@ -294,6 +370,15 @@ ApplicationWindow {
         value: window.volume
     }
 
+    Snapshot {
+        id: snapshot
+        onDone: (path, ok) => window.shotDone(path, ok)
+    }
+    Connections {
+        target: window.movie
+        function onSnapped(path, ok) { window.shotDone(path, ok) }
+    }
+
     Timer {
         id: idle
         interval: window.prefs["look.hideAfter"] * 1000
@@ -336,6 +421,8 @@ ApplicationWindow {
                     readonly property ImageState look: ImageState {}
                     property url lookedAt: ""
                     readonly property PlaylistView songs: playlistLoader.item as PlaylistView
+                    readonly property VideoView video: videoLoader.item as VideoView
+                    readonly property Item picture: imageLoader.item
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
@@ -355,9 +442,15 @@ ApplicationWindow {
                             tabId: tab.tabId
                             volume: window.volume
                             hardware: window.prefs["video.hardware"]
+                            look: tab.look
+                            onStarted: {
+                                tab.look.reset()
+                                tab.lookedAt = ""
+                            }
                         }
                     }
                     Loader {
+                        id: imageLoader
                         anchors.fill: parent
                         active: tab.kind === "image" && tab.here
                         sourceComponent: ImageView {
@@ -404,7 +497,7 @@ ApplicationWindow {
                             window.drag(dragging, moved)
                     }
                     if (window.discMenu)
-                        window.movie.discPointer(Qt.point(mouse.x, mouse.y), Qt.size(width, height), false)
+                        window.movie.discPointer(window.look.source(Qt.point(mouse.x, mouse.y)), false)
                 }
                 onPressed: mouse => {
                     stage.forceActiveFocus()
@@ -437,6 +530,32 @@ ApplicationWindow {
                     onTriggered: window.dispatch(click.input)
                 }
                 onWheel: wheel => window.dispatch(keymap.fromWheel(wheel.angleDelta.y, wheel.modifiers))
+            }
+
+            // 変えた値を少しの間だけ出す
+            Rectangle {
+                id: flash
+                function show(text: string) {
+                    said.text = text
+                    fading.restart()
+                }
+                x: 16
+                y: 16
+                width: said.width + 24
+                height: said.height + 16
+                visible: fading.running
+                color: Theme.surface
+                border.color: Theme.line
+                Text {
+                    id: said
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, screen.width - 56)
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.pixelSize: Theme.textSize
+                    elide: Text.ElideMiddle
+                }
+                Timer { id: fading; interval: 1500 }
             }
 
             SongView {

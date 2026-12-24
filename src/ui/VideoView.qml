@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import Lvxtn
 
 // 動画 1 本分の画面と再生。動画を開いたタブごとに 1 つ作られる
@@ -11,13 +12,39 @@ Item {
     required property int tabId
     property real volume: 100
     property bool hardware: true
+    required property var look // ImageState。拡大や回転はタブが持つ
+    signal started
+    readonly property alias picture: screen
+    property string aspect: ""
+    onAspectChanged: movie.setAspect(aspect)
+
+    Binding { target: view.look; property: "view"; value: Qt.size(view.width, view.height) }
+    Binding { target: view.look; property: "pixelRatio"; value: Screen.devicePixelRatio }
+    Binding {
+        target: view.look
+        property: "content"
+        value: movie.videoSize
+        when: movie.videoSize.width > 0
+    }
+    Connections {
+        target: view.look
+        function onChanged() {
+            movie.setLook(view.look.zoom, view.look.panPart, view.look.rotation, view.look.flipH, view.look.flipV)
+        }
+    }
     onHardwareChanged: movie.setHardware(hardware)
     Component.onCompleted: movie.setHardware(hardware)
     readonly property alias player: movie
 
     MpvPlayer {
         id: movie
-        onOpened: hasSound => view.session.videoLoaded(view.tabId, hasSound)
+        // 次の動画では、見せ方と速さを最初に戻す
+        onOpened: hasSound => {
+            view.aspect = ""
+            movie.speed = 1
+            view.started()
+            view.session.videoLoaded(view.tabId, hasSound)
+        }
         onFailed: reason => view.session.videoFailed(view.tabId, reason)
         onEndedChanged: {
             if (ended)
@@ -45,6 +72,7 @@ Item {
         }
     }
     MpvVideoItem {
+        id: screen
         anchors.fill: parent
         player: movie
     }
