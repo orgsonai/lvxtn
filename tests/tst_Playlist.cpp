@@ -169,6 +169,13 @@ private slots:
         QCOMPARE(back.value(QStringLiteral("format")).toString(), QStringLiteral("opus"));
         QCOMPARE(back.value(QStringLiteral("bitrate")).toInt(), 96);
         QCOMPARE(back.value(QStringLiteral("onlySelected")).toBool(), false);
+        // 前の版で残した設定
+        QSettings().setValue(QStringLiteral("encodePresets"),
+                             QVariantMap{{QStringLiteral("車"), QVariantMap{{QStringLiteral("takeAudioFromVideo"), false}}}});
+        const QVariantMap old = encoder->preset(QStringLiteral("車"));
+        QCOMPARE(old.value(QStringLiteral("movies")).toString(), QStringLiteral("skip"));
+        QVERIFY(!old.contains(QStringLiteral("takeAudioFromVideo")));
+        QCOMPARE(encoder->presetOf(old), QStringLiteral("車"));
         encoder->removePreset(QStringLiteral("車"));
         QVERIFY(encoder->presets().isEmpty());
     }

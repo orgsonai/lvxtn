@@ -34,6 +34,26 @@ const Format &format(const QString &id)
     return formats().first();
 }
 
+const QList<Container> &containers()
+{
+    const auto t = [](const char *s) { return QString::fromLatin1(s); };
+    static const QList<Container> list{
+        {t("mp4"), t("MP4"), t("mp4"), {t("h264"), t("hevc"), t("av1")}},
+        {t("mkv"), t("MKV"), t("matroska"), {t("h264"), t("hevc"), t("av1"), t("vp9")}},
+        {t("webm"), t("WebM"), t("webm"), {t("vp9"), t("av1")}},
+    };
+    return list;
+}
+
+const Container &container(const QString &id)
+{
+    for (const Container &c : containers()) {
+        if (c.id == id)
+            return c;
+    }
+    return containers().first();
+}
+
 namespace {
 
 bool losslessCodec(const QString &codec)
@@ -128,6 +148,95 @@ QStringList arguments(const Source &source, const Format &target, const Settings
     return a;
 }
 
+// この入れ物に入れる時の字幕の形式。入れられなければ空
+QString subtitleFor(const QString &codec, const QString &box)
+{
+    static const QSet<QString> texts{QStringLiteral("subrip"), QStringLiteral("ass"), QStringLiteral("ssa"),
+                                     QStringLiteral("webvtt"), QStringLiteral("mov_text"), QStringLiteral("text")};
+    static const QSet<QString> pictures{QStringLiteral("hdmv_pgs_subtitle"), QStringLiteral("dvd_subtitle"),
+                                        QStringLiteral("dvb_subtitle")};
+    if (box == QLatin1String("mkv")) {
+        if (codec == QLatin1String("mov_text") || codec == QLatin1String("text"))
+            return QStringLiteral("srt");
+        return texts.contains(codec) || pictures.contains(codec) ? QStringLiteral("copy") : QString();
+    }
+    if (!texts.contains(codec))
+        return {};
+    return box == QLatin1String("webm") ? QStringLiteral("webvtt") : QStringLiteral("mov_text");
+}
+
+QStringList movieArguments(const Source &source, const Container &box, const QString &codec, const Settings &settings,
+                           const QString &output)
+{
+    const auto t = [](const char *s) { return QString::fromLatin1(s); };
+    const bool mkv = box.id == QLatin1String("mkv");
+    QStringList a{t("-hide_banner"), t("-nostdin"), t("-loglevel"), t("error"), t("-y"), t("-progress"), t("pipe:1"),
+                  t("-i"), t("file:") + source.path,
+                  // 大文字の V は、ジャケットを除いた映像
+                  t("-map"), t("0:V:0"), t("-map"), t("0:a?")};
+    int kept = 0;
+    for (qsizetype i = 0; i < source.info.subtitles.size(); ++i) {
+        const QString as = subtitleFor(source.info.subtitles.at(i), box.id);
+        if (as.isEmpty())
+            continue;
+        a << t("-map") << QStringLiteral("0:s:%1").arg(i) << QStringLiteral("-c:s:%1").arg(kept++) << as;
+    }
+    if (mkv)
+        a << t("-map") << t("0:t?") << t("-c:t") << t("copy"); // 字幕の書体
+    a << t("-map_metadata") << t("0") << t("-map_chapters") << t("0");
+
+    // 縦の動画でも同じように、短い辺で決める。2 で割り切れない大きさは作れない形式が多い
+    const int most = settings.movieHeight > 0 ? settings.movieHeight : 100000;
+    QString picture = QStringLiteral("scale=w='if(gte(iw,ih),-2,trunc(min(%1,iw)/2)*2)':"
+                                    "h='if(gte(iw,ih),trunc(min(%1,ih)/2)*2,-2)'").arg(most);
+    // H.264 では HDR を扱えない機械がほとんど。そのままだと白っぽくなるので、普通の明るさに直す。
+    // ほかの形式は HDR のまま残す
+    if (codec == QLatin1String("h264") && !source.info.hdr.isEmpty())
+        picture += QStringLiteral(",zscale=tin=%1:min=bt2020nc:pin=bt2020:t=linear:npl=100,format=gbrpf32le,"
+                                  "zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv")
+                       .arg(source.info.hdr);
+    a << t("-vf") << picture;
+    const int q = std::clamp(settings.movieQuality, 0, 2);
+    const auto pick = [q](int fine, int normal, int small) { return QString::number(q == 0 ? fine : q == 1 ? normal : small); };
+    const bool gpu = settings.movieGpu && codec != QLatin1String("vp9");
+    if (gpu) {
+        a << t("-c:v") << codec + t("_nvenc") << t("-preset") << t("p5") << t("-rc") << t("vbr") << t("-b:v") << t("0")
+          << t("-cq") << (codec == QLatin1String("av1") ? pick(26, 32, 39) : pick(20, 25, 31));
+    } else if (codec == QLatin1String("hevc")) {
+        a << t("-c:v") << t("libx265") << t("-crf") << pick(20, 24, 29) << t("-x265-params") << t("log-level=error");
+    } else if (codec == QLatin1String("av1")) {
+        a << t("-c:v") << t("libsvtav1") << t("-preset") << t("6") << t("-crf") << pick(24, 31, 40);
+    } else if (codec == QLatin1String("vp9")) {
+        a << t("-c:v") << t("libvpx-vp9") << t("-b:v") << t("0") << t("-crf") << pick(24, 31, 39) << t("-row-mt")
+          << t("1") << t("-cpu-used") << t("3");
+    } else {
+        a << t("-c:v") << t("libx264") << t("-crf") << pick(18, 21, 26);
+    }
+    if (codec == QLatin1String("h264"))
+        a << t("-pix_fmt") << t("yuv420p"); // 10 bit の H.264 は、再生できない機械が多い
+    if (codec == QLatin1String("hevc") && !mkv)
+        a << t("-tag:v") << t("hvc1"); // Apple の機械でも開けるように
+
+    const bool louder = settings.applyGain && std::abs(source.gain) >= 0.05;
+    QStringList filters;
+    if (louder)
+        filters << t("volume=") + number(source.gain) + t("dB");
+    if (box.id == QLatin1String("webm")) {
+        filters << t("aformat=channel_layouts=7.1|5.1|stereo|mono"); // Opus が受け取れる並び
+        a << t("-c:a") << t("libopus");
+    } else if (mkv && !louder) {
+        a << t("-c:a") << t("copy");
+    } else {
+        a << t("-c:a") << t("aac") << t("-b:a") << t("256k");
+    }
+    if (!filters.isEmpty())
+        a << t("-af") << filters.join(QLatin1Char(','));
+    if (box.id == QLatin1String("mp4"))
+        a << t("-movflags") << t("+faststart");
+    a << t("-f") << box.muxer << t("file:") + output;
+    return a;
+}
+
 } // namespace
 
 QString fileName(const Source &source, int number, int count, const QString &nameTemplate)
@@ -165,6 +274,8 @@ Plan make(const QList<Source> &sources, const Settings &settings)
     Plan plan;
     const Format &target = format(settings.format);
     const QDir directory(settings.directory);
+    const Container &box = container(settings.movieContainer);
+    const QString codec = box.codecs.contains(settings.movieCodec) ? settings.movieCodec : box.codecs.first();
 
     // 元のファイルは、どの設定でも上書きしない
     QSet<QString> originals;
@@ -174,7 +285,10 @@ Plan make(const QList<Source> &sources, const Settings &settings)
     QSet<QString> used;
     for (qsizetype i = 0; i < sources.size(); ++i) {
         const Source &source = sources.at(i);
-        if (!source.info.hasAudio || (source.info.hasVideo && !settings.takeAudioFromVideo)) {
+        const bool movie = source.info.hasVideo && settings.movies == Movies::Convert;
+        plan.movies += source.info.hasVideo;
+        if (source.info.hasVideo ? settings.movies == Movies::Skip || (!movie && !source.info.hasAudio)
+                                 : !source.info.hasAudio) {
             ++plan.skipped;
             continue;
         }
@@ -182,7 +296,7 @@ Plan make(const QList<Source> &sources, const Settings &settings)
         const QString base = fileName(source, int(i) + 1, int(sources.size()), settings.nameTemplate);
         const auto path = [&](int copy) {
             const QString suffix = copy > 1 ? QStringLiteral(" (%1)").arg(copy) : QString();
-            return directory.absoluteFilePath(base + suffix + QLatin1Char('.') + target.suffix);
+            return directory.absoluteFilePath(base + suffix + QLatin1Char('.') + (movie ? box.id : target.suffix));
         };
         QString output = path(1);
         const bool exists = QFileInfo::exists(output);
@@ -211,6 +325,15 @@ Plan make(const QList<Source> &sources, const Settings &settings)
         job.partial = info.dir().absoluteFilePath(QLatin1Char('.') + info.fileName() + QStringLiteral(".part"));
         job.duration = source.info.duration;
         job.row = int(i);
+
+        if (movie) {
+            job.movie = true;
+            job.arguments = movieArguments(source, box, codec, settings, job.partial);
+            for (const QString &subtitle : source.info.subtitles)
+                plan.lostSubtitles += subtitleFor(subtitle, box.id).isEmpty();
+            plan.jobs << job;
+            continue;
+        }
 
         const bool louder = settings.applyGain && std::abs(source.gain) >= 0.05;
         const bool copy = settings.copyUnchanged && !source.part() && !louder && !source.info.hasVideo && settings.sampleRate == 0

@@ -26,7 +26,7 @@ QString tag(const QJsonObject &tags, const char *name)
 QStringList MediaInfo::probeArguments(const QString &path)
 {
     return {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
-            QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name:stream_tags:"
+            QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name,color_transfer:stream_tags:"
                            "stream_disposition=attached_pic"),
             QStringLiteral("-of"), QStringLiteral("json"), QStringLiteral("file:") + path};
 }
@@ -49,12 +49,18 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
             info.hasAudio = true;
             info.codec = stream.value(QLatin1String("codec_name")).toString();
             streamTags = stream.value(QLatin1String("tags")).toObject();
+        } else if (type == QLatin1String("subtitle")) {
+            info.subtitles << stream.value(QLatin1String("codec_name")).toString();
         } else if (type == QLatin1String("video")) {
             const QJsonObject disposition = stream.value(QLatin1String("disposition")).toObject();
-            if (disposition.value(QLatin1String("attached_pic")).toInt())
+            if (disposition.value(QLatin1String("attached_pic")).toInt()) {
                 info.hasCover = true;
-            else
+            } else if (!info.hasVideo) {
                 info.hasVideo = true;
+                const QString transfer = stream.value(QLatin1String("color_transfer")).toString();
+                if (transfer == QLatin1String("smpte2084") || transfer == QLatin1String("arib-std-b67"))
+                    info.hdr = transfer;
+            }
         }
     }
 

@@ -17,7 +17,7 @@ Rectangle {
     readonly property var formats: encoder.formats()
     property var settings: encoder.settings()
     readonly property var format: formats.find(f => f.id === settings.format) ?? formats[0]
-    property var preview: ({ jobs: 0, existing: 0, skipped: 0, lossyAgain: 0, example: "" })
+    property var preview: ({ jobs: 0, existing: 0, skipped: 0, lossyAgain: 0, movies: 0, lostSubtitles: 0, example: "" })
     readonly property bool narrow: width < 560
 
     implicitHeight: foot.implicitHeight + 22 + (encoder.running ? 0 : body.implicitHeight + 16)
@@ -182,6 +182,79 @@ Rectangle {
                     }
                 }
 
+                Label { visible: panel.preview.movies > 0; text: qsTr("動画（%1 本）").arg(panel.preview.movies) }
+                Flow {
+                    id: movies
+                    Layout.fillWidth: true
+                    visible: panel.preview.movies > 0
+                    spacing: 8
+                    readonly property bool on: panel.settings.movies === "convert"
+                    readonly property var boxes: panel.encoder.containers()
+                    readonly property var box: boxes.find(b => b.id === panel.settings.movieContainer) ?? boxes[0]
+                    readonly property string codec: box.codecs.includes(panel.settings.movieCodec)
+                                                    ? panel.settings.movieCodec : box.codecs[0]
+                    readonly property bool gpuReady: panel.encoder.gpuCodecs.includes(codec)
+                    onOnChanged: {
+                        if (on)
+                            panel.encoder.checkGpu()
+                    }
+                    Component.onCompleted: {
+                        if (on)
+                            panel.encoder.checkGpu()
+                    }
+                    Choice {
+                        implicitWidth: 176
+                        Accessible.name: qsTr("動画をどうするか")
+                        options: [
+                            { value: "audio", label: qsTr("音だけ取り出す") },
+                            { value: "convert", label: qsTr("動画のまま変換") },
+                            { value: "skip", label: qsTr("変換しない") }
+                        ]
+                        current: panel.settings.movies
+                        onPicked: value => panel.change("movies", value)
+                    }
+                    Choice {
+                        visible: movies.on
+                        implicitWidth: 120
+                        Accessible.name: qsTr("動画の入れ物")
+                        options: movies.boxes.map(b => ({ value: b.id, label: b.label }))
+                        current: movies.box.id
+                        onPicked: value => panel.change("movieContainer", value)
+                    }
+                    Choice {
+                        visible: movies.on
+                        implicitWidth: 176
+                        Accessible.name: qsTr("映像の形式")
+                        readonly property var labels: ({ h264: qsTr("H.264（どこでも）"), hevc: "HEVC", av1: qsTr("AV1（小さい）"), vp9: "VP9" })
+                        options: movies.box.codecs.map(c => ({ value: c, label: labels[c] }))
+                        current: movies.codec
+                        onPicked: value => panel.change("movieCodec", value)
+                    }
+                    Choice {
+                        visible: movies.on
+                        implicitWidth: 120
+                        Accessible.name: qsTr("画質")
+                        options: [{ value: 0, label: qsTr("きれい") }, { value: 1, label: qsTr("ふつう") }, { value: 2, label: qsTr("小さく") }]
+                        current: panel.settings.movieQuality
+                        onPicked: value => panel.change("movieQuality", value)
+                    }
+                    Choice {
+                        visible: movies.on
+                        implicitWidth: 208
+                        Accessible.name: qsTr("絵の大きさ")
+                        options: [{ value: 0, label: qsTr("大きさは元のまま") }]
+                            .concat([1080, 720, 480].map(h => ({ value: h, label: qsTr("%1p まで縮める").arg(h) })))
+                        current: panel.settings.movieHeight
+                        onPicked: value => panel.change("movieHeight", value)
+                    }
+                    CheckRow {
+                        visible: movies.on && movies.gpuReady
+                        text: qsTr("GPU で速く作る（少し大きくなる）")
+                        checked: panel.settings.movieGpu
+                        onToggled: panel.change("movieGpu", checked)
+                    }
+                }
+
                 Label { text: qsTr("音量") }
                 CheckRow {
                     Layout.fillWidth: true
@@ -262,11 +335,6 @@ Rectangle {
                         onToggled: panel.change("copyUnchanged", checked)
                     }
                     CheckRow {
-                        text: qsTr("動画は音だけ取り出す")
-                        checked: panel.settings.takeAudioFromVideo
-                        onToggled: panel.change("takeAudioFromVideo", checked)
-                    }
-                    CheckRow {
                         text: qsTr("変換後の曲でプレイリストを作る")
                         checked: panel.settings.makePlaylist
                         onToggled: panel.change("makePlaylist", checked)
@@ -298,6 +366,8 @@ Rectangle {
                     parts.push(qsTr("%1 曲は変換しません。").arg(panel.preview.skipped))
                 if (panel.preview.lossyAgain > 0)
                     parts.push(qsTr("%1 曲は圧縮し直すので、音が少し落ちます。").arg(panel.preview.lossyAgain))
+                if (panel.preview.lostSubtitles > 0)
+                    parts.push(qsTr("字幕 %1 本は、この入れ物に入れられないので抜けます。").arg(panel.preview.lostSubtitles))
                 return parts.join(" ")
             }
             color: Theme.ink
@@ -337,7 +407,8 @@ Rectangle {
                 text: measuring ? qsTr("音量を測っています") : qsTr("変換を始める")
                 framed: true
                 onClicked: panel.encoder.start(Object.assign({}, panel.settings, {
-                    applyGain: panel.settings.applyGain && panel.playlist.align
+                    applyGain: panel.settings.applyGain && panel.playlist.align,
+                    movieGpu: panel.settings.movieGpu && movies.gpuReady
                 }))
             }
             FlatButton {

@@ -3,6 +3,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -132,6 +134,146 @@ private slots:
         QCOMPARE(make(two, settings).skipped, 2);
     }
 
+    void moviesStayMovies()
+    {
+        Settings settings;
+        settings.directory = QStringLiteral("/無い");
+        settings.movies = Movies::Convert;
+        Source movie = song(QStringLiteral("/海.mkv"), "opus");
+        movie.info.hasVideo = true;
+        movie.info.hasAudio = false; // 音が無くても変換する
+        movie.info.subtitles = {QStringLiteral("hdmv_pgs_subtitle"), QStringLiteral("subrip")};
+        Plan plan = make({movie, song(QStringLiteral("/a.flac"))}, settings);
+        QCOMPARE(plan.jobs.size(), 2);
+        QCOMPARE(plan.movies, 1);
+        QCOMPARE(plan.lostSubtitles, 1); // 絵の字幕は MP4 に入らない
+        QVERIFY(plan.jobs[0].movie && !plan.jobs[1].movie);
+        QVERIFY(plan.jobs[0].output.endsWith(QStringLiteral(".mp4")));
+        QVERIFY(plan.jobs[0].arguments.join(QLatin1Char(' ')).contains(QStringLiteral("-map 0:s:1 -c:s:0 mov_text")));
+        settings.movieContainer = QStringLiteral("webm"); // H.264 は入れられないので、入れられる形式に替わる
+        QVERIFY(make({movie}, settings).jobs[0].arguments.contains(QStringLiteral("libvpx-vp9")));
+        settings.movieContainer = QStringLiteral("mkv");
+        plan = make({movie}, settings);
+        QCOMPARE(plan.lostSubtitles, 0);
+        QVERIFY(plan.jobs[0].arguments.contains(QStringLiteral("libx264")));
+    }
+
+    // 本物の ffmpeg で、入れ物と映像の形式を全部通す
+    void moviesReallyConvert_data()
+    {
+        QTest::addColumn<QString>("box");
+        QTest::addColumn<QString>("codec");
+        for (const Container &c : containers()) {
+            for (const QString &codec : c.codecs)
+                QTest::addRow("%s %s", qPrintable(c.id), qPrintable(codec)) << c.id << codec;
+        }
+    }
+    void moviesReallyConvert()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        QFETCH(QString, box);
+        QFETCH(QString, codec);
+        const auto run = [](const QString &program, const QStringList &arguments) {
+            QProcess p;
+            p.start(program, arguments);
+            p.waitForFinished(60000);
+            return QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+        };
+        static QTemporaryDir dir;
+        const QString source = dir.filePath(QStringLiteral("元 1.mkv"));
+        if (!QFileInfo::exists(source)) {
+            QFile srt(dir.filePath(QStringLiteral("s.srt")));
+            QVERIFY(srt.open(QIODevice::WriteOnly));
+            srt.write("1\n00:00:00,000 --> 00:00:01,000\nこんにちは\n");
+            srt.close();
+            QFile chapters(dir.filePath(QStringLiteral("c.txt")));
+            QVERIFY(chapters.open(QIODevice::WriteOnly));
+            chapters.write(";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=500\ntitle=a\n"
+                           "[CHAPTER]\nTIMEBASE=1/1000\nSTART=500\nEND=1000\ntitle=b\n");
+            chapters.close();
+            // 縦が 2 で割り切れず、音は 5.1ch と 2ch の 2 本
+            QCOMPARE(run(QStringLiteral("ffmpeg"),
+                         {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
+                          QStringLiteral("-i"), QStringLiteral("testsrc2=s=322x241:r=10:d=1"), QStringLiteral("-f"),
+                          QStringLiteral("lavfi"), QStringLiteral("-i"),
+                          QStringLiteral("anoisesrc=d=1:a=0.1,aformat=channel_layouts=5.1(side)"), QStringLiteral("-f"),
+                          QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("sine=d=1"), QStringLiteral("-i"),
+                          srt.fileName(), QStringLiteral("-i"), chapters.fileName(), QStringLiteral("-map"), QStringLiteral("0"),
+                          QStringLiteral("-map"), QStringLiteral("1"), QStringLiteral("-map"), QStringLiteral("2"),
+                          QStringLiteral("-map"), QStringLiteral("3"), QStringLiteral("-map_chapters"), QStringLiteral("4"),
+                          QStringLiteral("-c:v"), QStringLiteral("ffv1"), QStringLiteral("-c:a"), QStringLiteral("flac"),
+                          QStringLiteral("-c:s"), QStringLiteral("srt"), source}),
+                     QString());
+        }
+        Settings settings;
+        settings.directory = dir.path();
+        settings.movies = Movies::Convert;
+        settings.movieContainer = box;
+        settings.movieCodec = codec;
+        settings.movieHeight = 120;
+        const auto info = MediaInfo::parseProbe(run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(source)).toUtf8());
+        QVERIFY(info);
+        QCOMPARE(info->subtitles, QStringList{QStringLiteral("subrip")});
+        const Plan plan = make({Source{source, *info, -3}}, settings);
+        QStringList arguments = plan.jobs[0].arguments;
+        const QString errors = run(QStringLiteral("ffmpeg"), arguments);
+        QVERIFY2(!errors.contains(QStringLiteral("rror")), qPrintable(errors));
+        const QString out = run(QStringLiteral("ffprobe"),
+            {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_chapters"), QStringLiteral("-show_entries"),
+             QStringLiteral("stream=codec_type,codec_name,width,height"), QStringLiteral("-of"), QStringLiteral("compact"),
+             plan.jobs[0].partial});
+        QVERIFY2(out.contains(QStringLiteral("codec_name=%1|").arg(codec)), qPrintable(out));
+        QVERIFY2(out.contains(QStringLiteral("height=120")), qPrintable(out));
+        QCOMPARE(out.count(QStringLiteral("codec_type=audio")), 2);
+        QCOMPARE(out.count(QStringLiteral("codec_type=subtitle")), 1);
+        QCOMPARE(out.count(QStringLiteral("chapter|")), 2);
+    }
+
+    // H.264 にする時だけ、HDR を普通の明るさに直す
+    void hdrBecomesOrdinary_data()
+    {
+        QTest::addColumn<QString>("codec");
+        QTest::addColumn<QString>("transfer");
+        QTest::addRow("h264 pq") << QStringLiteral("h264") << QStringLiteral("smpte2084");
+        QTest::addRow("h264 hlg") << QStringLiteral("h264") << QStringLiteral("arib-std-b67");
+        QTest::addRow("hevc pq") << QStringLiteral("hevc") << QStringLiteral("smpte2084");
+        QTest::addRow("av1 pq") << QStringLiteral("av1") << QStringLiteral("smpte2084");
+    }
+    void hdrBecomesOrdinary()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        QFETCH(QString, codec);
+        QFETCH(QString, transfer);
+        const auto run = [](const QString &program, const QStringList &arguments) {
+            QProcess p;
+            p.start(program, arguments);
+            p.waitForFinished(60000);
+            return p.readAllStandardOutput() + p.readAllStandardError();
+        };
+        QTemporaryDir dir;
+        const QString source = dir.filePath(QStringLiteral("hdr.mkv"));
+        QCOMPARE(run(QStringLiteral("ffmpeg"),
+                     QStringLiteral("-v error -f lavfi -i testsrc2=s=320x240:r=5:d=1,format=yuv420p10le -c:v libx265 -x265-params "
+                                    "log-level=error:colorprim=bt2020:transfer=%1:colormatrix=bt2020nc")
+                             .arg(transfer).split(QLatin1Char(' ')) << source),
+                 QByteArray());
+        const auto info = MediaInfo::parseProbe(run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(source)));
+        QVERIFY(info);
+        QCOMPARE(info->hdr, transfer);
+        Settings settings;
+        settings.directory = dir.path();
+        settings.movies = Movies::Convert;
+        settings.movieCodec = codec;
+        const Plan plan = make({Source{source, *info}}, settings);
+        const QByteArray log = run(QStringLiteral("ffmpeg"), plan.jobs[0].arguments);
+        QVERIFY2(!log.contains("rror"), log);
+        const auto after = MediaInfo::parseProbe(run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(plan.jobs[0].partial)));
+        QVERIFY(after && after->hasVideo);
+        QCOMPARE(after->hdr, codec == QLatin1String("h264") ? QString() : transfer);
+    }
+
     void arguments()
     {
         Settings settings;
@@ -169,10 +311,10 @@ private slots:
         Source movie = song(QStringLiteral("/a.mp4"), "aac");
         movie.info.hasVideo = true;
         QCOMPARE(make({movie}, settings).jobs.size(), 1);
-        settings.takeAudioFromVideo = false;
+        settings.movies = Movies::Skip;
         QCOMPARE(make({movie}, settings).skipped, 1);
         movie.info.hasAudio = false;
-        settings.takeAudioFromVideo = true;
+        settings.movies = Movies::Audio;
         QCOMPARE(make({movie}, settings).skipped, 1);
     }
 };

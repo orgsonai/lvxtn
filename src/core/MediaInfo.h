@@ -20,6 +20,8 @@ struct MediaInfo {
     bool hasAudio = false;
     bool hasVideo = false; // ジャケットは含まない
     bool hasCover = false;
+    QString hdr; // HDR の明るさの決まり（smpte2084 か arib-std-b67）。普通の動画は空
+    QStringList subtitles; // 中に入っている字幕の形式。並びはファイルの中の順
 
     static QStringList probeArguments(const QString &path);
     static std::optional<MediaInfo> parseProbe(const QByteArray &json);

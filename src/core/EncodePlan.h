@@ -25,6 +25,17 @@ struct Format {
 const QList<Format> &formats();
 const Format &format(const QString &id); // 知らない名前なら先頭
 
+// 動画のまま変換する時の入れ物と、中に入れられる映像の形式
+struct Container {
+    QString id; // mp4 / mkv / webm。拡張子も同じ
+    QString label;
+    QString muxer;
+    QStringList codecs; // h264 / hevc / av1 / vp9。先頭が最初の値
+};
+const QList<Container> &containers();
+const Container &container(const QString &id); // 知らない名前なら先頭
+
+enum class Movies { Audio, Convert, Skip }; // 音だけ取り出す / 動画のまま変換 / 飛ばす
 enum class Existing { Rename, Skip, Overwrite };
 
 struct Settings {
@@ -36,7 +47,12 @@ struct Settings {
     QString nameTemplate = QStringLiteral("{番号} {曲名}");
     bool applyGain = true;
     bool copyUnchanged = false; // 形式が同じで音量も変えない曲は、そのまま写す
-    bool takeAudioFromVideo = true;
+    Movies movies = Movies::Audio;
+    QString movieContainer = QStringLiteral("mp4");
+    QString movieCodec = QStringLiteral("h264");
+    int movieQuality = 1; // 0 きれい、1 ふつう、2 小さく
+    int movieHeight = 0;  // 短い辺をこの大きさまで縮める。0 は元のまま。大きくはしない
+    bool movieGpu = false; // NVIDIA の GPU で作る
     Existing existing = Existing::Rename;
 };
 
@@ -55,6 +71,7 @@ struct Job {
     QString partial; // 書いている途中の名前
     QStringList arguments; // 空なら、そのまま写す
     double duration = 0;
+    bool movie = false; // 動画のまま。重いので 1 本ずつ動かす
     int row = -1; // 元の並びの何番目か
 };
 
@@ -62,6 +79,8 @@ struct Plan {
     QList<Job> jobs;
     int existing = 0; // 保存先に同じ名前があった数
     int skipped = 0;  // 音が無い・動画を飛ばす設定・同じ名前を飛ばす設定
+    int movies = 0;    // 並びにある動画の数。飛ばすものも含む
+    int lostSubtitles = 0; // 入れ物が対応していなくて、入れられない字幕の数
     int lossyAgain = 0; // 圧縮済みの曲を、また圧縮する数
 };
 

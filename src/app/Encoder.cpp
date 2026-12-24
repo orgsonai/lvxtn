@@ -35,12 +35,29 @@ EncodePlan::Settings fromMap(const QVariantMap &map)
     s.nameTemplate = map.value(QStringLiteral("nameTemplate"), s.nameTemplate).toString();
     s.applyGain = map.value(QStringLiteral("applyGain"), s.applyGain).toBool();
     s.copyUnchanged = map.value(QStringLiteral("copyUnchanged"), s.copyUnchanged).toBool();
-    s.takeAudioFromVideo = map.value(QStringLiteral("takeAudioFromVideo"), s.takeAudioFromVideo).toBool();
+    const QString movies = map.value(QStringLiteral("movies")).toString();
+    s.movies = movies == QLatin1String("convert") ? EncodePlan::Movies::Convert
+        : movies == QLatin1String("skip")         ? EncodePlan::Movies::Skip
+                                                  : EncodePlan::Movies::Audio;
+    s.movieContainer = map.value(QStringLiteral("movieContainer"), s.movieContainer).toString();
+    s.movieCodec = map.value(QStringLiteral("movieCodec"), s.movieCodec).toString();
+    s.movieQuality = map.value(QStringLiteral("movieQuality"), s.movieQuality).toInt();
+    s.movieHeight = map.value(QStringLiteral("movieHeight"), s.movieHeight).toInt();
+    s.movieGpu = map.value(QStringLiteral("movieGpu"), s.movieGpu).toBool();
     const QString existing = map.value(QStringLiteral("existing")).toString();
     s.existing = existing == QLatin1String("skip") ? EncodePlan::Existing::Skip
         : existing == QLatin1String("overwrite")   ? EncodePlan::Existing::Overwrite
                                                    : EncodePlan::Existing::Rename;
     return s;
+}
+
+// 前の版は「動画は音だけ取り出す」の入り切りだけだった。今の項目に読み替える
+QVariantMap upgraded(QVariantMap map)
+{
+    const QVariant old = map.take(QStringLiteral("takeAudioFromVideo"));
+    if (old.isValid() && !map.contains(QStringLiteral("movies")))
+        map.insert(QStringLiteral("movies"), old.toBool() ? QStringLiteral("audio") : QStringLiteral("skip"));
+    return map;
 }
 
 } // namespace
@@ -50,6 +67,34 @@ Encoder::Encoder(PlaylistModel *playlist, TaskPool *pool)
     , m_playlist(playlist)
     , m_pool(pool)
 {
+    m_moviePool.setLimit(1);
+}
+
+QVariantList Encoder::containers() const
+{
+    QVariantList list;
+    for (const EncodePlan::Container &c : EncodePlan::containers())
+        list << QVariantMap{{QStringLiteral("id"), c.id}, {QStringLiteral("label"), c.label}, {QStringLiteral("codecs"), c.codecs}};
+    return list;
+}
+
+void Encoder::checkGpu()
+{
+    if (std::exchange(m_gpuChecked, true))
+        return;
+    // ffmpeg が形式を知っていても、GPU が無かったり古かったりすると作れない。小さな絵で本当に試す
+    for (const char *codec : {"h264", "hevc", "av1"}) {
+        const QString name = QString::fromLatin1(codec);
+        m_pool->add(this, QStringLiteral("ffmpeg"),
+                    QStringLiteral("-v error -nostdin -f lavfi -i color=s=320x240:d=0.2 -c:v %1_nvenc -f null -")
+                        .arg(name).split(QLatin1Char(' ')),
+                    [this, name](const TaskPool::Result &result) {
+                        if (!result.ok)
+                            return;
+                        m_gpuCodecs << name;
+                        emit gpuCodecsChanged();
+                    });
+    }
 }
 
 QVariantList Encoder::formats() const
@@ -80,10 +125,15 @@ QVariantMap Encoder::settings() const
                     {QStringLiteral("nameTemplate"), d.nameTemplate},
                     {QStringLiteral("applyGain"), d.applyGain},
                     {QStringLiteral("copyUnchanged"), d.copyUnchanged},
-                    {QStringLiteral("takeAudioFromVideo"), d.takeAudioFromVideo},
+                    {QStringLiteral("movies"), QStringLiteral("audio")},
+                    {QStringLiteral("movieContainer"), d.movieContainer},
+                    {QStringLiteral("movieCodec"), d.movieCodec},
+                    {QStringLiteral("movieQuality"), d.movieQuality},
+                    {QStringLiteral("movieHeight"), d.movieHeight},
+                    {QStringLiteral("movieGpu"), d.movieGpu},
                     {QStringLiteral("existing"), QStringLiteral("rename")},
                     {QStringLiteral("makePlaylist"), true}};
-    map.insert(QSettings().value(QStringLiteral("encode")).toMap());
+    map.insert(upgraded(QSettings().value(QStringLiteral("encode")).toMap()));
     map.insert(QStringLiteral("onlySelected"), false); // これだけは毎回選ぶ
     return map;
 }
@@ -96,7 +146,7 @@ QStringList Encoder::presets() const
 QVariantMap Encoder::preset(const QString &name) const
 {
     QVariantMap map = settings(); // 後の版で増えた項目は、今の値のままにする
-    map.insert(QSettings().value(QStringLiteral("encodePresets")).toMap().value(name).toMap());
+    map.insert(upgraded(QSettings().value(QStringLiteral("encodePresets")).toMap().value(name).toMap()));
     return map;
 }
 
@@ -104,7 +154,7 @@ QString Encoder::presetOf(const QVariantMap &settings) const
 {
     const QVariantMap all = QSettings().value(QStringLiteral("encodePresets")).toMap();
     for (auto it = all.cbegin(); it != all.cend(); ++it) {
-        const QVariantMap saved = it.value().toMap();
+        const QVariantMap saved = upgraded(it.value().toMap());
         bool same = true;
         for (auto row = saved.cbegin(); row != saved.cend(); ++row)
             same = same && settings.value(row.key()) == row.value();
@@ -157,6 +207,8 @@ QVariantMap Encoder::preview(const QVariantMap &settings) const
             {QStringLiteral("existing"), p.existing},
             {QStringLiteral("skipped"), p.skipped},
             {QStringLiteral("lossyAgain"), p.lossyAgain},
+            {QStringLiteral("movies"), p.movies},
+            {QStringLiteral("lostSubtitles"), p.lostSubtitles},
             {QStringLiteral("example"),
              p.jobs.isEmpty() ? QString() : QFileInfo(p.jobs.first().output).fileName()}};
 }
@@ -217,7 +269,7 @@ void Encoder::launch(int index)
     const QString program = copy ? QStringLiteral("cp") : QStringLiteral("ffmpeg");
     const QStringList arguments =
         copy ? QStringList{QStringLiteral("--"), item.job.source, item.job.partial} : item.job.arguments;
-    const int task = m_pool->add(
+    const int task = poolOf(index).add(
         this, program, arguments,
         [this, index](const TaskPool::Result &result) {
             const QString log = QString::fromUtf8(result.log).trimmed().section(QLatin1Char('\n'), -1);
@@ -303,7 +355,7 @@ void Encoder::stop()
     QList<int> order = tasks.keys();
     std::sort(order.begin(), order.end(), std::greater<>());
     for (int index : std::as_const(order)) {
-        m_pool->cancel(tasks.value(index));
+        poolOf(index).cancel(tasks.value(index));
         Item &item = m_jobs[index];
         QFile::remove(item.job.partial);
         item.state = Stopped;
