@@ -264,6 +264,20 @@ private slots:
         QCOMPARE(asked(), QStringList{QStringLiteral("start ") + promised});
     }
 
+    void playsSongsInGivenOrder()
+    {
+        QString next;
+        connect(m_session.get(), &Session::queueMusic, this,
+                [&next](const QString &path, double) { next = QFileInfo(path).fileName(); });
+        m_session->playSongs({at(QStringLiteral("10.mp3")), at(QStringLiteral("1.mp3"))}, at(QStringLiteral("10.mp3")));
+        QCOMPARE(m_session->musicPath(), at(QStringLiteral("10.mp3")));
+        QCOMPARE(next, QStringLiteral("1.mp3"));
+        m_session->musicEnded();
+        QCOMPARE(m_session->musicPath(), at(QStringLiteral("1.mp3")));
+        m_session->playSongs({at(QStringLiteral("ない.mp3"))}, at(QStringLiteral("ない.mp3")));
+        QCOMPARE(m_session->musicPath(), at(QStringLiteral("1.mp3")));
+    }
+
     void stopsAtEndWhileMakingLyrics()
     {
         QString next;

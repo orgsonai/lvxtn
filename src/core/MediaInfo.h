@@ -14,6 +14,8 @@ struct MediaInfo {
     QString title;
     QString artist;
     QString album;
+    QString albumArtist; // 何人もの曲が入ったアルバムの、代表の名前。TrackCache には残さない
+    QString disc;
     QString track; // "3/9" のような形のこともある
     QString codec;
     double duration = 0;

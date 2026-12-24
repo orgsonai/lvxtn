@@ -95,7 +95,7 @@ private slots:
         for (int i = 0; i < 400; ++i) {
             const int n = i * 7 % 10;
             cache.around(m_files, n, i % 3 ? 1 : -1, 4, 100000);
-            pool.start([&, n] { wrong += cache.get(m_files[n]).pixelColor(1, 1).red() != n * 20; });
+            pool.start([&, n, path = m_files.at(n)] { wrong += cache.get(path).pixelColor(1, 1).red() != n * 20; });
         }
         pool.waitForDone();
         cache.wait();

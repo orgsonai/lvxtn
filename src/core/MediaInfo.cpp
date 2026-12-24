@@ -74,6 +74,12 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
     info.artist = read("artist");
     info.album = read("album");
     info.track = read("track");
+    info.albumArtist = read("album_artist");
+    if (info.albumArtist.isEmpty())
+        info.albumArtist = read("albumartist");
+    info.disc = read("disc");
+    if (info.disc.isEmpty())
+        info.disc = read("discnumber");
     return info;
 }
 

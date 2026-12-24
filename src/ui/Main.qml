@@ -14,6 +14,8 @@ ApplicationWindow {
     property bool muted: false // 起動し直すと戻る。音が出ない理由が分からなくならないように
     readonly property real loudness: muted ? 0 : volume
     property bool listShown: true
+    readonly property bool paneShown: listShown && barShown && (wide || !making)
+    property bool searchingSongs: false // 一覧の場所に、フォルダではなく曲探しを出す
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
     readonly property var prefs: core.preferences.values
@@ -27,7 +29,7 @@ ApplicationWindow {
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
                                     && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
-    readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered
+    readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
     readonly property AnimatedPicture animation: core.kind === "image"
@@ -184,6 +186,11 @@ ApplicationWindow {
             core.preferences.set("list.shown", listShown)
             break
         case "view.lyrics": toggleLyrics(); break
+        case "library.open":
+            searchingSongs = true
+            listShown = true
+            library.begin()
+            break
         case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
         case "video.zoomIn":
@@ -713,7 +720,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.topMargin: window.overlay ? 0 : tabs.height
             anchors.bottomMargin: window.overlay ? 0 : bar.height
-            anchors.leftMargin: pane.visible && window.wide && !window.overlay ? pane.width : 0
+            anchors.leftMargin: window.paneShown && window.wide && !window.overlay ? pane.width : 0
             // 横に並べている欄の幅。映像はその分だけ狭くする
             readonly property real sideWidth: editor.beside ? editor.width : songView.beside ? songView.width : tracks.beside ? tracks.width
                                               : parts.beside ? parts.width : colors.beside ? colors.width : 0
@@ -1079,12 +1086,26 @@ ApplicationWindow {
             width: window.wide ? 280 : parent.width
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
-            visible: window.listShown && window.barShown && (window.wide || !window.making)
+            visible: window.paneShown && !window.searchingSongs
             HoverHandler { id: paneHover }
+            onSearchAsked: window.run("library.open")
             onDone: {
                 stage.forceActiveFocus()
                 if (!window.wide && core.kind !== "")
                     window.listShown = false
+            }
+        }
+
+        LibraryPane {
+            id: library
+            anchors.fill: pane
+            session: core
+            visible: window.paneShown && window.searchingSongs
+            HoverHandler { id: libraryHover }
+            onDone: pane.done()
+            onClosed: {
+                window.searchingSongs = false
+                stage.forceActiveFocus()
             }
         }
 

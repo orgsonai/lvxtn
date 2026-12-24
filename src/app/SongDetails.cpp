@@ -66,6 +66,8 @@ void SongDetails::open(const QString &path, bool part)
     stop();
     m_part = part;
     m_path = path;
+    m_title.clear();
+    m_artist.clear();
 
     const QDir dir = QFileInfo(path).dir();
     const QStringList files = dir.entryList(QDir::Files);
@@ -107,6 +109,11 @@ void SongDetails::readInside()
                 setLyrics(Lyrics::parse(inside));
         }
         const auto info = MediaInfo::parseProbe(json);
+        if (info && !m_part) {
+            m_title = info->title;
+            m_artist = info->artist;
+            emit namesChanged();
+        }
         if (info && info->hasCover)
             readCover();
         else

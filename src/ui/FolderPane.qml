@@ -12,6 +12,7 @@ Rectangle {
 
     required property var session
     signal done // 画面へ戻る
+    signal searchAsked // 曲を探したい
 
     implicitWidth: 280
     color: Theme.surface
@@ -39,6 +40,11 @@ Rectangle {
                 color: Theme.ink
                 font.pixelSize: Theme.textSize
                 elide: Text.ElideMiddle
+            }
+            FlatButton {
+                text: qsTr("曲を探す")
+                glyph: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l5 5"
+                onClicked: pane.searchAsked()
             }
             FlatButton {
                 text: qsTr("プレイリスト")
@@ -191,12 +197,12 @@ Rectangle {
 
         property string path: ""
         property bool addable: false
-        property var lists: []
 
         function showFor(path, kind) {
             rowMenu.path = path
             addable = kind === "audio" || kind === "video" || kind === "folder" || kind === "playlist"
-            lists = pane.session.playlists().filter(l => l.path !== path)
+            addMenu.paths = [path]
+            addMenu.lists = pane.session.playlists().filter(l => l.path !== path)
             popup()
         }
 
@@ -204,24 +210,10 @@ Rectangle {
             text: qsTr("新しいタブで開く")
             onTriggered: pane.session.open(rowMenu.path, true)
         }
-        Menu {
+        AddToListMenu {
             id: addMenu
-            title: qsTr("プレイリストに足す")
+            session: pane.session
             enabled: rowMenu.addable
-            MenuItem {
-                text: qsTr("新しいプレイリスト")
-                onTriggered: pane.session.addToPlaylist("", [rowMenu.path])
-            }
-            Instantiator {
-                model: rowMenu.lists
-                delegate: MenuItem {
-                    required property var modelData
-                    text: modelData.name
-                    onTriggered: pane.session.addToPlaylist(modelData.path, [rowMenu.path])
-                }
-                onObjectAdded: (index, object) => addMenu.insertItem(index + 1, object as MenuItem)
-                onObjectRemoved: (index, object) => addMenu.removeItem(object as MenuItem)
-            }
         }
     }
 

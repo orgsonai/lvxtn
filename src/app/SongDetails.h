@@ -32,6 +32,10 @@ public:
     Q_INVOKABLE void reload(); // 歌詞のファイルが替わった
     const Lyrics &lyrics() const { return m_lyrics; }
 
+    // 曲の中に書いてある名前。まだ読んでいないか、書いていなければ空
+    QString title() const { return m_title; }
+    QString artist() const { return m_artist; }
+
     QStringList lines() const { return m_lines; }
     bool timed() const { return m_timed; }
     QUrl cover() const { return m_cover; }
@@ -50,6 +54,7 @@ signals:
     void lyricsChanged();
     void coverChanged();
     void loadingChanged();
+    void namesChanged();
 
 private:
     void setLyrics(const Lyrics &lyrics);
@@ -61,6 +66,8 @@ private:
     void stop();
 
     QString m_path;
+    QString m_title;
+    QString m_artist;
     bool m_part = false;
     Lyrics m_lyrics;
     QStringList m_lines;

@@ -42,6 +42,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     , m_colors(dataDirectory(dataDir) + QStringLiteral("/colors.json"))
     , m_photo(dataDirectory(dataDir))
     , m_lyricMaker(dataDirectory(dataDir) + QStringLiteral("/lyrics.json"))
+    , m_library(dataDirectory(dataDir) + QStringLiteral("/library.json"))
 {
     QDir().mkpath(m_home);
     Tab first = makeTab();
@@ -61,6 +62,7 @@ Session::Session(QObject *parent, const QString &dataDir)
             queueNext();
     });
 
+    connect(&m_song, &SongDetails::namesChanged, this, &Session::playbackChanged);
     connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
 
     m_save.setSingleShot(true);
@@ -577,14 +579,14 @@ QString Session::musicTitle() const
 {
     if (m_source && m_source->current() >= 0)
         return m_source->data(m_source->index(m_source->current()), PlaylistModel::TitleRole).toString();
-    return QFileInfo(m_musicPath).fileName();
+    return m_song.title().isEmpty() ? QFileInfo(m_musicPath).fileName() : m_song.title();
 }
 
 QString Session::musicArtist() const
 {
     if (m_source && m_source->current() >= 0)
         return m_source->data(m_source->index(m_source->current()), PlaylistModel::ArtistRole).toString();
-    return {};
+    return m_song.artist();
 }
 
 double Session::currentGain() const
@@ -670,6 +672,15 @@ void Session::playFile(const QString &path)
     m_musicPath = path;
     m_shuffle.start(musicKey());
     startCurrentMusic(true);
+}
+
+void Session::playSongs(const QStringList &songs, const QString &path)
+{
+    open(path);
+    if (m_source || m_musicPath != path)
+        return; // 開けなかった
+    m_queue = songs;
+    queueNext();
 }
 
 QString Session::musicKey() const

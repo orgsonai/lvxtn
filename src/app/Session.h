@@ -10,6 +10,7 @@
 #include "SectionBook.h"
 #include "Shuffle.h"
 #include "SongDetails.h"
+#include "SongLibrary.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 #include "WatchLog.h"
@@ -39,6 +40,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
+    Q_PROPERTY(SongLibrary *library READ library CONSTANT)
     Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
     Q_PROPERTY(PhotoEditor *photo READ photo CONSTANT)
     Q_PROPERTY(SectionBook *sections READ sections CONSTANT)
@@ -73,6 +75,9 @@ public:
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
     ColorBook *colors() { return &m_colors; }
+    SongLibrary *library() { return &m_library; }
+    // path を鳴らし、その後は songs の並びで続ける
+    Q_INVOKABLE void playSongs(const QStringList &songs, const QString &path);
     LyricMaker *lyricMaker() { return &m_lyricMaker; }
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
     Q_INVOKABLE void makeLyrics();
@@ -217,6 +222,7 @@ private:
     ColorBook m_colors;
     PhotoEditor m_photo;
     LyricMaker m_lyricMaker;
+    SongLibrary m_library;
     FolderModel m_folder;
     QList<Tab> m_tabs;
     int m_current = 0;
