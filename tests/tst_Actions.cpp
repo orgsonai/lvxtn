@@ -107,7 +107,7 @@ private slots:
         QCOMPARE(Actions::describe(id("Ctrl++")), id("Ctrl + +"));
         QCOMPARE(Actions::describe(id("Alt+MouseLeftDouble")), QStringLiteral("Alt + 左ダブルクリック"));
         const Actions actions;
-        QCOMPARE(actions.hiddenBy(id("volume.up"), id("Up")), (QStringList{id("playlist.selectUp"), id("disc.up")}));
+        QCOMPARE(actions.hiddenBy(id("volume.up"), id("Up")), (QStringList{id("playlist.selectUp"), id("making.up"), id("disc.up")}));
     }
 
     void mouseCanDoAnything()

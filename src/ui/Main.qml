@@ -39,6 +39,8 @@ ApplicationWindow {
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
     property ImageState look: null // 今のタブの画像か動画の見せ方
+    property string makingAt: "" // 作り始めた時に画面にあったもの
+    readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
 
@@ -72,6 +74,35 @@ ApplicationWindow {
         case "file.openDisc": core.open("/dev/sr0"); break
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
+        case "lyrics.make":
+            makingAt = core.path
+            core.makeLyrics()
+            break
+        case "making.mark":
+            if (!music.paused && !music.ended)
+                core.lyricMaker.mark(music.exactPosition())
+            else
+                flash.show(qsTr("曲が止まっています"))
+            break
+        case "making.finish": core.lyricMaker.finish(music.exactPosition()); break
+        case "making.undo":
+            if (core.lyricMaker.canUndo) {
+                core.lyricMaker.undo()
+                music.seekTo(core.lyricMaker.resumeAt())
+            }
+            break
+        case "making.toggle": core.toggleMusic(); break
+        case "making.back": music.seekBy(-2); break
+        case "making.forward": music.seekBy(2); break
+        case "making.up": core.lyricMaker.step(-1); break
+        case "making.down": core.lyricMaker.step(1); break
+        case "making.earlier": core.lyricMaker.nudge(-0.01); break
+        case "making.later": core.lyricMaker.nudge(0.01); break
+        case "making.muchEarlier": core.lyricMaker.nudge(-0.1); break
+        case "making.muchLater": core.lyricMaker.nudge(0.1); break
+        case "making.clear": core.lyricMaker.clearHere(); break
+        case "making.save": lyricPane.save(); break
+        case "making.close": lyricPane.leave(); break
         case "edit.open":
             if (animation)
                 core.message = qsTr("動く画像は、最初の 1 枚だけを編集します。")
@@ -424,6 +455,8 @@ ApplicationWindow {
     }
 
     function sceneNow(): int {
+        if (making)
+            return Actions.LyricMaking
         let context = Actions.Common
         if (discMenu)
             context = Actions.DiscMenu
@@ -536,11 +569,16 @@ ApplicationWindow {
         onCurrentChanged: {
             window.settingsShown = false
             core.photo.close()
+            if (window.making)
+                lyricPane.leave()
             window.findMovie()
         }
         onStageChanged: {
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
+            // 一覧から別のものを開いた。覆ったままだと、開いたものが見えない
+            if (window.making && core.path !== window.makingAt)
+                lyricPane.leave()
             if (core.kind !== "image")
                 core.readAhead() // 読んでおいた分を捨てる
             window.findMovie()
@@ -905,6 +943,7 @@ ApplicationWindow {
             // 変えた値を少しの間だけ出す
             Rectangle {
                 id: flash
+                z: 1 // 歌詞作りの上にも出す
                 function show(text: string, time = 1500) {
                     said.text = text
                     fading.interval = time
@@ -939,6 +978,7 @@ ApplicationWindow {
                 visible: window.lyricsShown && !colors.visible && !editor.visible
                 large: window.songAlone
                 song: core.song
+                onMakeAsked: window.run("lyrics.make")
                 player: music
                 title: core.musicTitle
                 Rectangle {
@@ -959,11 +999,27 @@ ApplicationWindow {
                 }
             }
 
+            LyricMakerView {
+                id: lyricPane
+                anchors.fill: parent
+                visible: window.making
+                maker: core.lyricMaker
+                player: music
+                title: core.musicTitle
+                song: core.musicPath
+                actions: keymap
+                onRun: action => window.run(action)
+                onSaid: text => flash.show(text, 3000)
+                onFailed: reason => core.message = reason
+                onSaved: core.song.reload()
+                onDone: stage.forceActiveFocus()
+            }
+
             // 画面に出すものが無い時
             Column {
                 anchors.centerIn: parent
                 width: Math.min(500, parent.width - 48)
-                visible: (core.kind === "" || core.kind === "audio") && !window.songAlone
+                visible: (core.kind === "" || core.kind === "audio") && !window.songAlone && !window.making
                 spacing: 20
 
                 Text {
@@ -1005,7 +1061,7 @@ ApplicationWindow {
             width: window.wide ? 280 : parent.width
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
-            visible: window.listShown && window.barShown
+            visible: window.listShown && window.barShown && (window.wide || !window.making)
             HoverHandler { id: paneHover }
             onDone: {
                 stage.forceActiveFocus()

@@ -262,6 +262,26 @@ private slots:
         QCOMPARE(asked(), QStringList{QStringLiteral("start ") + promised});
     }
 
+    void stopsAtEndWhileMakingLyrics()
+    {
+        QString next;
+        connect(m_session.get(), &Session::queueMusic, this,
+                [&next](const QString &path, double) { next = QFileInfo(path).fileName(); });
+        m_session->makeLyrics(); // 曲が無い
+        QCOMPARE(m_session->lyricMaker()->path(), QString());
+        openFile(QStringLiteral("1.mp3"));
+        m_session->makeLyrics();
+        QCOMPARE(m_session->lyricMaker()->path(), at(QStringLiteral("1.mp3")));
+        QCOMPARE(next, QString());
+        asked();
+        m_session->musicEnded();
+        QCOMPARE(m_session->musicPath(), at(QStringLiteral("1.mp3")));
+        QVERIFY(!m_session->musicPlaying());
+        QCOMPARE(asked(), QStringList());
+        m_session->lyricMaker()->close();
+        QCOMPARE(next, QStringLiteral("2.mp3"));
+    }
+
     void shuffleHearsEverySongOnce()
     {
         m_session->preferences()->set(QStringLiteral("music.shuffle"), true);

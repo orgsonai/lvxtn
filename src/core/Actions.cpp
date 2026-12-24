@@ -162,6 +162,23 @@ QList<Actions::Action> Actions::defaults()
         {text("video.previousFrame"), text("コマ戻し"), Video, {key(Qt::Key_Comma)}},
         {text("video.discMenu"), text("ディスクのメニューへ"), Video, {key(Qt::Key_M)}},
 
+        {text("lyrics.make"), text("歌詞に時刻を付ける"), Common, {key(Qt::Key_K, ctrl)}},
+        {text("making.mark"), text("時刻を付ける"), LyricMaking, {key(Qt::Key_Space)}},
+        {text("making.finish"), text("歌い終わりを付ける"), LyricMaking, {key(Qt::Key_Return), key(Qt::Key_Enter)}},
+        {text("making.undo"), text("1 つ戻して、少し前から聴く"), LyricMaking, {key(Qt::Key_Backspace), key(Qt::Key_Z, ctrl)}},
+        {text("making.toggle"), text("再生 / 一時停止（歌詞作り）"), LyricMaking, {key(Qt::Key_P)}},
+        {text("making.back"), text("2 秒戻る"), LyricMaking, {key(Qt::Key_Left)}},
+        {text("making.forward"), text("2 秒進む"), LyricMaking, {key(Qt::Key_Right)}},
+        {text("making.up"), text("前の行へ"), LyricMaking, {key(Qt::Key_Up)}},
+        {text("making.down"), text("次の行へ"), LyricMaking, {key(Qt::Key_Down)}},
+        {text("making.earlier"), text("付けた時刻を 0.01 秒早く"), LyricMaking, {key(Qt::Key_BracketLeft)}},
+        {text("making.later"), text("付けた時刻を 0.01 秒遅く"), LyricMaking, {key(Qt::Key_BracketRight)}},
+        {text("making.muchEarlier"), text("付けた時刻を 0.1 秒早く"), LyricMaking, {key(Qt::Key_BraceLeft, shift), key(Qt::Key_BracketLeft, shift)}},
+        {text("making.muchLater"), text("付けた時刻を 0.1 秒遅く"), LyricMaking, {key(Qt::Key_BraceRight, shift), key(Qt::Key_BracketRight, shift)}},
+        {text("making.clear"), text("今の行の時刻を消す"), LyricMaking, {key(Qt::Key_Delete)}},
+        {text("making.save"), text("歌詞を保存"), LyricMaking, {key(Qt::Key_S, ctrl)}},
+        {text("making.close"), text("歌詞作りを終える"), LyricMaking, {key(Qt::Key_Escape)}},
+
         {text("disc.up"), text("メニュー: 上"), DiscMenu, {key(Qt::Key_Up)}},
         {text("disc.down"), text("メニュー: 下"), DiscMenu, {key(Qt::Key_Down)}},
         {text("disc.left"), text("メニュー: 左"), DiscMenu, {key(Qt::Key_Left)}},
@@ -420,6 +437,8 @@ QString Actions::scene(const QString &id) const
         return tr("画像の編集");
     case Music:
         return tr("プレイリスト");
+    case LyricMaking:
+        return tr("歌詞作り");
     case DiscMenu:
         return tr("ディスクのメニュー");
     case Common:

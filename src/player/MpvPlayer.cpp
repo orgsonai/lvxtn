@@ -524,6 +524,14 @@ void MpvPlayer::setSubtitleFont(const QString &family)
     command({"set", "sub-font", family.isEmpty() ? "sans-serif" : family.toUtf8()});
 }
 
+double MpvPlayer::exactPosition() const
+{
+    double now = 0;
+    if (!m_core || mpv_get_property(m_core->handle(), "time-pos", MPV_FORMAT_DOUBLE, &now) < 0)
+        return m_position;
+    return std::max(0.0, now - m_part.start);
+}
+
 void MpvPlayer::setEnhance(bool on)
 {
     command({"set", "scale", on ? "ewa_lanczos4sharpest" : "lanczos"});

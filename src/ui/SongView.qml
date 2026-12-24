@@ -11,6 +11,7 @@ Rectangle {
     required property var song       // SongDetails
     required property MpvPlayer player
     property string title: ""
+    signal makeAsked // 歌詞に時刻を付けたい
     property bool large: false       // 画面いっぱいに出す時。文字を大きくする
     readonly property bool side: width >= 640
     readonly property bool hasLyrics: song.lines.length > 0
@@ -58,7 +59,7 @@ Rectangle {
 
         Text {
             id: heading
-            width: parent.width - 16
+            width: parent.width - 16 - make.width
             text: view.title
             textFormat: Text.PlainText
             color: Theme.ink
@@ -66,6 +67,15 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight
+        }
+        FlatButton {
+            id: make
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            y: (heading.font.pixelSize * 1.4 - height) / 2
+            visible: view.title !== ""
+            text: view.song.timed ? qsTr("時刻を直す") : qsTr("歌詞を作る")
+            onClicked: view.makeAsked()
         }
         Text {
             anchors.top: heading.bottom

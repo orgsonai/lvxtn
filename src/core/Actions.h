@@ -12,7 +12,7 @@ class Actions : public QObject
     Q_OBJECT
 
 public:
-    enum Context { Common, Video, Image, ImageEdit, Music, DiscMenu };
+    enum Context { Common, Video, Image, ImageEdit, Music, DiscMenu, LyricMaking };
     Q_ENUM(Context)
 
     explicit Actions(QObject *parent = nullptr);

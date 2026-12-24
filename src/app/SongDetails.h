@@ -29,6 +29,9 @@ public:
     // part は、1 つのファイルを何曲かに分けたうちの 1 曲。歌詞はどの曲のものか分からないので探さない
     void open(const QString &path, bool part = false);
 
+    Q_INVOKABLE void reload(); // 歌詞のファイルが替わった
+    const Lyrics &lyrics() const { return m_lyrics; }
+
     QStringList lines() const { return m_lines; }
     bool timed() const { return m_timed; }
     QUrl cover() const { return m_cover; }

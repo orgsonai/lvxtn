@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ColorBook.h"
+#include "LyricMaker.h"
 #include "PhotoEditor.h"
 #include "FolderModel.h"
 #include "PlaybackPolicy.h"
@@ -36,6 +37,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
+    Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
     Q_PROPERTY(PhotoEditor *photo READ photo CONSTANT)
     Q_PROPERTY(SectionBook *sections READ sections CONSTANT)
     Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
@@ -68,6 +70,9 @@ public:
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     ColorBook *colors() { return &m_colors; }
+    LyricMaker *lyricMaker() { return &m_lyricMaker; }
+    // 今の曲の歌詞作りを始める。できなければ message で知らせる
+    Q_INVOKABLE void makeLyrics();
     PhotoEditor *photo() { return &m_photo; }
     SectionBook *sections() { return &m_sections; }
     bool hasMusic() const { return m_state.hasMusic; }
@@ -184,6 +189,7 @@ private:
     bool playFromSource(int row, int step, bool byUser);
     QStringList shuffleKeys() const;
     int rowOfKey(const QString &key) const;
+    bool goesOn() const; // 曲が終わったら、次の曲へ進む
     void queueNext();
     bool playShuffled(int step, bool byUser);
     QString musicKey() const; // シャッフルが曲を見分ける名前
@@ -203,6 +209,7 @@ private:
     int m_readWay = 1;
     ColorBook m_colors;
     PhotoEditor m_photo;
+    LyricMaker m_lyricMaker;
     FolderModel m_folder;
     QList<Tab> m_tabs;
     int m_current = 0;

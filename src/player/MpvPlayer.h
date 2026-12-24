@@ -126,6 +126,8 @@ public:
     Q_INVOKABLE void setSubtitleDelay(double seconds);
     Q_INVOKABLE void setSubtitleStyle(double scale, int position); // position は上から何 % か
     Q_INVOKABLE void setSubtitleFont(const QString &family); // 空なら、おまかせ
+    // 今この瞬間の位置。position は少し前の値のことがある
+    Q_INVOKABLE double exactPosition() const;
     Q_INVOKABLE void setKeepPitch(bool keep);
     Q_INVOKABLE void setEnhance(bool on); // 大きくする時に、輪郭を整える
     Q_INVOKABLE void setSubtitleEncoding(const QString &encoding); // 空なら自動

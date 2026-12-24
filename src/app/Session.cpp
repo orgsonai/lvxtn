@@ -41,6 +41,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     , m_sections(dataDirectory(dataDir) + QStringLiteral("/sections.json"))
     , m_colors(dataDirectory(dataDir) + QStringLiteral("/colors.json"))
     , m_photo(dataDirectory(dataDir))
+    , m_lyricMaker(dataDirectory(dataDir) + QStringLiteral("/lyrics.json"))
 {
     QDir().mkpath(m_home);
     Tab first = makeTab();
@@ -59,6 +60,8 @@ Session::Session(QObject *parent, const QString &dataDir)
         if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext"))
             queueNext();
     });
+
+    connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
 
     m_save.setSingleShot(true);
     m_save.setInterval(1000);
@@ -246,6 +249,17 @@ void Session::openNeighbor(int step, bool onlyImages)
     const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
     if (!next.isEmpty())
         open(next);
+}
+
+void Session::makeLyrics()
+{
+    const int row = m_source ? m_source->current() : -1;
+    if (m_musicPath.isEmpty())
+        setMessage(tr("曲を鳴らしてから、歌詞を作れます。"));
+    else if (row >= 0 && m_source->entries().at(row).part())
+        setMessage(tr("1 つのファイルを分けた曲（CUE シート）の歌詞は作れません。曲ごとに変換すると作れます。"));
+    else
+        m_lyricMaker.open(m_musicPath, m_song.lyrics());
 }
 
 void Session::readAhead()
@@ -602,6 +616,11 @@ void Session::startCurrentMusic(bool byUser)
 }
 
 // 次に鳴る曲を先に知らせて、曲間をあけない。何を鳴らすかは、終わった時に musicEnded が改めて決める
+bool Session::goesOn() const
+{
+    return enabled("music.playNext") && m_lyricMaker.path().isEmpty();
+}
+
 void Session::queueNext()
 {
     if (!m_state.hasMusic)
@@ -610,7 +629,7 @@ void Session::queueNext()
     double gain = 0;
     double start = 0;
     double end = 0;
-    if (enabled("music.playNext")) {
+    if (goesOn()) {
         const bool shuffle = enabled("music.shuffle");
         const QString key = shuffle ? m_shuffle.peek(shuffleKeys()) : QString();
         if (m_source) {
@@ -747,7 +766,7 @@ void Session::musicEnded()
 {
     if (!m_state.musicPlaying)
         return;
-    if (enabled("music.playNext")) {
+    if (goesOn()) {
         if (enabled("music.shuffle")) {
             if (playShuffled(1, false))
                 return;

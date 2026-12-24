@@ -91,6 +91,13 @@ void SongDetails::open(const QString &path, bool part)
     readInside();
 }
 
+void SongDetails::reload()
+{
+    const QString path = m_path;
+    m_path.clear();
+    open(path, m_part);
+}
+
 void SongDetails::readInside()
 {
     run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(m_path), [this](bool, const QByteArray &json) {
