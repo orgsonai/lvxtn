@@ -20,6 +20,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Cue.cpp src/core/Cue.h
     src/core/CubeLut.cpp src/core/CubeLut.h
     src/core/EncodePlan.cpp src/core/EncodePlan.h
+    src/core/Exif.cpp src/core/Exif.h
     src/core/Loudness.cpp src/core/Loudness.h
     src/core/Lyrics.cpp src/core/Lyrics.h
     src/core/M3u.cpp src/core/M3u.h
@@ -37,6 +38,8 @@ qt_add_library(lvxtn_core STATIC
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
     src/app/ImageState.cpp src/app/ImageState.h
+    src/app/PhotoEdit.cpp src/app/PhotoEdit.h
+    src/app/PhotoEditor.cpp src/app/PhotoEditor.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Preferences.cpp src/app/Preferences.h
     src/app/SectionBook.cpp src/app/SectionBook.h
@@ -60,13 +63,14 @@ qt_add_qml_module(lvxtn
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
         src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
         src/player/ThumbProvider.cpp src/player/ThumbProvider.h
+        src/player/PhotoCanvas.cpp src/player/PhotoCanvas.h
         src/player/Snapshot.cpp src/player/Snapshot.h
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
-        src/ui/ColorPanel.qml src/ui/ColorLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/ColorLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
@@ -78,7 +82,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Exif ImageState Library Loudness Lyrics Photo PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
@@ -87,4 +91,4 @@ qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/A
 target_include_directories(tst_AnimatedPicture PRIVATE src/player)
 target_link_libraries(tst_AnimatedPicture PRIVATE Qt6::Quick Qt6::Test)
 add_test(NAME AnimatedPicture COMMAND tst_AnimatedPicture)
-set_tests_properties(AnimatedPicture PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(AnimatedPicture Photo PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

@@ -39,6 +39,7 @@ ApplicationWindow {
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
     property ImageState look: null // 今のタブの画像か動画の見せ方
+    readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
 
     width: 1120
@@ -71,6 +72,38 @@ ApplicationWindow {
         case "file.openDisc": core.open("/dev/sr0"); break
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
+        case "edit.open":
+            if (animation)
+                core.message = qsTr("動く画像は、最初の 1 枚だけを編集します。")
+            slideTab = -1
+            if (!wide)
+                listShown = false // 細い窓では、一覧が絵を隠す
+            core.photo.open(core.path, look?.rotation ?? 0, look?.flipH ?? false, look?.flipV ?? false, tint?.values ?? {})
+            break
+        case "edit.close": core.photo.close(); break
+        case "edit.save": core.photo.save(editor.options); break
+        case "edit.undo": core.photo.undo(); break
+        case "edit.redo": core.photo.redo(); break
+        case "edit.rotateRight": core.photo.turn(1); break
+        case "edit.rotateLeft": core.photo.turn(-1); break
+        case "edit.flipH": core.photo.flip(true); break
+        case "edit.flipV": core.photo.flip(false); break
+        case "edit.tiltLeft": core.photo.tilt -= 0.5; break
+        case "edit.tiltRight": core.photo.tilt += 0.5; break
+        case "edit.crop":
+        case "edit.text":
+        case "edit.line":
+        case "edit.arrow":
+        case "edit.blur":
+        case "edit.mosaic": core.photo.tool = action.slice(5); break
+        case "edit.remove": core.photo.removePicked(); break
+        case "edit.compare": comparing = true; break // 離すと戻る
+        case "edit.brighter": core.photo.tint.brightness = Math.min(100, core.photo.tint.brightness + 5); break
+        case "edit.darker": core.photo.tint.brightness = Math.max(-100, core.photo.tint.brightness - 5); break
+        case "edit.zoomIn": canvas.zoomBy(1.25, pointerSpot()); break
+        case "edit.zoomOut": canvas.zoomBy(0.8, pointerSpot()); break
+        case "edit.fit": canvas.fit(); break
+        case "edit.pan": break // 動かした分は drag() で渡す
         case "image.next": core.openNeighbor(1, true); break
         case "image.previous": core.openNeighbor(-1, true); break
         case "play.toggle":
@@ -381,6 +414,8 @@ ApplicationWindow {
     function drag(action: string, distance: point) {
         if (action === "image.pan" || action === "video.pan")
             look?.panBy(distance)
+        else if (action === "edit.pan")
+            canvas.panBy(distance)
     }
 
     function sceneNow(): int {
@@ -390,7 +425,7 @@ ApplicationWindow {
         else if (core.kind === "video" || core.kind === "disc" || core.kind === "other")
             context = Actions.Video
         else if (core.kind === "image")
-            context = Actions.Image
+            context = editing ? Actions.ImageEdit : Actions.Image
         else if (core.kind === "playlist")
             context = Actions.Music
         return context
@@ -495,9 +530,12 @@ ApplicationWindow {
         onMusicGainChanged: gain => music.setGain(gain)
         onCurrentChanged: {
             window.settingsShown = false
+            core.photo.close()
             window.findMovie()
         }
         onStageChanged: {
+            if (window.editing && core.path !== core.photo.path)
+                core.photo.close()
             window.findMovie()
             if (!window.settingsShown)
                 stage.forceActiveFocus()
@@ -566,6 +604,24 @@ ApplicationWindow {
         function onFailed(path, reason) { core.message = reason }
     }
 
+    Connections {
+        target: core.photo
+        function onFailed(reason) { core.message = reason }
+        function onSaved(path, replaced) {
+            flash.show(replaced ? qsTr("上書きしました。元の画像は控えてあります") : qsTr("保存しました: %1").arg(path), 3000)
+            if (replaced && path === core.path) {
+                // 向きも色も画像の側に入ったので、見せ方の方は元に戻す。残すと二重にかかる
+                look?.reset()
+                tint?.reset()
+                views.itemAt(core.current)?.["picture"]?.reload() // qmllint disable missing-property
+            }
+        }
+        function onOpened() {
+            if (!window.editing)
+                stage.forceActiveFocus()
+        }
+    }
+
     Timer {
         id: idle
         interval: window.prefs["look.hideAfter"] * 1000
@@ -597,7 +653,7 @@ ApplicationWindow {
             anchors.bottomMargin: window.overlay ? 0 : bar.height
             anchors.leftMargin: pane.visible && window.wide && !window.overlay ? pane.width : 0
             // 横に並べている欄の幅。映像はその分だけ狭くする
-            readonly property real sideWidth: songView.beside ? songView.width : tracks.beside ? tracks.width
+            readonly property real sideWidth: editor.beside ? editor.width : songView.beside ? songView.width : tracks.beside ? tracks.width
                                               : parts.beside ? parts.width : colors.beside ? colors.width : 0
 
             Repeater {
@@ -715,6 +771,29 @@ ApplicationWindow {
                 }
             }
 
+            // 編集中の画像。上のマウスの受け皿を通して操作する
+            Rectangle {
+                anchors.fill: parent
+                anchors.rightMargin: screen.sideWidth
+                anchors.bottomMargin: editor.visible && !editor.beside ? editor.height : 0
+                visible: window.editing
+                color: Theme.ground
+                PhotoCanvas {
+                    id: canvas
+                    anchors.fill: parent
+                    editor: core.photo
+                    comparing: window.comparing || editor.comparing
+                    ground: Theme.ground
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: window.editing && !core.photo.ready
+                    text: qsTr("画像を読んでいます")
+                    color: Theme.sub
+                    font.pixelSize: Theme.textSize
+                }
+            }
+
             MouseArea {
                 id: pointer
                 anchors.fill: parent
@@ -722,13 +801,21 @@ ApplicationWindow {
                 visible: core.kind !== "playlist"
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
-                cursorShape: window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
+                cursorShape: window.editing ? canvasCursor : window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
+                property int canvasCursor: Qt.ArrowCursor
+                property bool drawing: false // 左ボタンは、絵の上の操作に使う
                 // 押したまま動かした分を、割り当てた操作へ渡す
                 property point from
                 property string dragging: ""
                 property bool dragged: false
                 onPositionChanged: mouse => {
                     idle.restart()
+                    if (drawing) {
+                        canvas.drag(Qt.point(mouse.x, mouse.y))
+                        return
+                    }
+                    if (window.editing && !pressed)
+                        canvasCursor = canvas.cursorAt(Qt.point(mouse.x, mouse.y))
                     if (pressed) {
                         const moved = Qt.point(mouse.x - from.x, mouse.y - from.y)
                         if (!dragged && Math.hypot(moved.x, moved.y) < Application.styleHints.startDragDistance)
@@ -744,11 +831,29 @@ ApplicationWindow {
                 onPressed: mouse => {
                     stage.forceActiveFocus()
                     from = Qt.point(mouse.x, mouse.y)
+                    if (window.editing && mouse.button === Qt.LeftButton && mouse.modifiers === Qt.NoModifier) {
+                        drawing = true
+                        canvas.press(from)
+                        return
+                    }
                     dragged = false
                     dragging = keymap.lookup(window.sceneNow(), keymap.fromDrag(mouse.button, mouse.modifiers))
                 }
+                onReleased: {
+                    if (drawing)
+                        canvas.release()
+                }
+                onCanceled: {
+                    if (drawing)
+                        canvas.release()
+                    drawing = false
+                }
                 // 1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
                 onClicked: mouse => {
+                    if (drawing) {
+                        drawing = false
+                        return
+                    }
                     if (dragged && dragging)
                         return
                     const once = keymap.fromMouse(mouse.button, mouse.modifiers, false)
@@ -762,6 +867,8 @@ ApplicationWindow {
                     }
                 }
                 onDoubleClicked: mouse => {
+                    if (window.editing && mouse.button === Qt.LeftButton)
+                        return
                     click.stop()
                     window.dispatch(keymap.fromMouse(mouse.button, mouse.modifiers, true))
                 }
@@ -803,7 +910,7 @@ ApplicationWindow {
                 Text {
                     id: said
                     anchors.centerIn: parent
-                    width: Math.min(implicitWidth, screen.width - 56)
+                    width: Math.min(implicitWidth, screen.width - screen.sideWidth - 56)
                     textFormat: Text.PlainText
                     color: Theme.ink
                     font.pixelSize: Theme.textSize
@@ -819,7 +926,7 @@ ApplicationWindow {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: large || screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
-                visible: window.lyricsShown && !colors.visible
+                visible: window.lyricsShown && !colors.visible && !editor.visible
                 large: window.songAlone
                 song: core.song
                 player: music
@@ -951,7 +1058,7 @@ ApplicationWindow {
             anchors.bottom: bar.top
             width: Math.min(380, parent.width)
             height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
-            visible: window.side === "color" && window.tint !== null && !window.settingsShown
+            visible: window.side === "color" && !window.editing && window.tint !== null && !window.settingsShown
             tint: window.tint
             book: core.colors
             onFailed: reason => core.message = reason
@@ -960,6 +1067,20 @@ ApplicationWindow {
                 window.side = ""
                 stage.forceActiveFocus()
             }
+        }
+
+        EditPanel {
+            id: editor
+            readonly property bool beside: visible && screen.width >= 640
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            width: beside ? 380 : parent.width
+            height: beside ? bar.y - (window.overlay ? 0 : tabs.height)
+                           : Math.min(implicitHeight, (bar.y - tabs.height) * 0.55) // 細い窓では、絵が見えるように半分まで
+            visible: window.editing && !window.settingsShown
+            photo: core.photo
+            onRun: action => window.run(action)
+            onDone: stage.forceActiveFocus()
         }
 
         SettingsView {
@@ -1074,12 +1195,13 @@ ApplicationWindow {
             volume: window.loudness
             muted: window.muted
             shuffle: window.prefs["music.shuffle"]
-            look: window.look
-            animation: window.animation
-            colorful: window.tint !== null
+            // 編集中は、見せ方のボタンを引っ込める。編集の欄に同じものがある
+            look: window.editing ? null : window.look
+            animation: window.editing ? null : window.animation
+            colorful: window.tint !== null && !window.editing
             colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen
-            viewingImage: core.kind === "image"
+            viewingImage: core.kind === "image" && !window.editing
             sliding: window.sliding
             enabled: window.barShown
             opacity: window.barShown ? 1 : 0

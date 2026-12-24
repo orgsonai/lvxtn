@@ -161,6 +161,11 @@ Rectangle {
             onClicked: bar.run("image.slideshow")
         }
         FlatButton {
+            visible: bar.viewingImage && bar.width > 420
+            text: qsTr("編集")
+            onClicked: bar.run("edit.open")
+        }
+        FlatButton {
             visible: bar.colorful && !bar.menu && bar.width > 420
             text: qsTr("色")
             on: bar.colored

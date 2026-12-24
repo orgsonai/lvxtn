@@ -11,6 +11,11 @@ Item {
     property url shownBefore: ""    // look がどの絵のものか
     required property var tint       // ColorState
     property bool colored: false
+    // 同じ場所のファイルの中身が替わった（上書きで保存した）
+    function reload() {
+        picture.again = true
+        picture.again = false
+    }
     signal showed(url source)
     signal broken
 
@@ -51,7 +56,8 @@ Item {
             mirror: view.look.flipH
             mirrorVertically: view.look.flipV
             visible: !view.moving
-            source: view.moving ? "" : view.source
+            property bool again: false
+            source: view.moving || again ? "" : view.source
             asynchronous: true
             autoTransform: true // 撮った向きに合わせる
             retainWhileLoading: true

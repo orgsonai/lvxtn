@@ -9,6 +9,9 @@ RowLayout {
 
     property string label: ""
     property real current: 0
+    property real most: 100 // 端の値。片方は、これの反対
+    property real step: 1
+    property string unit: ""
     signal moved(real value)
 
     spacing: 8
@@ -24,9 +27,9 @@ RowLayout {
         Layout.fillWidth: true
         implicitHeight: Theme.target
         padding: 0
-        from: -100
-        to: 100
-        stepSize: 1
+        from: -row.most
+        to: row.most
+        stepSize: row.step
         focusPolicy: Qt.TabFocus
         Accessible.name: row.label
         onMoved: row.moved(value)
@@ -64,7 +67,7 @@ RowLayout {
     }
     FlatButton {
         Layout.preferredWidth: 56
-        text: (row.current > 0 ? "+" : "") + Math.round(row.current)
+        text: (row.current > 0 ? "+" : "") + (row.step < 1 ? row.current.toFixed(1) : Math.round(row.current)) + row.unit
         Accessible.name: qsTr("%1を元に戻す").arg(row.label)
         onClicked: row.moved(0)
     }
