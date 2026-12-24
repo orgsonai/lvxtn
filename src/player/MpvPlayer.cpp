@@ -14,6 +14,7 @@
 #include <utility>
 
 namespace {
+constexpr double kShortestLoop = 0.2; // 秒
 constexpr uint64_t kSnapshot = 1; // 返事を見分ける番号。ほかの命令は 0
 }
 
@@ -90,6 +91,7 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
 {
     setError({});
     m_sectionTarget = -1;
+    stopLoop();
     m_queued = false; // 読み込むと、待っていたものは消える
     m_advancing = false;
     if (!discDevice.isEmpty()) {
@@ -175,8 +177,54 @@ void MpvPlayer::goToSection(int index)
     if (!m_loaded || index < 0 || index >= m_sections.size())
         return;
     const double start = m_sections[index].start;
+    if (m_loopingSection)
+        setLoop(start, Sections::end(m_sections, index, m_duration), true);
     seekTo(start);
     m_sectionTarget = start;
+}
+
+bool MpvPlayer::loopSection()
+{
+    if (!m_loaded || m_section < 0 || m_duration <= 0)
+        return false;
+    setLoop(m_sections[m_section].start, Sections::end(m_sections, m_section, m_duration), true);
+    return true;
+}
+
+bool MpvPlayer::markLoop()
+{
+    if (!m_loaded)
+        return false;
+    if (m_loopStart < 0 || m_loopEnd >= 0) {
+        setLoop(m_position, -1, false);
+        return true;
+    }
+    // 終わりを始めより前で決めた時は、入れ替える
+    const auto [start, end] = std::minmax({m_loopStart, m_position});
+    if (end - start < kShortestLoop)
+        return false;
+    setLoop(start, end, false);
+    if (m_position > start) // 終わりを過ぎた所から始めると繰り返さないので、頭へ戻す
+        seekTo(start);
+    return true;
+}
+
+void MpvPlayer::stopLoop()
+{
+    setLoop(-1, -1, false);
+}
+
+void MpvPlayer::setLoop(double start, double end, bool section)
+{
+    if (start == m_loopStart && end == m_loopEnd && section == m_loopingSection)
+        return;
+    const bool on = start >= 0 && end > start;
+    command({"set", "ab-loop-a", on ? QByteArray::number(start, 'f', 3) : "no"});
+    command({"set", "ab-loop-b", on ? QByteArray::number(end, 'f', 3) : "no"});
+    m_loopStart = start;
+    m_loopEnd = end;
+    m_loopingSection = section;
+    emit loopChanged();
 }
 
 void MpvPlayer::readSections()

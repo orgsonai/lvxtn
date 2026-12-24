@@ -29,6 +29,12 @@ private slots:
         QCOMPARE(Sections::at({}, 5), -1);
     }
 
+    void ends()
+    {
+        QCOMPARE(Sections::end(three, 0, 60), 15.0);
+        QCOMPARE(Sections::end(three, 2, 60), 60.0);
+    }
+
     void next()
     {
         QCOMPARE(Sections::step(three, 0, 1), 1);

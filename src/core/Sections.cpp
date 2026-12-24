@@ -26,6 +26,11 @@ int Sections::at(const QList<Section> &sections, double position)
     return int(after - sections.begin()) - 1;
 }
 
+double Sections::end(const QList<Section> &sections, int index, double duration)
+{
+    return index + 1 < sections.size() ? sections[index + 1].start : duration;
+}
+
 int Sections::step(const QList<Section> &sections, double position, int count)
 {
     const int now = at(sections, position);

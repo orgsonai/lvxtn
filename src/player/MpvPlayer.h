@@ -36,6 +36,10 @@ class MpvPlayer : public QObject
     // 区切り: [{start, title}]。section は今いる番号で、最初の区切りより前なら -1
     Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
     Q_PROPERTY(int section READ section NOTIFY sectionChanged)
+    // 繰り返す範囲（秒）。決めていなければ -1。loopStart だけなら、終わりを決めるのを待っている
+    Q_PROPERTY(double loopStart READ loopStart NOTIFY loopChanged)
+    Q_PROPERTY(double loopEnd READ loopEnd NOTIFY loopChanged)
+    Q_PROPERTY(bool loopingSection READ loopingSection NOTIFY loopChanged)
     Q_PROPERTY(double audioDelay READ audioDelay NOTIFY delaysChanged)
     Q_PROPERTY(double subtitleDelay READ subtitleDelay NOTIFY delaysChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
@@ -65,6 +69,9 @@ public:
     int secondSubtitle() const { return m_secondSubtitle; }
     QVariantList sections() const { return m_sectionRows; }
     int section() const { return m_section; }
+    double loopStart() const { return m_loopStart; }
+    double loopEnd() const { return m_loopEnd; }
+    bool loopingSection() const { return m_loopingSection; }
     double audioDelay() const { return m_audioDelay; }
     double subtitleDelay() const { return m_subtitleDelay; }
     double speed() const { return m_speed; }
@@ -87,6 +94,11 @@ public:
     // 前後の区切りへ。飛んだ先の番号を返す。行き先が無ければ何もせず -1
     Q_INVOKABLE int stepSection(int count);
     Q_INVOKABLE void goToSection(int index);
+    // 今の区切りを繰り返す。区切りを移ると、移った先を繰り返す。区切りが無ければ偽
+    Q_INVOKABLE bool loopSection();
+    // 今の位置を、1 回目は始め、2 回目は終わりにする。近すぎて繰り返せなければ偽
+    Q_INVOKABLE bool markLoop();
+    Q_INVOKABLE void stopLoop();
     // up / down / left / right / select / menu / prev
     Q_INVOKABLE void discCommand(const QString &action);
     // 元の絵の位置（0〜1）をディスクのメニューへ伝える。絵の外なら何もしない
@@ -126,6 +138,7 @@ signals:
     void tracksChanged();
     void sectionsChanged();
     void sectionChanged();
+    void loopChanged();
     void delaysChanged();
     void snapped(const QString &path, bool ok);
     void nameChanged();
@@ -148,6 +161,7 @@ private:
     void readTracks();
     void readSections();
     void updateSection();
+    void setLoop(double start, double end, bool section);
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -194,6 +208,9 @@ private:
     QVariantList m_sectionRows;
     int m_section = -1;
     double m_sectionTarget = -1; // 区切りへ飛んでいる途中の行き先。続けて押した時は、ここから数える
+    double m_loopStart = -1;
+    double m_loopEnd = -1;
+    bool m_loopingSection = false;
     double m_audioDelay = 0;
     double m_subtitleDelay = 0;
     QStringList m_shots;   // 保存を頼んだ順

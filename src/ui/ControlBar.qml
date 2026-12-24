@@ -114,6 +114,11 @@ Rectangle {
             onClicked: bar.run("video.sections")
         }
         FlatButton {
+            visible: bar.isVideo && bar.ready && bar.player.loopStart >= 0
+            text: !visible ? "" : bar.player.loopEnd < 0 ? qsTr("終わりを決める") : qsTr("繰り返しをやめる")
+            onClicked: bar.run(bar.player.loopEnd < 0 ? "video.loopPoints" : "video.stopLoop")
+        }
+        FlatButton {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
             text: qsTr("%1 倍速").arg(bar.ready ? Number(bar.player.speed.toFixed(2)) : 1)
             onClicked: bar.run("video.normalSpeed")
@@ -198,6 +203,8 @@ Rectangle {
         current: bar.ready && !bar.menu ? bar.player.position : 0
         Accessible.name: qsTr("再生位置")
         marks: enabled && bar.isVideo ? bar.player.sections : []
+        loopFrom: enabled && bar.isVideo ? bar.player.loopStart : -1
+        loopTo: enabled && bar.isVideo ? bar.player.loopEnd : -1
         onChosen: value => bar.player.seekTo(value)
     }
     // 指している区切りの名前

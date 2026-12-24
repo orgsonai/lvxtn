@@ -171,6 +171,12 @@ ApplicationWindow {
             break
         case "video.nextSection": stepSection(1); break
         case "video.previousSection": stepSection(-1); break
+        case "video.loopSection": loopSection(); break
+        case "video.loopPoints": loopPoints(); break
+        case "video.stopLoop":
+            movie?.stopLoop()
+            flash.show(qsTr("繰り返しをやめました"))
+            break
         case "video.sections": side = side === "sections" ? "" : "sections"; break
         case "video.discMenu": movie?.discCommand("menu"); break
         case "disc.up": movie?.discCommand("up"); break
@@ -223,6 +229,28 @@ ApplicationWindow {
         flash.show(index >= 0 ? (index + 1) + " / " + list.length + "　" + list[index].title
                    : list.length === 0 ? qsTr("この動画には区切りが入っていません")
                    : count > 0 ? qsTr("最後の区切りです") : qsTr("最初の区切りです"))
+    }
+
+    function loopSection() {
+        if (movie?.loopingSection)
+            run("video.stopLoop")
+        else if (movie?.loopSection())
+            flash.show(qsTr("繰り返す: %1").arg(movie.sections[movie.section].title))
+        else if (movie?.loaded)
+            flash.show(qsTr("ここには区切りがありません"))
+    }
+
+    function loopPoints() {
+        if (!movie || !movie.loaded)
+            return
+        if (movie.loopEnd >= 0)
+            run("video.stopLoop")
+        else if (!movie.markLoop())
+            flash.show(qsTr("始めに近すぎます。もう少し先で押してください"))
+        else if (movie.loopEnd < 0)
+            flash.show(qsTr("ここから繰り返す: %1。もう一度押すと、終わりを決めます").arg(Theme.clock(movie.loopStart)), 3000)
+        else
+            flash.show(qsTr("繰り返す: %1 〜 %2").arg(Theme.clock(movie.loopStart)).arg(Theme.clock(movie.loopEnd)))
     }
 
     function stepDelay(seconds: real) {

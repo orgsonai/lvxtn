@@ -9,6 +9,8 @@ Slider {
     property real current: 0
     property color fill: Theme.accent
     property var marks: []         // 線に出す印: [{start, title}]
+    property real loopFrom: -1      // 繰り返す範囲
+    property real loopTo: -1
     // 指している印の番号。無ければ -1
     readonly property int pointed: hover.hovered && !pressed ? markAt(hover.point.position.x) : -1
     signal chosen(real value)      // 押すか動かすかして、ここへ行くと決まった
@@ -64,6 +66,31 @@ Slider {
                 width: slider.visualPosition * parent.width
                 height: parent.height
                 color: slider.fill
+            }
+            // 繰り返す範囲。両端に、印と見分けがつく内向きのかぎを付ける
+            Repeater {
+                model: [slider.loopFrom, slider.loopTo]
+                delegate: Item {
+                    id: edge
+                    required property int index
+                    required property real modelData
+                    visible: modelData >= 0
+                    x: slider.markX(modelData)
+                    y: (parent.height - 15) / 2
+                    height: 15
+                    Rectangle { x: -1; width: 2; height: parent.height; color: Theme.ink }
+                    Repeater {
+                        model: [0, 13]
+                        delegate: Rectangle {
+                            required property int modelData
+                            x: edge.index === 0 ? -1 : -5
+                            y: modelData
+                            width: 6
+                            height: 2
+                            color: Theme.ink
+                        }
+                    }
+                }
             }
             Repeater {
                 model: slider.marks

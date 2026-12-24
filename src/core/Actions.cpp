@@ -107,6 +107,8 @@ QList<Actions::Action> Actions::defaults()
         {text("video.nextSection"), text("次の区切り"), Video, {key(Qt::Key_PageDown, shift)}},
         {text("video.previousSection"), text("前の区切り"), Video, {key(Qt::Key_PageUp, shift)}},
         {text("video.sections"), text("区切りの一覧を出す / 隠す"), Video, {key(Qt::Key_G)}},
+        {text("video.loopSection"), text("今の区切りを繰り返す / やめる"), Video, {key(Qt::Key_G, shift)}},
+        {text("video.loopPoints"), text("A-B を繰り返す（始め → 終わり → やめる）"), Video, {key(Qt::Key_I)}},
         {text("video.zoomIn"), text("拡大（動画）"), Video,
          {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
         {text("video.zoomOut"), text("縮小（動画）"), Video, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
