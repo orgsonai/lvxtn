@@ -142,7 +142,8 @@ EncodePlan::Plan Encoder::plan(const QVariantMap &settings, QList<int> *entries)
     for (const PlaylistModel::Entry &entry : m_playlist->entries()) {
         if (onlySelected && !entry.selected)
             continue;
-        sources.append({entry.path, entry.missing ? MediaInfo() : entry.info.value_or(MediaInfo()), entry.gain});
+        sources.append({entry.path, entry.missing ? MediaInfo() : entry.info.value_or(MediaInfo()), entry.gain,
+                        entry.start, entry.end});
         if (entries)
             *entries << entry.id;
     }

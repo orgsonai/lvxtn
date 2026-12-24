@@ -16,6 +16,17 @@
 namespace {
 constexpr double kShortestLoop = 0.2; // 秒
 constexpr uint64_t kSnapshot = 1; // 返事を見分ける番号。ほかの命令は 0
+
+// このファイルにだけ効く設定
+QByteArray fileOptions(double gain, double start, double end)
+{
+    QByteArray options = "volume-gain=" + QByteArray::number(gain, 'f', 2);
+    if (start > 0)
+        options += ",start=" + QByteArray::number(start, 'f', 3);
+    if (end > 0)
+        options += ",end=" + QByteArray::number(end, 'f', 3);
+    return options;
+}
 }
 
 MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
@@ -53,6 +64,22 @@ MpvPlayer::~MpvPlayer()
 {
     if (m_core)
         m_core->setPlayer(nullptr);
+}
+
+void MpvPlayer::openPart(const QString &path, double gain, double start, double end)
+{
+    if (!m_core)
+        return;
+    const Part part{start, end};
+    if (part != m_part)
+        m_advancedTo.clear(); // 同じファイルの、別の曲
+    const QString file = QFileInfo(path).absoluteFilePath();
+    const bool playing = m_advancedTo == file;
+    m_wanted = part;
+    openPath(path, false, gain);
+    m_wanted = {};
+    if (playing)
+        updateTimes();
 }
 
 void MpvPlayer::openPath(const QString &path, bool paused, double gain, double start)
@@ -100,22 +127,22 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     }
     setFlag("pause", paused);
     // 音量はファイルごとの設定として渡す。鳴っている曲の音量は、替わる瞬間まで動かない
-    QByteArray options = "volume-gain=" + QByteArray::number(gain, 'f', 2);
-    if (start > 0)
-        options += ",start=" + QByteArray::number(start, 'f', 3);
-    command({"loadfile", QFile::encodeName(target), "replace", "-1", options});
+    m_part = m_wanted;
+    updateTimes();
+    const Part range = start > 0 ? Part{start, 0} : m_part;
+    command({"loadfile", QFile::encodeName(target), "replace", "-1", fileOptions(gain, range.start, range.end)});
 }
 
-void MpvPlayer::queuePath(const QString &path, double gain)
+void MpvPlayer::queuePath(const QString &path, double gain, double start, double end)
 {
     if (!m_core)
         return;
     if (m_queued)
         command({"playlist-clear"}); // 今のものは残る
     m_queued = !path.isEmpty();
+    m_nextPart = {start, end};
     if (m_queued)
-        command({"loadfile", QFile::encodeName(path), "append", "-1",
-                 "volume-gain=" + QByteArray::number(gain, 'f', 2)});
+        command({"loadfile", QFile::encodeName(path), "append", "-1", fileOptions(gain, start, end)});
 }
 
 void MpvPlayer::setGain(double gain)
@@ -151,14 +178,20 @@ void MpvPlayer::pause()
 void MpvPlayer::seekTo(double seconds)
 {
     m_sectionTarget = -1;
-    if (m_loaded)
-        command({"seek", QByteArray::number(std::max(0.0, seconds), 'f', 3), "absolute"});
+    if (!m_loaded)
+        return;
+    double target = std::max(0.0, seconds) + m_part.start;
+    if (m_part.end > 0)
+        target = std::min(target, m_part.end - 0.05); // 次の曲の所へ出ない
+    command({"seek", QByteArray::number(target, 'f', 3), "absolute"});
 }
 
 void MpvPlayer::seekBy(double seconds)
 {
     m_sectionTarget = -1;
-    if (m_loaded)
+    if (m_part != Part())
+        seekTo(m_position + seconds);
+    else if (m_loaded)
         command({"seek", QByteArray::number(seconds, 'f', 3), "relative"});
 }
 
@@ -565,6 +598,7 @@ void MpvPlayer::processEvents()
             if (!std::exchange(m_advancing, false))
                 break;
             m_queued = false;
+            m_part = m_nextPart;
             char *path = mpv_get_property_string(m_core->handle(), "path");
             m_advancedTo = path ? QFile::decodeName(path) : QString();
             mpv_free(path);
@@ -627,6 +661,15 @@ void MpvPlayer::updateVideoSize()
     update(m_videoSize, size, &MpvPlayer::videoSizeChanged);
 }
 
+void MpvPlayer::updateTimes()
+{
+    const double end = m_part.end > 0 ? std::min(m_part.end, m_fileDuration) : m_fileDuration;
+    update(m_duration, std::max(0.0, end - m_part.start), &MpvPlayer::durationChanged);
+    update(m_position, std::clamp(m_filePosition - m_part.start, 0.0, std::max(0.0, m_part.end > 0 ? m_duration : 1e9)),
+           &MpvPlayer::positionChanged);
+    updateSection();
+}
+
 void MpvPlayer::updateEnded()
 {
     // 次へ進む瞬間にも一度立つことがある。それは終わりではない。
@@ -650,10 +693,11 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         m_eof = flag();
         updateEnded();
     } else if (is("time-pos")) {
-        update(m_position, number(), &MpvPlayer::positionChanged);
-        updateSection();
+        m_filePosition = number();
+        updateTimes();
     } else if (is("duration")) {
-        update(m_duration, number(), &MpvPlayer::durationChanged);
+        m_fileDuration = number();
+        updateTimes();
     } else if (is("volume")) {
         if (present)
             update(m_volume, number(), &MpvPlayer::volumeChanged);

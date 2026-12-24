@@ -87,7 +87,9 @@ public:
     // gain は音量揃えで動かす量（dB）。この 1 本にだけ効く
     Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0, double start = 0);
     // 終わったら間をあけずに続けるもの。空なら取り消す。続いた時は advanced を出す
-    Q_INVOKABLE void queuePath(const QString &path, double gain = 0);
+    Q_INVOKABLE void queuePath(const QString &path, double gain = 0, double start = 0, double end = 0);
+    // ファイルの一部だけを、1 曲として鳴らす。位置と長さは、その曲の頭から数える。end が 0 なら最後まで
+    Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end);
     Q_INVOKABLE void setGain(double gain);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     Q_INVOKABLE void play();
@@ -167,6 +169,7 @@ private:
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
     void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
+    void updateTimes();
     void updateEnded();
     void updateVideoSize();
     void applyFlip();
@@ -194,6 +197,16 @@ private:
     bool m_pendingPaused = false;
     double m_pendingGain = 0;
     double m_pendingStart = 0;
+    struct Part {
+        double start = 0;
+        double end = 0;
+        bool operator==(const Part &) const = default;
+    };
+    Part m_part;     // 今の曲の範囲
+    Part m_wanted;   // openPart から load へ渡す分
+    Part m_nextPart; // 先に渡した曲の範囲
+    double m_filePosition = 0; // ファイルの頭から数えた値
+    double m_fileDuration = 0;
     bool m_queued = false;    // 次のものを渡してある
     bool m_advancing = false; // 次のものへ進んでいる途中
     QString m_advancedTo;     // 進んだ先。openPath で同じものを頼まれたら、読み直さない

@@ -1,9 +1,10 @@
 #include "PlaylistModel.h"
 
+#include "Cue.h"
 #include "Encoder.h"
-#include "M3u.h"
 #include "MediaKind.h"
 #include "Relocate.h"
+#include "SongDetails.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 
@@ -32,6 +33,11 @@ QString freeName(const QDir &dir, const QString &name)
     for (int i = 2; QFileInfo::exists(path); ++i)
         path = dir.absoluteFilePath(QStringLiteral("%1 (%2).m3u8").arg(name).arg(i));
     return path;
+}
+
+bool isCue(const QString &path)
+{
+    return path.endsWith(QLatin1String(".cue"), Qt::CaseInsensitive);
 }
 
 bool writeText(const QString &path, const QString &text)
@@ -70,30 +76,65 @@ QString PlaylistModel::name() const
     return QFileInfo(m_file).completeBaseName();
 }
 
-bool PlaylistModel::load(const QString &file)
+QString PlaylistModel::Entry::range() const
+{
+    return part() ? QStringLiteral("\n%1-%2").arg(start, 0, 'f', 3).arg(end, 0, 'f', 3) : QString();
+}
+
+QList<M3u::Entry> PlaylistModel::read(const QString &file, bool *ok, int *skipped)
 {
     QFile in(file);
-    if (!in.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray bytes = in.readAll();
+    const bool opened = in.open(QIODevice::ReadOnly);
+    if (ok)
+        *ok = opened;
+    if (!opened)
+        return {};
     const QFileInfo info(file);
-    // .m3u は、決まりの上では UTF-8 とは限らない
-    QString text = QString::fromUtf8(bytes);
-    if (text.contains(QChar::ReplacementCharacter))
-        text = QString::fromLocal8Bit(bytes);
+    // .m3u も .cue も、UTF-8 とは限らない（日本のものは Shift_JIS が多い）
+    const QString text = SongDetails::decode(in.readAll());
+    return isCue(file) ? Cue::parse(text, info.absoluteFilePath()) : M3u::parse(text, info.absolutePath(), skipped);
+}
+
+PlaylistModel::Entry PlaylistModel::makeEntry(const M3u::Entry &row)
+{
+    Entry entry;
+    entry.id = m_nextId++;
+    entry.path = row.path;
+    entry.title = row.title;
+    entry.duration = row.duration;
+    if (row.part()) {
+        entry.start = row.start;
+        entry.end = row.end;
+        entry.artist = row.artist;
+        entry.album = row.album;
+        entry.track = row.track;
+    }
+    return entry;
+}
+
+QList<M3u::Entry> PlaylistModel::rows() const
+{
+    QList<M3u::Entry> rows;
+    for (const Entry &entry : m_entries)
+        rows.append({entry.path, titleOf(entry), entry.duration, entry.start, entry.end, entry.artist, entry.album,
+                     entry.track});
+    return rows;
+}
+
+bool PlaylistModel::load(const QString &file)
+{
+    bool opened = false;
     int skipped = 0;
-    const QList<M3u::Entry> found = M3u::parse(text, info.absolutePath(), &skipped);
+    const QList<M3u::Entry> found = read(file, &opened, &skipped);
+    if (!opened)
+        return false;
+    const QFileInfo info(file);
 
     beginResetModel();
     m_file = info.absoluteFilePath();
     m_entries.clear();
     for (const M3u::Entry &row : found) {
-        Entry entry;
-        entry.id = m_nextId++;
-        entry.path = row.path;
-        entry.title = row.title;
-        entry.duration = row.duration;
-        m_entries << entry;
+        m_entries << makeEntry(row);
     }
     endResetModel();
     setMessage(skipped ? tr("ネット上の %n 曲は、読み飛ばしました。", nullptr, skipped) : QString());
@@ -127,9 +168,7 @@ void PlaylistModel::addPaths(const QStringList &paths)
         if (kind == MediaKind::Audio || kind == MediaKind::Video) {
             found.append({path, {}, 0});
         } else if (kind == MediaKind::Playlist) {
-            QFile in(path);
-            if (in.open(QIODevice::ReadOnly))
-                found << M3u::parse(QString::fromUtf8(in.readAll()), QFileInfo(path).absolutePath());
+            found << read(path);
         }
     }
     if (found.isEmpty()) {
@@ -138,12 +177,7 @@ void PlaylistModel::addPaths(const QStringList &paths)
     }
     beginInsertRows({}, count(), count() + int(found.size()) - 1);
     for (const M3u::Entry &row : std::as_const(found)) {
-        Entry entry;
-        entry.id = m_nextId++;
-        entry.path = row.path;
-        entry.title = row.title;
-        entry.duration = row.duration;
-        m_entries << entry;
+        m_entries << makeEntry(row);
     }
     endInsertRows();
     setMessage({});
@@ -267,7 +301,7 @@ int PlaylistModel::selectDuplicates()
     int found = 0;
     for (Entry &entry : m_entries) {
         const QString file = QFileInfo(entry.path).canonicalFilePath();
-        QStringList keys{QLatin1Char('f') + (file.isEmpty() ? entry.path : file)};
+        QStringList keys{QLatin1Char('f') + (file.isEmpty() ? entry.path : file) + entry.range()};
         if (entry.info && !entry.info->title.isEmpty()) {
             keys << QStringLiteral("t%1\n%2\n%3")
                         .arg(entry.info->title.toLower(), entry.info->artist.toLower())
@@ -301,6 +335,7 @@ void PlaylistModel::findMissing(const QUrl &folder)
         if (entry.missing)
             lost << entry.path;
     }
+    lost.removeDuplicates(); // 1 つのファイルを何曲にも分けている時
     if (lost.isEmpty()) {
         setMessage(tr("見つからない曲はありません。"));
         return;
@@ -326,7 +361,7 @@ void PlaylistModel::findMissing(const QUrl &folder)
                 continue;
             entry.path = path;
             entry.missing = false;
-            entry.expected = entry.duration;
+            entry.expected = entry.part() ? 0 : entry.duration;
             entry.info.reset();
             entry.loudness.reset();
             entry.measureFailed = false;
@@ -396,7 +431,17 @@ bool PlaylistModel::analyzing() const
 void PlaylistModel::setInfo(Entry &entry, const MediaInfo &info)
 {
     entry.info = info;
-    entry.duration = info.duration;
+    if (entry.part()) {
+        MediaInfo &own = *entry.info;
+        own.title = entry.title;
+        if (!entry.artist.isEmpty())
+            own.artist = entry.artist;
+        if (!entry.album.isEmpty())
+            own.album = entry.album;
+        own.track = entry.track > 0 ? QString::number(entry.track) : QString();
+        own.duration = std::max(0.0, (entry.end > 0 ? std::min(entry.end, info.duration) : info.duration) - entry.start);
+    }
+    entry.duration = entry.info->duration;
     if (entry.expected > 0 && std::abs(entry.expected - info.duration) > 3)
         entry.note = tr("前の曲と長さが違います。別の曲かもしれません");
     entry.expected = 0;
@@ -430,8 +475,8 @@ void PlaylistModel::probe()
                             e.probing = false;
                             const auto info = MediaInfo::parseProbe(result.output);
                             if (info) {
+                                m_cache->setInfo(e.path, *info);
                                 setInfo(e, *info);
-                                m_cache->setInfo(e.path, *e.info);
                             } else if (!result.missing) {
                                 e.note = tr("この曲は読めません");
                             }
@@ -459,11 +504,11 @@ void PlaylistModel::measure()
         Entry &entry = m_entries[row];
         if (entry.loudness || entry.measuring || entry.measureFailed || !QFileInfo(entry.path).isFile())
             continue;
-        entry.loudness = m_cache->loudness(entry.path);
+        entry.loudness = m_cache->loudness(entry.path, entry.range());
         if (entry.loudness)
             continue;
         entry.measuring = true;
-        m_pool->add(this, QStringLiteral("ffmpeg"), MediaInfo::loudnessArguments(entry.path),
+        m_pool->add(this, QStringLiteral("ffmpeg"), MediaInfo::loudnessArguments(entry.path, entry.start, entry.end),
                     [this, id = entry.id](const TaskPool::Result &result) {
                         const int at = rowOf(id);
                         if (result.missing)
@@ -474,7 +519,7 @@ void PlaylistModel::measure()
                             if (result.ok)
                                 e.loudness = MediaInfo::parseLoudness(result.log);
                             if (e.loudness)
-                                m_cache->setLoudness(e.path, *e.loudness);
+                                m_cache->setLoudness(e.path, *e.loudness, e.range());
                             else
                                 e.measureFailed = true;
                         }
@@ -590,7 +635,7 @@ void PlaylistModel::loadAlign()
     const QString track = saved.value(QStringLiteral("track")).toString();
     m_trackId = 0;
     for (const Entry &entry : std::as_const(m_entries)) {
-        if (!track.isEmpty() && entry.path == track)
+        if (!track.isEmpty() && entry.path + entry.range() == track)
             m_trackId = entry.id;
     }
     emit alignChanged();
@@ -604,14 +649,14 @@ void PlaylistModel::saveAlign()
                                      {QStringLiteral("to"), m_alignTo},
                                      {QStringLiteral("value"), m_alignValue},
                                      {QStringLiteral("albums"), m_keepAlbums},
-                                     {QStringLiteral("track"), row >= 0 ? m_entries[row].path : QString()}});
+                                     {QStringLiteral("track"), row >= 0 ? m_entries[row].path + m_entries[row].range() : QString()}});
 }
 
 // ---- 保存
 
 void PlaylistModel::edited()
 {
-    if (QFileInfo(m_file).absolutePath() != QDir(m_home).absolutePath()) {
+    if (QFileInfo(m_file).absolutePath() != QDir(m_home).absolutePath() || isCue(m_file)) {
         // よその場所のファイルは書き換えず、写しを作って、そちらを変える
         QDir().mkpath(m_home);
         const QString original = QFileInfo(m_file).fileName();
@@ -628,10 +673,7 @@ void PlaylistModel::edited()
 void PlaylistModel::saveNow()
 {
     m_save.stop();
-    QList<M3u::Entry> rows;
-    for (const Entry &entry : std::as_const(m_entries))
-        rows.append({entry.path, titleOf(entry), entry.duration});
-    if (!writeText(m_file, M3u::write(rows, QFileInfo(m_file).absolutePath())))
+    if (!writeText(m_file, M3u::write(rows(), QFileInfo(m_file).absolutePath())))
         setMessage(tr("保存できませんでした: %1").arg(m_file));
 }
 
@@ -640,12 +682,9 @@ bool PlaylistModel::exportTo(const QUrl &url)
     QString path = url.toLocalFile();
     if (path.isEmpty())
         return false;
-    if (Media::kindOfName(path) != MediaKind::Playlist)
+    if (Media::kindOfName(path) != MediaKind::Playlist || isCue(path))
         path += QStringLiteral(".m3u8");
-    QList<M3u::Entry> rows;
-    for (const Entry &entry : std::as_const(m_entries))
-        rows.append({entry.path, titleOf(entry), entry.duration});
-    const bool ok = writeText(path, M3u::write(rows, QFileInfo(path).absolutePath()));
+    const bool ok = writeText(path, M3u::write(rows(), QFileInfo(path).absolutePath()));
     setMessage(ok ? tr("書き出しました: %1").arg(path) : tr("書き出せませんでした: %1").arg(path));
     return ok;
 }

@@ -97,9 +97,20 @@ QString MediaInfo::parseLyrics(const QByteArray &json)
     return found;
 }
 
-QStringList MediaInfo::loudnessArguments(const QString &path)
+QStringList MediaInfo::rangeArguments(double start, double end)
 {
-    return {QStringLiteral("-hide_banner"), QStringLiteral("-nostdin"), QStringLiteral("-nostats"),
+    QStringList a;
+    if (start > 0)
+        a << QStringLiteral("-ss") << QString::number(start, 'f', 3);
+    if (end > start)
+        a << QStringLiteral("-t") << QString::number(end - start, 'f', 3);
+    return a;
+}
+
+QStringList MediaInfo::loudnessArguments(const QString &path, double start, double end)
+{
+    return QStringList{QStringLiteral("-hide_banner"), QStringLiteral("-nostdin"), QStringLiteral("-nostats")}
+        + rangeArguments(start, end) + QStringList{
             QStringLiteral("-i"), QStringLiteral("file:") + path,
             QStringLiteral("-map"), QStringLiteral("0:a:0"),
             QStringLiteral("-af"), QStringLiteral("ebur128=peak=true:framelog=quiet"),

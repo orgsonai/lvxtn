@@ -1,5 +1,6 @@
 #pragma once
 
+#include "M3u.h"
 #include "MediaInfo.h"
 
 #include <QAbstractListModel>
@@ -61,6 +62,14 @@ public:
         QString path;
         QString title; // ファイルの情報がまだ無い時に使う
         double duration = 0;
+        // ファイルの一部だけを 1 曲にする時（CUE シート）。M3u::Entry と同じ
+        double start = 0;
+        double end = 0;
+        QString artist;
+        QString album;
+        int track = 0;
+        bool part() const { return start > 0 || end > 0; }
+        QString range() const; // 同じファイルの中の曲を見分ける名前。全体なら空
         bool missing = false;
         bool selected = false;
         double expected = 0; // 探し直した曲の、前の長さ。違えば別の曲かもしれない
@@ -155,6 +164,9 @@ private:
     void touchAll();
     void edited();
     void probe();
+    static QList<M3u::Entry> read(const QString &file, bool *ok = nullptr, int *skipped = nullptr);
+    Entry makeEntry(const M3u::Entry &row);
+    QList<M3u::Entry> rows() const;
     static void setInfo(Entry &entry, const MediaInfo &info);
     void updateGains();
     void setMessage(const QString &message);

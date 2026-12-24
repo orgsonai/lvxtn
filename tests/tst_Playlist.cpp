@@ -234,6 +234,68 @@ private slots:
         QVERIFY(std::abs(m_list->entries()[0].loudness->lufs - m_list->entries()[1].loudness->lufs) < 0.3);
     }
 
+    // 1 つのファイルを CUE シートで分け、曲ごとに測って変換する
+    void cueToFiles()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        const auto run = [](const QString &program, const QStringList &arguments) {
+            QProcess p;
+            p.start(program, arguments);
+            p.waitForFinished(20000);
+            return QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
+        };
+        const QString whole = at(QStringLiteral("盤/全部.flac"));
+        QDir().mkpath(at(QStringLiteral("盤")));
+        // 前の 4 秒は大きく、後ろの 6 秒は小さい。ジャケットも付ける
+        QCOMPARE(run(QStringLiteral("ffmpeg"),
+                     QStringLiteral("-v error -f lavfi -i sine=f=440:d=10,volume='if(lt(t,4),1,0.25)':eval=frame "
+                                    "-f lavfi -i color=red:s=64x64:d=1:r=1 -map 0 -map 1 -c:v png -disposition:v attached_pic "
+                                    "-metadata title=全体 -metadata CUESHEET=x").split(QLatin1Char(' ')) << whole),
+                 QString());
+        write(at(QStringLiteral("盤/全部.cue")),
+              "TITLE \"海\"\nPERFORMER \"誰か\"\nFILE \"全部.wav\" WAVE\nTRACK 01 AUDIO\nTITLE \"朝\"\nINDEX 01 00:00:00\n"
+              "TRACK 02 AUDIO\nTITLE \"夜\"\nINDEX 01 00:04:00\n");
+        const QByteArray cue = read(at(QStringLiteral("盤/全部.cue")));
+        QVERIFY(m_list->load(at(QStringLiteral("盤/全部.cue"))));
+        QCOMPARE(m_list->count(), 2);
+        m_list->measure();
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->analyzing() && m_list->unmeasured() == 0, 20000);
+        QCOMPARE(m_list->entries()[1].duration, 6.0);
+        const double gap = m_list->entries()[0].loudness->lufs - m_list->entries()[1].loudness->lufs;
+        QVERIFY2(std::abs(gap - 12.04) < 0.5, qPrintable(QString::number(gap)));
+        QCOMPARE(m_list->selectDuplicates(), 0); // 同じファイルでも、別の曲
+
+        QVariantMap settings = m_list->encoder()->settings();
+        settings.insert(QStringLiteral("directory"), at(QStringLiteral("出力")));
+        settings.insert(QStringLiteral("format"), QStringLiteral("flac"));
+        settings.insert(QStringLiteral("applyGain"), true);
+        settings.insert(QStringLiteral("copyUnchanged"), true);
+        m_list->encoder()->start(settings);
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->encoder()->running(), 20000);
+        QCOMPARE(m_list->encoder()->finished(), 2);
+        const QString out = run(QStringLiteral("ffprobe"),
+            {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
+             QStringLiteral("format=duration:format_tags:stream=codec_type"), at(QStringLiteral("出力/02 夜.flac"))});
+        for (const char *wanted : {"duration=6.0", "=夜\n", "=誰か\n", "=海\n", "TAG:track=2\n", "codec_type=video"})
+            QVERIFY2(out.contains(QString::fromUtf8(wanted)), qPrintable(out));
+        QVERIFY2(!out.contains(QStringLiteral("全体")) && !out.contains(QStringLiteral("CUESHEET"), Qt::CaseInsensitive),
+                 qPrintable(out));
+
+        // 並びを変えたら写しができ、CUE シートはそのまま。写しから読んでも同じ範囲
+        m_list->select(1);
+        m_list->moveSelected(-1);
+        m_list->saveNow();
+        QCOMPARE(read(at(QStringLiteral("盤/全部.cue"))), cue);
+        QVERIFY(m_list->file().endsWith(QStringLiteral("home/全部.m3u8")));
+        PlaylistModel again(at(QStringLiteral("home")), m_pool.get(), m_cache.get());
+        QVERIFY(again.load(m_list->file()));
+        QCOMPARE(again.entries()[0].start, 4.0);
+        QCOMPARE(again.entries()[1].end, 4.0);
+        QCOMPARE(again.data(again.index(0), PlaylistModel::ArtistRole).toString(), QStringLiteral("誰か"));
+        QCOMPARE(again.entries()[0].duration, 6.0);
+    }
+
     void stopLeavesNothingBehind()
     {
         if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())

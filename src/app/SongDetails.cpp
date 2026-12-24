@@ -59,17 +59,19 @@ QString SongDetails::decode(const QByteArray &bytes)
     return QString::fromLocal8Bit(bytes);
 }
 
-void SongDetails::open(const QString &path)
+void SongDetails::open(const QString &path, bool part)
 {
-    if (path == m_path)
+    if (path == m_path && part == m_part)
         return;
     stop();
+    m_part = part;
     m_path = path;
 
     const QDir dir = QFileInfo(path).dir();
     const QStringList files = dir.entryList(QDir::Files);
     Lyrics lyrics;
-    for (const QString &name : Lyrics::candidateNames(path)) {
+    const QStringList names = part ? QStringList() : Lyrics::candidateNames(path);
+    for (const QString &name : names) {
         QFile file(besides(dir, files, {name}));
         if (file.fileName().isEmpty() || file.size() > largest || !file.open(QIODevice::ReadOnly))
             continue;
@@ -92,7 +94,7 @@ void SongDetails::open(const QString &path)
 void SongDetails::readInside()
 {
     run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(m_path), [this](bool, const QByteArray &json) {
-        if (m_lyrics.lines.isEmpty()) {
+        if (m_lyrics.lines.isEmpty() && !m_part) {
             const QString inside = MediaInfo::parseLyrics(json);
             if (!inside.isEmpty())
                 setLyrics(Lyrics::parse(inside));

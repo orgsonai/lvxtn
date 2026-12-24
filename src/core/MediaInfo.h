@@ -27,7 +27,9 @@ struct MediaInfo {
     // 曲の中に入っている歌詞。無ければ空
     static QString parseLyrics(const QByteArray &json);
 
-    static QStringList loudnessArguments(const QString &path);
+    // 1 つのファイルの一部だけを使う時に、-i の前へ置く。end が 0 なら最後まで
+    static QStringList rangeArguments(double start, double end);
+    static QStringList loudnessArguments(const QString &path, double start = 0, double end = 0);
     static std::optional<Loudness::Track> parseLoudness(const QByteArray &log);
 
     // -progress の出力から、終わった所までの秒。無ければ空

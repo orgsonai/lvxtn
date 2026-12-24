@@ -26,7 +26,8 @@ public:
     explicit SongDetails(QObject *parent = nullptr);
     ~SongDetails() override;
 
-    void open(const QString &path);
+    // part は、1 つのファイルを何曲かに分けたうちの 1 曲。歌詞はどの曲のものか分からないので探さない
+    void open(const QString &path, bool part = false);
 
     QStringList lines() const { return m_lines; }
     bool timed() const { return m_timed; }
@@ -57,6 +58,7 @@ private:
     void stop();
 
     QString m_path;
+    bool m_part = false;
     Lyrics m_lyrics;
     QStringList m_lines;
     bool m_timed = false;

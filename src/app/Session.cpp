@@ -564,16 +564,24 @@ double Session::currentGain() const
     return m_source ? m_source->playbackGain(m_source->current()) : 0;
 }
 
+void Session::sendStart()
+{
+    const int row = m_source ? m_source->current() : -1;
+    const PlaylistModel::Entry entry = row >= 0 ? m_source->entries().at(row) : PlaylistModel::Entry();
+    emit startMusic(m_musicPath, currentGain(), entry.start, entry.end);
+}
+
 void Session::startCurrentMusic(bool byUser)
 {
-    m_song.open(m_musicPath);
+    const int row = m_source ? m_source->current() : -1;
+    m_song.open(m_musicPath, row >= 0 && m_source->entries().at(row).part());
     if (byUser) {
         Event event;
         event.kind = Event::OpenMusic;
         apply(event, currentId(), currentId());
     } else {
         // 曲が終わって次へ進んだだけ。画面の（音の無い）動画は止めない
-        emit startMusic(m_musicPath, currentGain());
+        sendStart();
         emit playbackChanged();
     }
     queueNext();
@@ -586,6 +594,8 @@ void Session::queueNext()
         return;
     QString path;
     double gain = 0;
+    double start = 0;
+    double end = 0;
     if (enabled("music.playNext")) {
         const bool shuffle = enabled("music.shuffle");
         const QString key = shuffle ? m_shuffle.peek(shuffleKeys()) : QString();
@@ -593,7 +603,10 @@ void Session::queueNext()
             const int now = m_source->current();
             const int row = shuffle ? rowOfKey(key) : now < 0 ? -1 : m_source->playableFrom(now + 1, 1);
             if (row >= 0) {
-                path = m_source->entries().at(row).path;
+                const PlaylistModel::Entry &entry = m_source->entries().at(row);
+                path = entry.path;
+                start = entry.start;
+                end = entry.end;
                 gain = m_source->playbackGain(row);
             }
         } else if (shuffle) {
@@ -606,7 +619,7 @@ void Session::queueNext()
     // 音量が違う曲を続けると、前の曲の終わりに次の音量がかかる。その時は間をあけて替える
     if (std::abs(gain - currentGain()) > 0.05)
         path.clear();
-    emit queueMusic(path, gain);
+    emit queueMusic(path, gain, start, end);
 }
 
 void Session::playFile(const QString &path)
@@ -894,7 +907,7 @@ void Session::apply(const Event &event, int leaving, int entering)
             emit resumeMusic();
             break;
         case Command::StartMusic:
-            emit startMusic(m_musicPath, currentGain());
+            sendStart();
             break;
         }
     }

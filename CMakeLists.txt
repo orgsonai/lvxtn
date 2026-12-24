@@ -17,6 +17,7 @@ qt_standard_project_setup(REQUIRES 6.8)
 # 画面なしでテストできる部分
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
+    src/core/Cue.cpp src/core/Cue.h
     src/core/CubeLut.cpp src/core/CubeLut.h
     src/core/EncodePlan.cpp src/core/EncodePlan.h
     src/core/Loudness.cpp src/core/Loudness.h
@@ -77,7 +78,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

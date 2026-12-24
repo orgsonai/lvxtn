@@ -44,6 +44,9 @@ struct Source {
     QString path;
     MediaInfo info;
     double gain = 0;
+    double start = 0; // ファイルの一部だけを 1 曲にする時の範囲。end が 0 なら最後まで
+    double end = 0;
+    bool part() const { return start > 0 || end > 0; }
 };
 
 struct Job {

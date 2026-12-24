@@ -33,7 +33,7 @@ MediaKind kindOfName(const QString &fileName)
     static const QSet<QString> video = set(
         "mp4 m4v mkv webm avi mov qt wmv asf flv f4v mpg mpeg mpe m2v m2ts mts ts vob ogv ogm 3gp 3g2 rm rmvb divx "
         "mxf y4m nut dv");
-    static const QSet<QString> playlists = set("m3u8 m3u");
+    static const QSet<QString> playlists = set("m3u8 m3u cue");
     static const QSet<QString> discs = set("iso");
 
     const QString suffix = QFileInfo(fileName).suffix().toLower();

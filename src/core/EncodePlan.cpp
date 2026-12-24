@@ -80,13 +80,33 @@ QStringList arguments(const Source &source, const Format &target, const Settings
 {
     const auto t = [](const char *s) { return QString::fromLatin1(s); };
     QStringList a{t("-hide_banner"), t("-nostdin"), t("-loglevel"), t("error"), t("-y"),
-                  t("-progress"), t("pipe:1"), t("-i"), t("file:") + source.path, t("-map"), t("0:a:0")};
-    if (target.cover && source.info.hasCover) {
-        a << t("-map") << t("0:v:disp:attached_pic?") << t("-c:v") << t("copy") << t("-disposition:v")
+                  t("-progress"), t("pipe:1")};
+    a << MediaInfo::rangeArguments(source.start, source.end) << t("-i") << t("file:") + source.path;
+    const bool cover = target.cover && source.info.hasCover;
+    // 途中から読むと、頭にあるジャケットを読み飛ばす。もう一度、頭から開いて取る
+    if (cover && source.part())
+        a << t("-i") << t("file:") + source.path;
+    a << t("-map") << t("0:a:0");
+    if (cover) {
+        a << t("-map") << (source.part() ? t("1:v:disp:attached_pic?") : t("0:v:disp:attached_pic?")) << t("-c:v") << t("copy") << t("-disposition:v")
           << t("attached_pic");
     }
     // Opus と Vorbis は曲名などを音の流れの側に持つので、両方から写す
     a << t("-map_metadata") << t("0") << t("-map_metadata:g") << t("0:s:a:0");
+    if (source.part()) {
+        // ファイルに入っているのはアルバム全体の情報。この曲のものに替える
+        const auto tag = [&](const char *name, const QString &value) {
+            for (const char *place : {"-metadata", "-metadata:s:a:0"})
+                a << t(place) << t(name) + QLatin1Char('=') + value;
+        };
+        tag("title", source.info.title);
+        tag("artist", source.info.artist);
+        tag("album", source.info.album);
+        tag("track", source.info.track);
+        tag("cuesheet", {});
+        tag("lyrics", {});
+        a << t("-map_chapters") << t("-1");
+    }
     if (settings.applyGain && std::abs(source.gain) >= 0.05)
         a << t("-af") << t("volume=") + number(source.gain) + t("dB");
 
@@ -193,7 +213,7 @@ Plan make(const QList<Source> &sources, const Settings &settings)
         job.row = int(i);
 
         const bool louder = settings.applyGain && std::abs(source.gain) >= 0.05;
-        const bool copy = settings.copyUnchanged && !louder && !source.info.hasVideo && settings.sampleRate == 0
+        const bool copy = settings.copyUnchanged && !source.part() && !louder && !source.info.hasVideo && settings.sampleRate == 0
             && settings.bits == 0 && settings.bitrate == 0 && sameCodec(source.info.codec, target)
             && QFileInfo(source.path).suffix().compare(target.suffix, Qt::CaseInsensitive) == 0;
         if (!copy) {

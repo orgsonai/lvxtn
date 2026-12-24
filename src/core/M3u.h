@@ -10,6 +10,15 @@ struct Entry {
     QString path; // 絶対パス
     QString title;
     double duration = 0; // 秒。分からなければ 0
+    // 1 つのファイルの一部だけを 1 曲にする時の範囲（秒）。end が 0 なら最後まで。
+    // VLC と同じ注釈の行で書くので、知らないアプリでも曲の並びは読める
+    double start = 0;
+    double end = 0;
+    // 範囲の曲だけが使う。ファイルの中の情報は、アルバム全体のものなので
+    QString artist;
+    QString album;
+    int track = 0;
+    bool part() const { return start > 0 || end > 0; }
     bool operator==(const Entry &) const = default;
 };
 

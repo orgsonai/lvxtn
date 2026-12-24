@@ -140,9 +140,10 @@ signals:
     void loadVideo(int id, const QString &path, bool paused);
     void playVideo(int id);
     void pauseVideo(int id);
-    void startMusic(const QString &path, double gain);
+    // start と end は、ファイルの一部だけを鳴らす時の範囲（秒）。end が 0 なら最後まで
+    void startMusic(const QString &path, double gain, double start, double end);
     // この曲が終わったら、間をあけずに続ける曲。空なら無し
-    void queueMusic(const QString &path, double gain);
+    void queueMusic(const QString &path, double gain, double start, double end);
     void resumeMusic();
     void pauseMusic();
     void musicGainChanged(double gain);
@@ -183,6 +184,7 @@ private:
     QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser);
     double currentGain() const;
+    void sendStart();
 
     bool enabled(const char *key) const { return m_preferences.value(QString::fromLatin1(key)).toBool(); }
 

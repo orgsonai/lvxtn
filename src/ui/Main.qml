@@ -488,8 +488,8 @@ ApplicationWindow {
 
     Session {
         id: core
-        onStartMusic: (path, gain) => music.openPath(path, false, gain)
-        onQueueMusic: (path, gain) => music.queuePath(path, gain)
+        onStartMusic: (path, gain, start, end) => music.openPart(path, gain, start, end)
+        onQueueMusic: (path, gain, start, end) => music.queuePath(path, gain, start, end)
         onResumeMusic: music.play()
         onPauseMusic: music.pause()
         onMusicGainChanged: gain => music.setGain(gain)

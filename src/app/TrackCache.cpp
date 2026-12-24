@@ -32,18 +32,18 @@ TrackCache::~TrackCache()
     save();
 }
 
-QJsonObject TrackCache::entry(const QString &path) const
+QJsonObject TrackCache::entry(const QString &path, const QString &part) const
 {
-    const QJsonObject found = m_entries.value(path).toObject();
+    const QJsonObject found = m_entries.value(path + part).toObject();
     if (found.isEmpty() || found.value(QLatin1String("stamp")).toString() != stamp(path))
         return {};
     return found;
 }
 
-void TrackCache::store(const QString &path, QJsonObject values)
+void TrackCache::store(const QString &path, QJsonObject values, const QString &part)
 {
     values.insert(QLatin1String("stamp"), stamp(path));
-    m_entries.insert(path, values);
+    m_entries.insert(path + part, values);
     m_changed = true;
 }
 
@@ -80,9 +80,9 @@ void TrackCache::setInfo(const QString &path, const MediaInfo &info)
     store(path, e);
 }
 
-std::optional<Loudness::Track> TrackCache::loudness(const QString &path) const
+std::optional<Loudness::Track> TrackCache::loudness(const QString &path, const QString &part) const
 {
-    const QJsonObject e = entry(path);
+    const QJsonObject e = entry(path, part);
     if (!e.contains(QLatin1String("lufs")))
         return std::nullopt;
     Loudness::Track track;
@@ -91,13 +91,13 @@ std::optional<Loudness::Track> TrackCache::loudness(const QString &path) const
     return track;
 }
 
-void TrackCache::setLoudness(const QString &path, const Loudness::Track &track)
+void TrackCache::setLoudness(const QString &path, const Loudness::Track &track, const QString &part)
 {
-    QJsonObject e = entry(path);
+    QJsonObject e = entry(path, part);
     // JSON は無限を書けない。無音は十分に小さい数にする
     e.insert(QLatin1String("lufs"), std::max(-200.0, track.lufs));
     e.insert(QLatin1String("peak"), std::max(-200.0, track.truePeak));
-    store(path, e);
+    store(path, e, part);
 }
 
 void TrackCache::save()
