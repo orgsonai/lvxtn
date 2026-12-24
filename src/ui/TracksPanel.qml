@@ -121,6 +121,21 @@ Rectangle {
                 }
             }
 
+            Label { text: qsTr("書体") }
+            Choice {
+                id: fonts
+                readonly property string now: panel.preferences.values["subtitle.font"]
+                Layout.fillWidth: true
+                Accessible.name: qsTr("字幕の書体")
+                // 書体は数百あることもあるので、欄を開いている間だけ並べる
+                options: [{ value: "", label: qsTr("おまかせ") }].concat(
+                    panel.visible ? Qt.fontFamilies().filter(f => f && !f.startsWith(".")).map(f => ({ value: f, label: f }))
+                                  : [])
+                current: now
+                displayText: now || qsTr("おまかせ")
+                onPicked: value => panel.preferences.set("subtitle.font", value)
+            }
+
             Label { text: qsTr("文字コード") }
             Choice {
                 Layout.fillWidth: true

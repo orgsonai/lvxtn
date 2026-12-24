@@ -664,6 +664,8 @@ ApplicationWindow {
                             tabId: tab.tabId
                             volume: window.loudness
                             hardware: window.prefs["video.hardware"]
+                            subtitleFont: window.prefs["subtitle.font"]
+                            keepPitch: window.prefs["video.keepPitch"]
                             subtitleScale: window.prefs["subtitle.scale"]
                             subtitlePosition: window.prefs["subtitle.position"]
                             look: tab.look

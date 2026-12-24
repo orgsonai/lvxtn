@@ -63,6 +63,10 @@ Item {
     readonly property alias picture: canvas
     property real subtitleScale: 1
     property int subtitlePosition: 100
+    property string subtitleFont: ""
+    onSubtitleFontChanged: movie.setSubtitleFont(subtitleFont)
+    property bool keepPitch: true
+    onKeepPitchChanged: movie.setKeepPitch(keepPitch)
     property string subtitleEncoding: ""
     onSubtitleScaleChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)
     onSubtitlePositionChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)

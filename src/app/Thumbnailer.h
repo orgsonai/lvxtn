@@ -1,0 +1,13 @@
+#pragma once
+
+#include <QImage>
+#include <QString>
+
+#include <atomic>
+
+// 動画の小さな絵。freedesktop 共通の置き場（~/.cache/thumbnails）を使い、ファイラーと共有する。
+// 時間がかかるので、画面とは別のスレッドで呼ぶ
+namespace Thumbnailer {
+QString cacheFile(const QString &path); // 長い辺 256 の絵の置き場所
+QImage video(const QString &path, const std::atomic_bool &cancelled);
+}

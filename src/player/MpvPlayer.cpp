@@ -486,6 +486,16 @@ void MpvPlayer::setSubtitleStyle(double scale, int position)
     command({"set", "sub-pos", QByteArray::number(position)});
 }
 
+void MpvPlayer::setSubtitleFont(const QString &family)
+{
+    command({"set", "sub-font", family.isEmpty() ? "sans-serif" : family.toUtf8()});
+}
+
+void MpvPlayer::setKeepPitch(bool keep)
+{
+    command({"set", "audio-pitch-correction", keep ? "yes" : "no"});
+}
+
 void MpvPlayer::setSubtitleEncoding(const QString &encoding)
 {
     // 「+」は、UTF-8 に見えてもこの文字コードで読む、の意味

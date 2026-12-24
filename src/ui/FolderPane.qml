@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Lvxtn
 
 // 左の一覧。今のフォルダにあるものを、種類を分けずに並べる
@@ -125,21 +126,39 @@ Rectangle {
                 }
 
                 Image {
+                    id: small
                     x: 12
                     width: 44
                     height: 32
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.kind === "image"
-                    source: visible ? row.url : ""
+                    source: row.kind === "image" ? row.url
+                            : row.kind === "video" ? "image://video/" + encodeURIComponent(row.path) : ""
                     sourceSize.width: 88
                     asynchronous: true
                     autoTransform: true
                     fillMode: Image.PreserveAspectCrop
+                    // 画像と見分ける印
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        width: 14
+                        height: 14
+                        visible: row.kind === "video" && small.status === Image.Ready
+                        color: "#b0000000"
+                        Shape {
+                            anchors.fill: parent
+                            ShapePath {
+                                strokeColor: "transparent"
+                                fillColor: "white"
+                                PathSvg { path: "M5 3.5l5.5 3.5L5 10.5z" }
+                            }
+                        }
+                    }
                 }
                 KindIcon {
                     x: 22
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: row.kind !== "image"
+                    visible: small.status !== Image.Ready
                     kind: row.kind
                     ink: row.sounding ? Theme.accent : Theme.sub
                 }

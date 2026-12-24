@@ -56,6 +56,8 @@ Item {
             autoTransform: true // 撮った向きに合わせる
             retainWhileLoading: true
             cache: false
+            // 写真に入っている色の決まり（Display P3 や Adobe RGB）を、画面の標準の色に直す
+            colorSpace.namedColorSpace: ColorSpace.SRgb
             mipmap: true
             smooth: view.look.percent < 400 // 大きくした時は、1 つ 1 つの点が見えるようにする
             onStatusChanged: {

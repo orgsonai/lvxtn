@@ -3,6 +3,7 @@
 #include "CubeLut.h"
 #include "ImageState.h"
 #include "Session.h"
+#include "ThumbProvider.h"
 
 #include <QCommandLineParser>
 #include <QFont>
@@ -69,6 +70,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
+    engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
     engine.setInitialProperties({{QStringLiteral("startPaths"), parser.positionalArguments()}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

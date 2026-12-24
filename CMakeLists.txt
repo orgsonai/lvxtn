@@ -42,6 +42,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/Session.cpp src/app/Session.h
     src/app/SongDetails.cpp src/app/SongDetails.h
     src/app/TaskPool.cpp src/app/TaskPool.h
+    src/app/Thumbnailer.cpp src/app/Thumbnailer.h
     src/app/TrackCache.cpp src/app/TrackCache.h
     src/app/WatchLog.cpp src/app/WatchLog.h
 )
@@ -57,6 +58,7 @@ qt_add_qml_module(lvxtn
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
         src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
+        src/player/ThumbProvider.cpp src/player/ThumbProvider.h
         src/player/Snapshot.cpp src/player/Snapshot.h
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
@@ -75,7 +77,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
