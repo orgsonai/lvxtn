@@ -12,8 +12,12 @@ public:
     void start(const QString &key);
     // step が正なら次、負なら前。all は今鳴らせる曲。もう無ければ空
     QString step(const QStringList &all, int step);
+    // 次に step(all, 1) で返す曲。まだ進まない
+    QString peek(const QStringList &all);
 
 private:
-    QStringList m_heard; // 鳴らした順
+    void forget(const QStringList &all, bool forward);
+
+    QStringList m_heard; // 鳴らした順。最後は、先に決めた次の曲のこともある
     int m_at = -1;       // 今どこにいるか。前へ戻ると、最後より手前になる
 };

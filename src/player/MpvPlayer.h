@@ -49,6 +49,8 @@ public:
 
     // gain は音量揃えで動かす量（dB）。この 1 本にだけ効く
     Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0);
+    // 終わったら間をあけずに続けるもの。空なら取り消す。続いた時は advanced を出す
+    Q_INVOKABLE void queuePath(const QString &path, double gain = 0);
     Q_INVOKABLE void setGain(double gain);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     Q_INVOKABLE void play();
@@ -65,6 +67,8 @@ signals:
     // 開き終わった。音の無い動画なら hasSound は偽
     void opened(bool hasSound);
     void failed(const QString &reason);
+    // 先に渡しておいた次のものへ、自分で進んだ
+    void advanced();
     void loadedChanged();
     void pausedChanged();
     void endedChanged();
@@ -87,6 +91,7 @@ private:
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
     void load(const QString &target, const QString &discDevice, bool paused, double gain);
+    void updateEnded();
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -104,9 +109,13 @@ private:
     QString m_pending;
     bool m_pendingPaused = false;
     double m_pendingGain = 0;
+    bool m_queued = false;    // 次のものを渡してある
+    bool m_advancing = false; // 次のものへ進んでいる途中
+    QString m_advancedTo;     // 進んだ先。openPath で同じものを頼まれたら、読み直さない
     bool m_loaded = false;
     bool m_paused = false;
     bool m_ended = false;
+    bool m_eof = false;
     double m_position = 0;
     double m_duration = 0;
     double m_volume = 100;

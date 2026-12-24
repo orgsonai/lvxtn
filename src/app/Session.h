@@ -124,6 +124,8 @@ signals:
     void playVideo(int id);
     void pauseVideo(int id);
     void startMusic(const QString &path, double gain);
+    // この曲が終わったら、間をあけずに続ける曲。空なら無し
+    void queueMusic(const QString &path, double gain);
     void resumeMusic();
     void pauseMusic();
     void musicGainChanged(double gain);
@@ -157,6 +159,9 @@ private:
     PlaylistModel *playlistAt(const QString &file);
     void playFile(const QString &path);
     bool playFromSource(int row, int step, bool byUser);
+    QStringList shuffleKeys() const;
+    int rowOfKey(const QString &key) const;
+    void queueNext();
     bool playShuffled(int step, bool byUser);
     QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser);

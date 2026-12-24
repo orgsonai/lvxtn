@@ -41,8 +41,10 @@ std::shared_ptr<MpvCore> MpvCore::create(bool audioOnly)
     }
     // 音楽では絵を出さない。ジャケットはアプリの側で扱う
     mpv_set_option_string(handle, "vo", audioOnly ? "null" : "libmpv");
-    if (audioOnly)
+    if (audioOnly) {
         mpv_set_option_string(handle, "vid", "no");
+        mpv_set_option_string(handle, "prefetch-playlist", "yes"); // 次の曲を先に開き、曲間をあけない
+    }
     // 音量揃えで 12 dB より大きく上げる曲もある
     mpv_set_option_string(handle, "volume-gain-max", "150");
     mpv_request_log_messages(handle, "warn");

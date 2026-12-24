@@ -44,6 +44,18 @@ private slots:
         QCOMPARE(shuffle.step({b}, 1), b);
     }
 
+    void peekKeepsItsPromise()
+    {
+        const QStringList all = keys(20);
+        Shuffle shuffle;
+        shuffle.start(all[0]);
+        for (QString next = shuffle.peek(all); !next.isEmpty(); next = shuffle.peek(all)) {
+            QCOMPARE(shuffle.peek(all), next);
+            QCOMPARE(shuffle.step(all, 1), next);
+        }
+        QCOMPARE(shuffle.step(all, 1), QString());
+    }
+
     void nothingPlaying()
     {
         Shuffle shuffle;

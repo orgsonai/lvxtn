@@ -211,6 +211,32 @@ private slots:
         QVERIFY(!m_session->state().videoPlaying);
     }
 
+    void nextSongIsKnownInAdvance()
+    {
+        QString next;
+        connect(m_session.get(), &Session::queueMusic, this,
+                [&next](const QString &path, double) { next = QFileInfo(path).fileName(); });
+        openFile(QStringLiteral("1.mp3"));
+        QCOMPARE(next, QStringLiteral("2.mp3"));
+        m_session->musicEnded();
+        QCOMPARE(next, QStringLiteral("10.mp3"));
+        m_session->preferences()->set(QStringLiteral("music.playNext"), false);
+        QCOMPARE(next, QString());
+        m_session->preferences()->set(QStringLiteral("music.playNext"), true);
+        QCOMPARE(next, QStringLiteral("10.mp3"));
+
+        m_session->newPlaylist({at(QStringLiteral("10.mp3")), at(QStringLiteral("1.mp3")), at(QStringLiteral("2.mp3"))});
+        m_session->playRow(0);
+        QCOMPARE(next, QStringLiteral("1.mp3"));
+        m_session->playlist()->moveTo(2, 1); // 並べ替えると、続く曲も替わる
+        QCOMPARE(next, QStringLiteral("2.mp3"));
+        m_session->preferences()->set(QStringLiteral("music.shuffle"), true);
+        const QString promised = next;
+        asked();
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start ") + promised});
+    }
+
     void shuffleHearsEverySongOnce()
     {
         m_session->preferences()->set(QStringLiteral("music.shuffle"), true);

@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 using PlaybackPolicy::Command;
@@ -48,6 +49,8 @@ Session::Session(QObject *parent, const QString &dataDir)
             m_pool.setLimit(m_preferences.value(key).toInt());
         if (key == QLatin1String("music.shuffle"))
             m_shuffle.start(musicKey());
+        if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext"))
+            queueNext();
     });
 
     m_save.setSingleShot(true);
@@ -435,8 +438,14 @@ PlaylistModel *Session::playlistAt(const QString &file)
         emit stageChanged();
     });
     connect(list, &PlaylistModel::gainsChanged, this, [this, list] {
+        if (list != m_source)
+            return;
+        emit musicGainChanged(currentGain());
+        queueNext();
+    });
+    connect(list, &PlaylistModel::contentChanged, this, [this, list] {
         if (list == m_source)
-            emit musicGainChanged(currentGain());
+            queueNext();
     });
     connect(list->encoder(), &Encoder::changed, this, &Session::convertingChanged);
     return list;
@@ -525,6 +534,37 @@ void Session::startCurrentMusic(bool byUser)
         emit startMusic(m_musicPath, currentGain());
         emit playbackChanged();
     }
+    queueNext();
+}
+
+// 次に鳴る曲を先に知らせて、曲間をあけない。何を鳴らすかは、終わった時に musicEnded が改めて決める
+void Session::queueNext()
+{
+    if (!m_state.hasMusic)
+        return;
+    QString path;
+    double gain = 0;
+    if (enabled("music.playNext")) {
+        const bool shuffle = enabled("music.shuffle");
+        const QString key = shuffle ? m_shuffle.peek(shuffleKeys()) : QString();
+        if (m_source) {
+            const int now = m_source->current();
+            const int row = shuffle ? rowOfKey(key) : now < 0 ? -1 : m_source->playableFrom(now + 1, 1);
+            if (row >= 0) {
+                path = m_source->entries().at(row).path;
+                gain = m_source->playbackGain(row);
+            }
+        } else if (shuffle) {
+            path = key;
+        } else {
+            const qsizetype next = m_queue.indexOf(m_musicPath) + 1;
+            path = next > 0 ? m_queue.value(next) : QString();
+        }
+    }
+    // 音量が違う曲を続けると、前の曲の終わりに次の音量がかかる。その時は間をあけて替える
+    if (std::abs(gain - currentGain()) > 0.05)
+        path.clear();
+    emit queueMusic(path, gain);
 }
 
 void Session::playFile(const QString &path)
@@ -546,7 +586,7 @@ QString Session::musicKey() const
     return row < 0 ? QString() : QString::number(m_source->entries().at(row).id);
 }
 
-bool Session::playShuffled(int step, bool byUser)
+QStringList Session::shuffleKeys() const
 {
     QStringList all;
     if (m_source) {
@@ -560,16 +600,26 @@ bool Session::playShuffled(int step, bool byUser)
                 all << path;
         }
     }
-    const QString key = m_shuffle.step(all, step);
+    return all;
+}
+
+int Session::rowOfKey(const QString &key) const
+{
+    for (int row = 0; m_source && row < m_source->count(); ++row) {
+        if (QString::number(m_source->entries().at(row).id) == key)
+            return row;
+    }
+    return -1;
+}
+
+bool Session::playShuffled(int step, bool byUser)
+{
+    const QString key = m_shuffle.step(shuffleKeys(), step);
     if (key.isEmpty())
         return false;
     if (m_source) {
-        const QList<PlaylistModel::Entry> &entries = m_source->entries();
-        for (int row = 0; row < m_source->count(); ++row) {
-            if (QString::number(entries.at(row).id) == key)
-                return playFromSource(row, 1, byUser);
-        }
-        return false;
+        const int row = rowOfKey(key);
+        return row >= 0 && playFromSource(row, 1, byUser);
     }
     m_musicPath = key;
     startCurrentMusic(byUser);
@@ -601,8 +651,8 @@ void Session::playRow(int row)
         m_source->setCurrent(-1);
     m_source = list;
     setMessage({});
+    m_shuffle.start(QString::number(list->entries().at(row).id));
     playFromSource(row, 1, true);
-    m_shuffle.start(musicKey());
 }
 
 void Session::stepMusic(int step)
