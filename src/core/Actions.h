@@ -21,6 +21,7 @@ public:
     // 修飾キーだけなら空
     Q_INVOKABLE static QString fromKey(int key, int modifiers);
     Q_INVOKABLE static QString fromMouse(int button, int modifiers, bool doubleClick = false);
+    Q_INVOKABLE static QString fromDrag(int button, int modifiers); // 押したまま動かす
     Q_INVOKABLE static QString fromWheel(int delta, int modifiers);
 
     // 場面の割り当て、無ければ共通の割り当て。どちらも無ければ空

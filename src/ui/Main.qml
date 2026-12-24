@@ -28,6 +28,10 @@ ApplicationWindow {
     readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
+    // 帯とメディアキーが操作するもの
+    readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
+    readonly property bool sounding: barPlayer !== null && barPlayer.loaded
+    property ImageState look: null // 今のタブの画像の見せ方
     readonly property bool discMenu: movie !== null && movie.discMenu
 
     width: 1120
@@ -85,6 +89,15 @@ ApplicationWindow {
         case "view.lyrics": toggleLyrics(); break
         case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
+        case "image.zoomIn": look?.zoomBy(1.25, pointerSpot()); break
+        case "image.zoomOut": look?.zoomBy(0.8, pointerSpot()); break
+        case "image.fit": look?.fit(); break
+        case "image.actual": look?.actual(pointerSpot()); break
+        case "image.rotateRight": look?.rotate(90); break
+        case "image.rotateLeft": look?.rotate(-90); break
+        case "image.flipH": look?.flip(true); break
+        case "image.flipV": look?.flip(false); break
+        case "image.pan": break // 動かした分は drag() で渡す
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
         case "playlist.selectDown": list?.selectStep(1); break
@@ -109,6 +122,17 @@ ApplicationWindow {
             break
         default: console.warn("まだ無い操作:", action)
         }
+    }
+
+    // 拡大の中心。マウスが絵の上に無ければ真ん中
+    function pointerSpot(): point {
+        return pointer.containsMouse ? Qt.point(pointer.mouseX, pointer.mouseY)
+                                     : Qt.point(pointer.width / 2, pointer.height / 2)
+    }
+
+    function drag(action: string, distance: point) {
+        if (action === "image.pan")
+            look?.panBy(distance)
     }
 
     function sceneNow(): int {
@@ -165,6 +189,7 @@ ApplicationWindow {
     function findMovie() {
         const view = views.itemAt(core.current)
         movie = view ? view["movie"] : null // qmllint disable missing-property
+        look = view && core.kind === "image" ? view["look"] : null // qmllint disable missing-property
     }
 
     Component.onCompleted: {
@@ -242,22 +267,20 @@ ApplicationWindow {
     }
     // メディアキーと、デスクトップの音楽の表示。相手がいなければ何も起きない
     Mpris {
-        id: mpris
-        readonly property MpvPlayer player: core.barIsVideo ? window.movie : core.hasMusic ? music : null
-        active: player !== null && player.loaded
-        playing: active && !player.paused && !player.ended
+        active: window.sounding
+        playing: window.sounding && !window.barPlayer.paused && !window.barPlayer.ended
         title: core.barIsVideo ? core.title : core.musicTitle
         artist: core.barIsVideo ? "" : core.musicArtist
         cover: core.barIsVideo ? "" : core.song.cover
         path: core.barIsVideo ? core.path : core.musicPath
-        position: active ? player.position : 0
-        duration: active ? player.duration : 0
+        position: window.sounding ? window.barPlayer.position : 0
+        duration: window.sounding ? window.barPlayer.duration : 0
         volume: window.volume / 100
         canStep: !core.barIsVideo && core.hasMusic
         shuffle: window.prefs["music.shuffle"]
         fullscreen: window.fullscreen
         onRun: action => window.run(action)
-        onSeekTo: seconds => player?.seekTo(seconds)
+        onSeekTo: seconds => window.barPlayer?.seekTo(seconds)
         onVolumeAsked: value => window.setVolume(value * 100)
         onRaise: {
             window.raise()
@@ -310,6 +333,8 @@ ApplicationWindow {
                     required property url url
                     required property var playlist
                     readonly property MpvPlayer movie: (videoLoader.item as VideoView)?.player ?? null
+                    readonly property ImageState look: ImageState {}
+                    property url lookedAt: ""
                     readonly property PlaylistView songs: playlistLoader.item as PlaylistView
                     readonly property bool here: index === core.current
 
@@ -335,7 +360,12 @@ ApplicationWindow {
                     Loader {
                         anchors.fill: parent
                         active: tab.kind === "image" && tab.here
-                        sourceComponent: ImageView { source: tab.url }
+                        sourceComponent: ImageView {
+                            source: tab.url
+                            look: tab.look
+                            shownBefore: tab.lookedAt
+                            onShowed: source => tab.lookedAt = source
+                        }
                     }
                     Loader {
                         id: playlistLoader
@@ -358,14 +388,34 @@ ApplicationWindow {
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
                 cursorShape: window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
+                // 押したまま動かした分を、割り当てた操作へ渡す
+                property point from
+                property string dragging: ""
+                property bool dragged: false
                 onPositionChanged: mouse => {
                     idle.restart()
+                    if (pressed) {
+                        const moved = Qt.point(mouse.x - from.x, mouse.y - from.y)
+                        if (!dragged && Math.hypot(moved.x, moved.y) < Application.styleHints.startDragDistance)
+                            return
+                        dragged = true
+                        from = Qt.point(mouse.x, mouse.y)
+                        if (dragging)
+                            window.drag(dragging, moved)
+                    }
                     if (window.discMenu)
                         window.movie.discPointer(Qt.point(mouse.x, mouse.y), Qt.size(width, height), false)
                 }
-                onPressed: stage.forceActiveFocus()
+                onPressed: mouse => {
+                    stage.forceActiveFocus()
+                    from = Qt.point(mouse.x, mouse.y)
+                    dragged = false
+                    dragging = keymap.lookup(window.sceneNow(), keymap.fromDrag(mouse.button, mouse.modifiers))
+                }
                 // 1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
                 onClicked: mouse => {
+                    if (dragged && dragging)
+                        return
                     const once = keymap.fromMouse(mouse.button, mouse.modifiers, false)
                     const twice = keymap.lookup(window.sceneNow(), keymap.fromMouse(mouse.button, mouse.modifiers, true))
                     const first = keymap.lookup(window.sceneNow(), once)
@@ -588,13 +638,14 @@ ApplicationWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            player: core.barIsVideo ? window.movie : core.hasMusic ? music : null
+            player: window.barPlayer
             isVideo: core.barIsVideo
             title: core.barIsVideo ? core.title : core.musicTitle
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying
             volume: window.volume
             shuffle: window.prefs["music.shuffle"]
+            look: window.look
             fullscreen: window.fullscreen
             enabled: window.barShown
             opacity: window.barShown ? 1 : 0

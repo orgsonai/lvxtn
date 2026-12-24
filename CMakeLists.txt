@@ -30,6 +30,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
+    src/app/ImageState.cpp src/app/ImageState.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Preferences.cpp src/app/Preferences.h
     src/app/Session.cpp src/app/Session.h
@@ -62,7 +63,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform)
+foreach(name Actions EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

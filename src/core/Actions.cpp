@@ -69,6 +69,15 @@ QList<Actions::Action> Actions::defaults()
 
         {text("image.next"), text("次の画像"), Image, {key(Qt::Key_Right)}},
         {text("image.previous"), text("前の画像"), Image, {key(Qt::Key_Left)}},
+        {text("image.zoomIn"), text("拡大"), Image, {fromWheel(1, 0), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+        {text("image.zoomOut"), text("縮小"), Image, {fromWheel(-1, 0), key(Qt::Key_Minus)}},
+        {text("image.fit"), text("窓に合わせる"), Image, {key(Qt::Key_0)}},
+        {text("image.actual"), text("等倍"), Image, {key(Qt::Key_1)}},
+        {text("image.pan"), text("見る場所を動かす"), Image, {fromDrag(int(Qt::LeftButton), 0)}},
+        {text("image.rotateRight"), text("右に回転"), Image, {key(Qt::Key_R)}},
+        {text("image.rotateLeft"), text("左に回転"), Image, {key(Qt::Key_R, shift)}},
+        {text("image.flipH"), text("左右を反転"), Image, {key(Qt::Key_H, shift)}},
+        {text("image.flipV"), text("上下を反転"), Image, {key(Qt::Key_V, shift)}},
 
         {text("playlist.play"), text("選んだ曲を鳴らす"), Music, {key(Qt::Key_Return), key(Qt::Key_Enter)}},
         {text("playlist.selectUp"), text("上の曲を選ぶ"), Music, {key(Qt::Key_Up)}},
@@ -149,6 +158,12 @@ QString Actions::fromMouse(int button, int modifiers, bool doubleClick)
     if (doubleClick)
         name += QStringLiteral("Double");
     return withModifiers(name, modifiers);
+}
+
+QString Actions::fromDrag(int button, int modifiers)
+{
+    const QString name = fromMouse(button, 0);
+    return name.isEmpty() ? QString() : withModifiers(name + QStringLiteral("Drag"), modifiers);
 }
 
 QString Actions::fromWheel(int delta, int modifiers)
@@ -293,6 +308,9 @@ QString Actions::describe(const QString &input)
         {QStringLiteral("MouseLeftDouble"), tr("左ダブルクリック")},
         {QStringLiteral("MouseRightDouble"), tr("右ダブルクリック")},
         {QStringLiteral("MouseMiddleDouble"), tr("中ダブルクリック")},
+        {QStringLiteral("MouseLeftDrag"), tr("左ドラッグ")},
+        {QStringLiteral("MouseRightDrag"), tr("右ドラッグ")},
+        {QStringLiteral("MouseMiddleDrag"), tr("中ドラッグ")},
         {QStringLiteral("MouseLeft"), tr("左クリック")},
         {QStringLiteral("MouseRight"), tr("右クリック")},
         {QStringLiteral("MouseMiddle"), tr("中クリック")},

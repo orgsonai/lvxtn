@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Lvxtn
 
@@ -16,6 +17,7 @@ Rectangle {
     property bool musicPlaying: false
     property real volume: 100
     property bool shuffle: false
+    property var look: null            // 画像を見ている間の ImageState
     property bool fullscreen: false
     readonly property bool ready: player !== null && player.loaded
     readonly property bool menu: ready && player.discMenu
@@ -96,6 +98,20 @@ Rectangle {
             visible: bar.ready && bar.player.disc && !bar.menu
             text: qsTr("ディスクのメニュー")
             onClicked: bar.run("video.discMenu")
+        }
+        FlatButton {
+            visible: bar.look !== null && bar.width > 420
+            text: bar.look ? Math.round(bar.look.percent) + "%" : ""
+            Accessible.name: bar.look?.fitted ? qsTr("等倍にする") : qsTr("窓に合わせる")
+            ToolTip.visible: hovered
+            ToolTip.text: Accessible.name
+            onClicked: bar.run(bar.look.fitted ? "image.actual" : "image.fit")
+        }
+        FlatButton {
+            visible: bar.look !== null && bar.width > 420
+            text: qsTr("右に回転")
+            glyph: "M18.5 12a6.5 6.5 0 1 1-2.2-4.9L19 9.5M19 4.5v5h-5"
+            onClicked: bar.run("image.rotateRight")
         }
         SeekBar {
             Layout.preferredWidth: 88

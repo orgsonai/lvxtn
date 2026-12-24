@@ -51,7 +51,23 @@ Rectangle {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         // 1 回押したのか、ダブルクリックの途中かは、少し待たないと分からない
+        property point from
+        property bool dragged: false
+        onPressed: mouse => {
+            from = Qt.point(mouse.x, mouse.y)
+            dragged = false
+        }
+        onPositionChanged: mouse => {
+            if (Math.hypot(mouse.x - from.x, mouse.y - from.y) >= Application.styleHints.startDragDistance)
+                dragged = true
+        }
+        onReleased: mouse => {
+            if (dragged)
+                capture.got(capture.actions.fromDrag(mouse.button, mouse.modifiers))
+        }
         onClicked: mouse => {
+            if (dragged)
+                return
             once.input = capture.actions.fromMouse(mouse.button, mouse.modifiers, false)
             once.restart()
         }
@@ -86,7 +102,7 @@ Rectangle {
                   ? qsTr("%1 は「%2」で使っています。こちらに替えると、そちらからは外れます。")
                         .arg(capture.actions.describe(capture.pending))
                         .arg(capture.conflicts.map(id => capture.actions.label(id)).join("」「"))
-                  : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す。Ctrl・Shift・Alt と一緒でも構いません。")
+                  : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt と一緒でも構いません。")
             color: Theme.sub
             font.pixelSize: Theme.textSize
             wrapMode: Text.Wrap

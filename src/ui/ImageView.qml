@@ -1,22 +1,45 @@
 import QtQuick
+import QtQuick.Window
 import Lvxtn
 
-// 画像を窓に合わせて出す。次の絵が読めるまで、前の絵を残す
+// 画像を出す。次の絵が読めるまで、前の絵を残す
 Item {
     id: view
 
     property url source
+    required property var look       // ImageState。タブが持つので、ほかのタブへ行っても残る
+    property url shownBefore: ""    // look がどの絵のものか
+    signal showed(url source)
+
+    clip: true
+
+    Binding { target: view.look; property: "view"; value: Qt.size(view.width, view.height) }
+    Binding { target: view.look; property: "pixelRatio"; value: Screen.devicePixelRatio }
 
     Image {
         id: picture
-        anchors.fill: parent
+        x: view.look.centre.x - width / 2
+        y: view.look.centre.y - height / 2
+        width: view.look.size.width
+        height: view.look.size.height
+        rotation: view.look.rotation
+        mirror: view.look.flipH
+        mirrorVertically: view.look.flipV
         source: view.source
         asynchronous: true
         autoTransform: true // 撮った向きに合わせる
         retainWhileLoading: true
         cache: false
-        fillMode: Image.PreserveAspectFit
         mipmap: true
+        smooth: view.look.percent < 400 // 大きくした時は、1 つ 1 つの点が見えるようにする
+        onStatusChanged: {
+            if (status !== Image.Ready)
+                return
+            if (String(view.shownBefore) !== String(source))
+                view.look.reset()
+            view.look.content = Qt.size(implicitWidth, implicitHeight)
+            view.showed(source)
+        }
     }
     Text {
         anchors.centerIn: parent
