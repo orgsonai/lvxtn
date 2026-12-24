@@ -109,6 +109,11 @@ Rectangle {
             onClicked: bar.run("video.tracks")
         }
         FlatButton {
+            visible: bar.isVideo && bar.ready && bar.player.sections.length > 0 && !bar.menu && bar.width > 640
+            text: qsTr("区切り")
+            onClicked: bar.run("video.sections")
+        }
+        FlatButton {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
             text: qsTr("%1 倍速").arg(bar.ready ? Number(bar.player.speed.toFixed(2)) : 1)
             onClicked: bar.run("video.normalSpeed")
@@ -184,6 +189,7 @@ Rectangle {
     }
 
     SeekBar {
+        id: seek
         width: parent.width
         y: -height / 2
         implicitHeight: 20
@@ -191,6 +197,29 @@ Rectangle {
         to: bar.ready ? Math.max(1, bar.player.duration) : 1
         current: bar.ready && !bar.menu ? bar.player.position : 0
         Accessible.name: qsTr("再生位置")
-        onMoved: bar.player.seekTo(value)
+        marks: enabled && bar.isVideo ? bar.player.sections : []
+        onChosen: value => bar.player.seekTo(value)
+    }
+    // 指している区切りの名前
+    Rectangle {
+        readonly property var mark: seek.marks[seek.pointed] ?? null
+        visible: mark !== null
+        x: mark ? Math.max(4, Math.min(bar.width - width - 4, seek.markX(mark.start) - width / 2)) : 0
+        y: seek.y - height - 4
+        width: markName.width + 20
+        height: markName.height + 12
+        color: Theme.surface
+        border.color: Theme.line
+        Text {
+            id: markName
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, bar.width - 28)
+            text: parent.mark ? Theme.clock(parent.mark.start) + "　" + parent.mark.title : ""
+            textFormat: Text.PlainText
+            color: Theme.ink
+            font.pixelSize: Theme.smallSize
+            font.features: { "tnum": 1 }
+            elide: Text.ElideRight
+        }
     }
 }

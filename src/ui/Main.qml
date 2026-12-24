@@ -33,7 +33,7 @@ ApplicationWindow {
     readonly property AnimatedPicture animation: core.kind === "image"
         ? ((views.itemAt(core.current)?.["picture"] as ImageView)?.animation ?? null) : null // qmllint disable missing-property
     property ColorState tint: null // 今のタブの色
-    property string side: ""       // 横に出している欄: tracks / color
+    property string side: ""       // 横に出している欄: tracks / color / sections
     property bool comparing: false
     // 帯とメディアキーが操作するもの
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
@@ -169,8 +169,9 @@ ApplicationWindow {
             movie?.seekTo(0)
             flash.show(qsTr("最初から"))
             break
-        case "video.nextSection": movie?.stepSection(1); break
-        case "video.previousSection": movie?.stepSection(-1); break
+        case "video.nextSection": stepSection(1); break
+        case "video.previousSection": stepSection(-1); break
+        case "video.sections": side = side === "sections" ? "" : "sections"; break
         case "video.discMenu": movie?.discCommand("menu"); break
         case "disc.up": movie?.discCommand("up"); break
         case "disc.down": movie?.discCommand("down"); break
@@ -212,6 +213,16 @@ ApplicationWindow {
         const next = list[(now + 1) % list.length]
         movie.selectTrack(what, next.value)
         flash.show((what === "audio" ? qsTr("音声: %1") : qsTr("字幕: %1")).arg(next.label))
+    }
+
+    function stepSection(count: int) {
+        if (!movie || !movie.loaded)
+            return
+        const list = movie.sections
+        const index = movie.stepSection(count)
+        flash.show(index >= 0 ? (index + 1) + " / " + list.length + "　" + list[index].title
+                   : list.length === 0 ? qsTr("この動画には区切りが入っていません")
+                   : count > 0 ? qsTr("最後の区切りです") : qsTr("最初の区切りです"))
     }
 
     function stepDelay(seconds: real) {
@@ -495,6 +506,9 @@ ApplicationWindow {
             anchors.topMargin: window.overlay ? 0 : tabs.height
             anchors.bottomMargin: window.overlay ? 0 : bar.height
             anchors.leftMargin: pane.visible && window.wide && !window.overlay ? pane.width : 0
+            // 横に並べている欄の幅。映像はその分だけ狭くする
+            readonly property real sideWidth: songView.beside ? songView.width : tracks.beside ? tracks.width
+                                              : parts.beside ? parts.width : colors.beside ? colors.width : 0
 
             Repeater {
                 id: views
@@ -522,7 +536,7 @@ ApplicationWindow {
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
-                    anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : colors.beside ? colors.width : 0
+                    anchors.rightMargin: screen.sideWidth
                     visible: here
                     onMovieChanged: {
                         if (here)
@@ -588,7 +602,7 @@ ApplicationWindow {
             MouseArea {
                 id: pointer
                 anchors.fill: parent
-                anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : colors.beside ? colors.width : 0
+                anchors.rightMargin: screen.sideWidth
                 visible: core.kind !== "playlist"
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
@@ -789,6 +803,22 @@ ApplicationWindow {
             player: window.movie
             view: visible ? window.videoView() : null
             preferences: core.preferences
+            onClosed: {
+                window.side = ""
+                stage.forceActiveFocus()
+            }
+        }
+
+        SectionsPanel {
+            id: parts
+            readonly property bool beside: visible && screen.width >= 640
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            width: Math.min(380, parent.width)
+            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            visible: window.side === "sections" && core.barIsVideo && window.movie !== null && !window.settingsShown
+            player: window.movie
+            onPicked: index => window.movie.goToSection(index)
             onClosed: {
                 window.side = ""
                 stage.forceActiveFocus()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MpvCore.h"
+#include "Sections.h"
 
 #include <QObject>
 #include <QUrl>
@@ -32,6 +33,9 @@ class MpvPlayer : public QObject
     Q_PROPERTY(int audioTrack READ audioTrack NOTIFY tracksChanged)
     Q_PROPERTY(int subtitle READ subtitle NOTIFY tracksChanged)
     Q_PROPERTY(int secondSubtitle READ secondSubtitle NOTIFY tracksChanged) // 上に出す、2 つ目の字幕
+    // 区切り: [{start, title}]。section は今いる番号で、最初の区切りより前なら -1
+    Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+    Q_PROPERTY(int section READ section NOTIFY sectionChanged)
     Q_PROPERTY(double audioDelay READ audioDelay NOTIFY delaysChanged)
     Q_PROPERTY(double subtitleDelay READ subtitleDelay NOTIFY delaysChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
@@ -59,6 +63,8 @@ public:
     int audioTrack() const { return m_audioTrack; }
     int subtitle() const { return m_subtitle; }
     int secondSubtitle() const { return m_secondSubtitle; }
+    QVariantList sections() const { return m_sectionRows; }
+    int section() const { return m_section; }
     double audioDelay() const { return m_audioDelay; }
     double subtitleDelay() const { return m_subtitleDelay; }
     double speed() const { return m_speed; }
@@ -78,7 +84,9 @@ public:
     Q_INVOKABLE void pause();
     Q_INVOKABLE void seekTo(double seconds);
     Q_INVOKABLE void seekBy(double seconds);
-    Q_INVOKABLE void stepSection(int count);
+    // 前後の区切りへ。飛んだ先の番号を返す。行き先が無ければ何もせず -1
+    Q_INVOKABLE int stepSection(int count);
+    Q_INVOKABLE void goToSection(int index);
     // up / down / left / right / select / menu / prev
     Q_INVOKABLE void discCommand(const QString &action);
     // 元の絵の位置（0〜1）をディスクのメニューへ伝える。絵の外なら何もしない
@@ -116,6 +124,8 @@ signals:
     void videoSizeChanged();
     void speedChanged();
     void tracksChanged();
+    void sectionsChanged();
+    void sectionChanged();
     void delaysChanged();
     void snapped(const QString &path, bool ok);
     void nameChanged();
@@ -136,6 +146,8 @@ private:
     void updateVideoSize();
     void applyFlip();
     void readTracks();
+    void readSections();
+    void updateSection();
     void onProperty(const mpv_event_property &property);
 
     template<typename T>
@@ -178,6 +190,10 @@ private:
     int m_audioTrack = 0;
     int m_subtitle = 0;
     int m_secondSubtitle = 0;
+    QList<Section> m_sections;
+    QVariantList m_sectionRows;
+    int m_section = -1;
+    double m_sectionTarget = -1; // 区切りへ飛んでいる途中の行き先。続けて押した時は、ここから数える
     double m_audioDelay = 0;
     double m_subtitleDelay = 0;
     QStringList m_shots;   // 保存を頼んだ順

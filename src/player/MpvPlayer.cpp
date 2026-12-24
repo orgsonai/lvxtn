@@ -39,6 +39,7 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     mpv_observe_property(mpv, 0, "video-dec-params/rotate", MPV_FORMAT_INT64);
     mpv_observe_property(mpv, 0, "speed", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "track-list", MPV_FORMAT_NODE);
+    mpv_observe_property(mpv, 0, "chapter-list", MPV_FORMAT_NODE);
     mpv_observe_property(mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "sub-delay", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "hwdec-current", MPV_FORMAT_STRING);
@@ -88,6 +89,7 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
 void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain, double start)
 {
     setError({});
+    m_sectionTarget = -1;
     m_queued = false; // 読み込むと、待っていたものは消える
     m_advancing = false;
     if (!discDevice.isEmpty()) {
@@ -146,20 +148,77 @@ void MpvPlayer::pause()
 
 void MpvPlayer::seekTo(double seconds)
 {
+    m_sectionTarget = -1;
     if (m_loaded)
         command({"seek", QByteArray::number(std::max(0.0, seconds), 'f', 3), "absolute"});
 }
 
 void MpvPlayer::seekBy(double seconds)
 {
+    m_sectionTarget = -1;
     if (m_loaded)
         command({"seek", QByteArray::number(seconds, 'f', 3), "relative"});
 }
 
-void MpvPlayer::stepSection(int count)
+// libmpv の「add chapter」は使わない。最後の区切りで次を頼むと、動画が終わってしまう
+int MpvPlayer::stepSection(int count)
 {
-    if (m_loaded)
-        command({"add", "chapter", QByteArray::number(count)});
+    if (!m_loaded)
+        return -1;
+    const int index = Sections::step(m_sections, m_sectionTarget >= 0 ? m_sectionTarget : m_position, count);
+    goToSection(index);
+    return index;
+}
+
+void MpvPlayer::goToSection(int index)
+{
+    if (!m_loaded || index < 0 || index >= m_sections.size())
+        return;
+    const double start = m_sections[index].start;
+    seekTo(start);
+    m_sectionTarget = start;
+}
+
+void MpvPlayer::readSections()
+{
+    QList<Section> found;
+    mpv_node list;
+    if (mpv_get_property(m_core->handle(), "chapter-list", MPV_FORMAT_NODE, &list) >= 0) {
+        for (int i = 0; list.format == MPV_FORMAT_NODE_ARRAY && i < list.u.list->num; ++i) {
+            const mpv_node &chapter = list.u.list->values[i];
+            if (chapter.format != MPV_FORMAT_NODE_MAP)
+                continue;
+            Section section;
+            for (int k = 0; k < chapter.u.list->num; ++k) {
+                const mpv_node &value = chapter.u.list->values[k];
+                const char *key = chapter.u.list->keys[k];
+                if (value.format == MPV_FORMAT_STRING && std::strcmp(key, "title") == 0)
+                    section.title = QString::fromUtf8(value.u.string).trimmed();
+                else if (value.format == MPV_FORMAT_DOUBLE && std::strcmp(key, "time") == 0)
+                    section.start = value.u.double_;
+            }
+            if (section.title == QLatin1String("(unnamed)")) // 名前が無い時に libmpv が入れる
+                section.title.clear();
+            found << section;
+        }
+        mpv_free_node_contents(&list);
+    }
+    found = Sections::tidy(found);
+    if (found == m_sections)
+        return;
+    m_sections = found;
+    m_sectionRows.clear();
+    for (const Section &section : std::as_const(m_sections)) {
+        const QString title = section.title.isEmpty() ? tr("区切り %1").arg(m_sectionRows.size() + 1) : section.title;
+        m_sectionRows << QVariantMap{{QStringLiteral("start"), section.start}, {QStringLiteral("title"), title}};
+    }
+    emit sectionsChanged();
+    updateSection();
+}
+
+void MpvPlayer::updateSection()
+{
+    update(m_section, Sections::at(m_sections, m_position), &MpvPlayer::sectionChanged);
 }
 
 void MpvPlayer::setVolume(double volume)
@@ -410,6 +469,9 @@ void MpvPlayer::processEvents()
             }
             break;
         }
+        case MPV_EVENT_PLAYBACK_RESTART: // 飛び終わった
+            m_sectionTarget = -1;
+            break;
         case MPV_EVENT_PROPERTY_CHANGE:
             onProperty(*static_cast<const mpv_event_property *>(event->data));
             break;
@@ -462,6 +524,7 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         updateEnded();
     } else if (is("time-pos")) {
         update(m_position, number(), &MpvPlayer::positionChanged);
+        updateSection();
     } else if (is("duration")) {
         update(m_duration, number(), &MpvPlayer::durationChanged);
     } else if (is("volume")) {
@@ -483,6 +546,8 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         applyFlip();
     } else if (is("track-list")) {
         readTracks();
+    } else if (is("chapter-list")) {
+        readSections();
     } else if (is("audio-delay")) {
         update(m_audioDelay, number(), &MpvPlayer::delaysChanged);
     } else if (is("sub-delay")) {
