@@ -77,6 +77,90 @@ private slots:
         QVERIFY(SongLibrary::albumPlace(a) != SongLibrary::albumPlace(c));
     }
 
+    void splitsCueSheets()
+    {
+        QTemporaryDir home;
+        QDir dir(home.path());
+        QVERIFY(dir.mkpath("音楽"));
+        const auto make = [&](const QString &name) {
+            return QProcess::execute("ffmpeg", {"-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=440:d=3", "-metadata",
+                                                "title=全部", "-metadata", "artist=誰か", "-metadata", "album=ファイルの盤名",
+                                                dir.filePath(name)});
+        };
+        const auto write = [&](const QString &name, const QString &text) {
+            QFile file(dir.filePath(name));
+            return file.open(QIODevice::WriteOnly) && file.write(text.toUtf8()) > 0;
+        };
+        const QString one = "TITLE \"海\"\nPERFORMER \"みずき\"\nFILE \"1.flac\" WAVE\n"
+                            "TRACK 01 AUDIO\nTITLE \"朝\"\nINDEX 01 00:00:00\n"
+                            "TRACK 02 AUDIO\nTITLE \"昼\"\nINDEX 01 00:01:00\n"
+                            "TRACK 03 AUDIO\nTITLE \"夜\"\nPERFORMER \"客\"\nINDEX 01 00:02:00\n";
+        QCOMPARE(make("音楽/1.flac"), 0);
+        QCOMPARE(make("音楽/2.flac"), 0);
+        QCOMPARE(make("音楽/3.flac"), 0);
+        QVERIFY(write("音楽/1.cue", one));
+        QVERIFY(write("音楽/1 (写し).cue", one)); // 同じ曲を 2 度は出さない
+        // 盤名が無ければファイルのもので補う
+        QVERIFY(write("音楽/2.cue", "FILE \"2.flac\" WAVE\nTRACK 01 AUDIO\nTITLE \"い\"\nINDEX 01 00:00:00\n"
+                                    "TRACK 02 AUDIO\nTITLE \"ろ\"\nINDEX 01 00:01:37\n"));
+        QVERIFY(write("音楽/3.cue", "FILE \"3.flac\" WAVE\nTRACK 01 AUDIO\nTITLE \"1 曲だけ\"\nINDEX 01 00:00:00\n"));
+
+        const QString file = dir.filePath("library.json");
+        const auto names = [](const SongLibrary &library) {
+            QStringList all;
+            for (const QString &key : library.shownSongs())
+                all << library.entry(key).title;
+            return all;
+        };
+        {
+            SongLibrary library(file);
+            library.addFolder(QUrl::fromLocalFile(dir.filePath("音楽")));
+            QTRY_COMPARE(library.songCount(), 6);
+            QTRY_COMPARE(library.left(), 0);
+            library.setWords("海");
+            QTRY_COMPARE(names(library), (QStringList{"朝", "昼", "夜"}));
+            const M3u::Entry noon = library.entry(library.shownSongs().at(1));
+            QCOMPARE(noon.path, dir.filePath("音楽/1.flac"));
+            QCOMPARE(noon.start, 1.0);
+            QCOMPARE(noon.end, 2.0);
+            QCOMPARE(noon.track, 2);
+            QCOMPARE(library.entry(library.shownSongs().at(2)).artist, QStringLiteral("客"));
+            library.setWords("ファイルの盤名");
+            QCOMPARE(names(library), (QStringList{"全部", "い", "ろ"}));
+        }
+        SongLibrary library(file); // 覚えた後でも同じ
+        library.setWords("ファイルの盤名");
+        QCOMPARE(names(library), (QStringList{"全部", "い", "ろ"}));
+        QCOMPARE(library.entry(library.shownSongs().at(2)).start, 1 + 37 / 75.0);
+        QCOMPARE(library.entry("/よそ/の\n曲.mp3").path, QStringLiteral("/よそ/の\n曲.mp3"));
+
+        // CUE シートを直すと曲も替わり、消すと 1 つの曲へ戻る
+        QVERIFY(write("音楽/2.cue", "FILE \"2.flac\" WAVE\nTRACK 01 AUDIO\nTITLE \"は\"\nINDEX 01 00:00:00\n"
+                                    "TRACK 02 AUDIO\nTITLE \"に\"\nINDEX 01 00:01:00\n"));
+        library.refresh();
+        QTRY_COMPARE(names(library), (QStringList{"全部", "は", "に"}));
+        QVERIFY(QFile::remove(dir.filePath("音楽/2.cue")));
+        library.refresh();
+        QTRY_COMPARE(library.songCount(), 5);
+        QTRY_COMPARE(library.left(), 0);
+        QTRY_COMPARE(names(library), (QStringList{"全部", "全部"}));
+    }
+
+    void twoSheetsStayApart()
+    {
+        Song a = song("/m/A面.flac", "a1", "甲", "盤", 1), a2 = a, b = a, b2 = a;
+        a.end = a2.start = 10;
+        a2.title = "a2";
+        a2.track = 2;
+        b.path = b2.path = "/m/B面.flac";
+        b.title = "b1";
+        b.end = b2.start = 10;
+        b2.title = "b2";
+        b2.track = 2;
+        QCOMPARE(text(SongLibrary::rows({b2, a2, b, a}, "album", SongLibrary::albumPlace(a), {})),
+                 (QStringList{"h 盤/甲 4", "s a1", "s a2", "s b1", "s b2"}));
+    }
+
     void readsFoldersAndRemembers()
     {
         QTemporaryDir home;

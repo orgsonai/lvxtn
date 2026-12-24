@@ -49,6 +49,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
     Q_PROPERTY(bool musicPlaying READ musicPlaying NOTIFY playbackChanged)
     Q_PROPERTY(QString musicPath READ musicPath NOTIFY playbackChanged)
+    Q_PROPERTY(QString musicSong READ musicSong NOTIFY playbackChanged) // 曲の名前（M3u::Entry::key）
     Q_PROPERTY(QString musicTitle READ musicTitle NOTIFY playbackChanged)
     Q_PROPERTY(QString musicArtist READ musicArtist NOTIFY playbackChanged)
     // 下の帯が動画を操作しているか。偽なら音楽
@@ -78,8 +79,8 @@ public:
     Equalizer *equalizer() { return &m_equalizer; }
     ColorBook *colors() { return &m_colors; }
     SongLibrary *library() { return &m_library; }
-    // path を鳴らし、その後は songs の並びで続ける
-    Q_INVOKABLE void playSongs(const QStringList &songs, const QString &path);
+    // song を鳴らし、その後は songs の並びで続ける。どちらも曲の名前（M3u::Entry::key）
+    Q_INVOKABLE void playSongs(const QStringList &songs, const QString &song);
     LyricMaker *lyricMaker() { return &m_lyricMaker; }
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
     Q_INVOKABLE void makeLyrics();
@@ -89,7 +90,8 @@ public:
     SectionBook *sections() { return &m_sections; }
     bool hasMusic() const { return m_state.hasMusic; }
     bool musicPlaying() const { return m_state.musicPlaying; }
-    QString musicPath() const { return m_musicPath; }
+    QString musicPath() const { return m_now.path; }
+    QString musicSong() const { return m_now.key(); }
     QString musicTitle() const;
     QString musicArtist() const;
     bool barIsVideo() const;
@@ -124,8 +126,9 @@ public:
     Q_INVOKABLE void activateNext(int step);
     Q_INVOKABLE void moveTab(int from, int to);
 
-    Q_INVOKABLE void newPlaylist(const QStringList &paths = {});
-    Q_INVOKABLE void addToPlaylist(const QString &playlist, const QStringList &paths);
+    // songs は曲の名前（M3u::Entry::key）か、曲・フォルダの場所
+    Q_INVOKABLE void newPlaylist(const QStringList &songs = {});
+    Q_INVOKABLE void addToPlaylist(const QString &playlist, const QStringList &songs);
     // 置き場にあるプレイリスト: [{name, path}]
     Q_INVOKABLE QVariantList playlists() const;
     Q_INVOKABLE void playRow(int row);
@@ -203,7 +206,9 @@ private:
     void restTabs();
     void changedStage();
     PlaylistModel *playlistAt(const QString &file);
-    void playFile(const QString &path);
+    void openSong(const M3u::Entry &song, const QList<M3u::Entry> &all);
+    qsizetype queued(const QString &key) const; // 曲の列の何番目か。無ければ -1
+    void addSongs(PlaylistModel *list, const QStringList &songs);
     bool playFromSource(int row, int step, bool byUser);
     QStringList shuffleKeys() const;
     int rowOfKey(const QString &key) const;
@@ -242,8 +247,8 @@ private:
 
     // 鳴らす順番。プレイリストからならその並び、フォルダからなら曲の一覧
     PlaylistModel *m_source = nullptr;
-    QStringList m_queue;
-    QString m_musicPath;
+    QList<M3u::Entry> m_queue;
+    M3u::Entry m_now; // 鳴っている曲
     Shuffle m_shuffle;
     Shuffle m_slides;
     SongDetails m_song;

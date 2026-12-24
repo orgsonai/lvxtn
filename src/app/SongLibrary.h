@@ -1,5 +1,6 @@
 #pragma once
 
+#include "M3u.h"
 #include "TaskPool.h"
 
 #include <QAbstractListModel>
@@ -35,13 +36,18 @@ public:
         int disc = 0;
         int track = 0;
         bool read = false;
+        double start = 0; // CUE シートで分けた曲の範囲（秒）。M3u::Entry と同じ
+        double end = 0;
+        bool part() const { return start > 0 || end > 0; }
+        QString key() const { return part() ? entry().key() : path; }
+        M3u::Entry entry() const;
     };
     struct Row {
         QString kind; // artist / album / heading / song
         QString text;
         QString sub;
         int count = 0;
-        QString path;
+        QString path;  // 曲の名前（M3u::Entry::key）。ファイル全体が 1 曲なら、その場所
         QString place; // 開く時の名前
         bool operator==(const Row &) const = default;
     };
@@ -69,6 +75,9 @@ public:
     Q_INVOKABLE QStringList shownSongs() const;
     Q_INVOKABLE QStringList songsAt(int row) const; // その行の曲。見出しなら、その下の全部
 
+    // 曲の名前から、鳴らす範囲や曲名を引く。知らない名前は、ただの場所とみなす
+    M3u::Entry entry(const QString &key) const;
+
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -86,7 +95,13 @@ signals:
     void songsChanged();
 
 private:
-    void found(const QHash<QString, QString> &files, const QStringList &looked);
+    struct Found {
+        QHash<QString, QString> files;         // 曲のファイルと、その印（stamp）
+        QHash<QString, QList<M3u::Entry>> parts; // CUE シートで何曲かに分かれるファイル
+        QStringList looked;
+    };
+    static Found look(const QStringList &folders);
+    void found(const Found &now);
     void readNext();
     void show();
     void save();

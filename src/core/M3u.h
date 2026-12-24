@@ -19,6 +19,12 @@ struct Entry {
     QString album;
     int track = 0;
     bool part() const { return start > 0 || end > 0; }
+    // 同じファイルの中の曲を見分ける名前。全体なら空
+    QString range() const
+    {
+        return part() ? QStringLiteral("\n%1-%2").arg(start, 0, 'f', 3).arg(end, 0, 'f', 3) : QString();
+    }
+    QString key() const { return path + range(); }
     bool operator==(const Entry &) const = default;
 };
 

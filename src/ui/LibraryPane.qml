@@ -134,7 +134,7 @@ Rectangle {
                 required property string path
                 required property string place
                 readonly property bool heading: kind === "heading"
-                readonly property bool sounding: kind === "song" && path === pane.session.musicPath && pane.session.hasMusic
+                readonly property bool sounding: kind === "song" && path === pane.session.musicSong && pane.session.hasMusic
 
                 width: list.width
                 height: Theme.row

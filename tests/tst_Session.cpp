@@ -303,6 +303,60 @@ private slots:
         QCOMPARE(m_session->musicPath(), at(QStringLiteral("1.mp3")));
     }
 
+    void playsPartsFromTheLibrary()
+    {
+        QFile cue(at(QStringLiteral("10.cue")));
+        QVERIFY(cue.open(QIODevice::WriteOnly));
+        cue.write("TITLE \"X\"\nPERFORMER \"P\"\nFILE \"10.mp3\" MP3\nTRACK 01 AUDIO\nTITLE \"one\"\nINDEX 01 00:00:00\n"
+                  "TRACK 02 AUDIO\nTITLE \"two\"\nPERFORMER \"Q\"\nINDEX 01 01:00:00\n");
+        cue.close();
+        SongLibrary *library = m_session->library();
+        library->addFolder(QUrl::fromLocalFile(m_dir->path()));
+        QTRY_COMPARE(library->songCount(), 4);
+        library->setWords(QStringLiteral("x"));
+        const QStringList songs = library->shownSongs();
+        QCOMPARE(songs.size(), 2);
+
+        QList<double> began, coming;
+        connect(m_session.get(), &Session::startMusic, this,
+                [&](const QString &, double, double start, double end) { began = {start, end}; });
+        connect(m_session.get(), &Session::queueMusic, this,
+                [&](const QString &path, double, double start, double end) {
+                    coming = path.isEmpty() ? QList<double>() : QList<double>{start, end};
+                });
+        m_session->playSongs(songs, songs[0]);
+        QCOMPARE(began, (QList<double>{0, 60}));
+        QCOMPARE(coming, (QList<double>{60, 0}));
+        QVERIFY(!m_session->canOverlap()); // もともと続いている
+        QCOMPARE(m_session->musicTitle(), QStringLiteral("one"));
+        QCOMPARE(m_session->musicArtist(), QStringLiteral("P"));
+        QCOMPARE(m_session->musicSong(), songs[0]);
+        m_session->musicEnded();
+        QCOMPARE(began, (QList<double>{60, 0}));
+        QCOMPARE(m_session->musicTitle(), QStringLiteral("two"));
+        QCOMPARE(m_session->musicArtist(), QStringLiteral("Q"));
+        QCOMPARE(coming, QList<double>());
+        m_session->stepMusic(-1);
+        QCOMPARE(m_session->musicSong(), songs[0]);
+        m_session->preferences()->set(QStringLiteral("music.shuffle"), true);
+        m_session->musicEnded();
+        QCOMPARE(m_session->musicSong(), songs[1]);
+        m_session->preferences()->set(QStringLiteral("music.shuffle"), false);
+
+        // 足しても、範囲と並びはそのまま
+        m_session->newPlaylist({at(QStringLiteral("1.mp3")), songs[1], songs[0], at(QStringLiteral("2.mp3"))});
+        const auto &entries = m_session->playlist()->entries();
+        QCOMPARE(entries.size(), 4);
+        QCOMPARE(entries[1].start, 60.0);
+        QCOMPARE(entries[1].title, QStringLiteral("two"));
+        QCOMPARE(entries[2].end, 60.0);
+        QVERIFY(!entries[3].part());
+        m_session->playRow(2);
+        QCOMPARE(m_session->musicSong(), songs[0]);
+        openFile(QStringLiteral("10.mp3")); // ファイルから開けば、全体で 1 曲
+        QCOMPARE(began, (QList<double>{0, 0}));
+    }
+
     void stopsAtEndWhileMakingLyrics()
     {
         QString next;

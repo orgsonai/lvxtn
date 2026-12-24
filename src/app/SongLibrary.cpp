@@ -1,7 +1,9 @@
 #include "SongLibrary.h"
 
+#include "Cue.h"
 #include "MediaInfo.h"
 #include "MediaKind.h"
+#include "SongDetails.h"
 
 #include <QCollator>
 #include <QDateTime>
@@ -24,6 +26,7 @@
 namespace {
 
 constexpr int kMostFound = 500; // 言葉で探した時に出す曲の数
+constexpr qint64 kBiggestCue = 1 << 20; // CUE シートは小さな文字のファイル。大きければ別のもの
 
 int firstNumber(const QString &text) // "3/9" なら 3
 {
@@ -59,6 +62,14 @@ struct ByName {
 
 } // namespace
 
+M3u::Entry SongLibrary::Song::entry() const
+{
+    M3u::Entry entry{path, nameOf(*this), 0, start, end, artist, album, track};
+    if (end > start)
+        entry.duration = end - start;
+    return entry;
+}
+
 QString SongLibrary::plain(const QString &text)
 {
     QString result = text.normalized(QString::NormalizationForm_KC).toCaseFolded();
@@ -89,11 +100,17 @@ QList<SongLibrary::Row> SongLibrary::rows(const QList<Song> &songs, const QStrin
 {
     static const ByName compare;
     const auto songRow = [](const Song &song, bool withArtist) {
-        return Row{QStringLiteral("song"), nameOf(song), withArtist ? song.artist : QString(), 0, song.path, {}};
+        return Row{QStringLiteral("song"), nameOf(song), withArtist ? song.artist : QString(), 0, song.key(), {}};
     };
     const auto inAlbum = [](const Song *a, const Song *b) {
         if (a->disc != b->disc)
             return a->disc < b->disc;
+        // CUE シートが 2 枚分あると、どちらも 1 曲目から始まる。枚数が書いてなくても混ざらないように
+        const bool partA = a->part(), partB = b->part();
+        if (partA != partB)
+            return partB;
+        if (partA && a->path != b->path)
+            return compare(a->path, b->path) < 0;
         if (a->track != b->track)
             return a->track < b->track;
         return compare(QFileInfo(a->path).fileName(), QFileInfo(b->path).fileName()) < 0;
@@ -196,6 +213,15 @@ SongLibrary::Song SongLibrary::readTags(Song song, const QByteArray &json)
     const auto info = MediaInfo::parseProbe(json);
     if (!info)
         return song; // 壊れたファイル。名前だけで並べる
+    if (song.part()) {
+        // ファイルの情報はアルバム全体のもの。曲名や番号には使わない
+        song.albumArtist = info->albumArtist;
+        if (song.album.isEmpty())
+            song.album = info->album.isEmpty() ? info->title : info->album;
+        if (song.artist.isEmpty())
+            song.artist = info->artist;
+        return song;
+    }
     song.title = info->title;
     song.artist = info->artist;
     song.albumArtist = info->albumArtist;
@@ -230,7 +256,8 @@ SongLibrary::SongLibrary(const QString &file, QObject *parent)
         if (a.size() < 8)
             continue;
         m_songs << Song{a[0].toString(), a[1].toString(), a[2].toString(), a[3].toString(), a[4].toString(),
-                        a[5].toString(), a[6].toInt(), a[7].toInt(), true};
+                        a[5].toString(), a[6].toInt(), a[7].toInt(), true,
+                        a.at(8).toDouble(), a.at(9).toDouble()};
     }
     show();
 }
@@ -251,8 +278,12 @@ void SongLibrary::save()
 {
     QJsonArray songs;
     for (const Song &song : std::as_const(m_songs)) {
-        if (song.read)
-            songs << QJsonArray{song.path, song.stamp, song.title, song.artist, song.albumArtist, song.album, song.disc, song.track};
+        if (!song.read)
+            continue;
+        QJsonArray one{song.path, song.stamp, song.title, song.artist, song.albumArtist, song.album, song.disc, song.track};
+        if (song.part())
+            one << song.start << song.end;
+        songs << one;
     }
     QDir().mkpath(QFileInfo(m_file).absolutePath());
     QSaveFile out(m_file);
@@ -304,30 +335,11 @@ void SongLibrary::refresh()
     }
     if (m_folders.isEmpty())
         return;
-    const auto files = std::make_shared<QHash<QString, QString>>();
-    const auto looked = std::make_shared<QStringList>();
-    m_scan = QThread::create([files, looked, folders = m_folders] {
-        for (const QString &folder : folders) {
-            const QDir dir(folder);
-            // 外したディスク。覚えた曲を消さないように、見なかったことにする
-            if (!dir.exists() || dir.isEmpty())
-                continue;
-            QDirIterator it(folder, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
-            while (it.hasNext()) {
-                if (QThread::currentThread()->isInterruptionRequested())
-                    return;
-                const QFileInfo info = it.nextFileInfo();
-                if (Media::kindOfPath(info.filePath()) == MediaKind::Audio) {
-                    files->insert(info.filePath(), QStringLiteral("%1-%2").arg(info.size())
-                                                       .arg(info.lastModified().toMSecsSinceEpoch()));
-                }
-            }
-            *looked << folder;
-        }
-    });
-    connect(m_scan, &QThread::finished, this, [this, files, looked] {
+    const auto now = std::make_shared<Found>();
+    m_scan = QThread::create([now, folders = m_folders] { *now = look(folders); });
+    connect(m_scan, &QThread::finished, this, [this, now] {
         std::exchange(m_scan, nullptr)->deleteLater();
-        found(*files, *looked);
+        found(*now);
         if (std::exchange(m_again, false))
             refresh();
     });
@@ -335,29 +347,85 @@ void SongLibrary::refresh()
     emit songsChanged();
 }
 
-void SongLibrary::found(const QHash<QString, QString> &files, const QStringList &looked)
+SongLibrary::Found SongLibrary::look(const QStringList &folders)
+{
+    const auto stamp = [](const QFileInfo &info) {
+        return QStringLiteral("%1-%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
+    };
+    Found now;
+    QStringList cues;
+    for (const QString &folder : folders) {
+        const QDir dir(folder);
+        // 外したディスク。覚えた曲を消さないように、見なかったことにする
+        if (!dir.exists() || dir.isEmpty())
+            continue;
+        QDirIterator it(folder, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            if (QThread::currentThread()->isInterruptionRequested())
+                return now;
+            const QFileInfo info = it.nextFileInfo();
+            if (Media::kindOfPath(info.filePath()) == MediaKind::Audio)
+                now.files.insert(info.filePath(), stamp(info));
+            else if (info.suffix().compare(QLatin1String("cue"), Qt::CaseInsensitive) == 0)
+                cues << info.filePath();
+        }
+        now.looked << folder;
+    }
+    cues.sort(); // 同じ曲の CUE シートが 2 つあれば、名前が先のものを使う
+    cues.removeDuplicates();
+    for (const QString &cue : std::as_const(cues)) {
+        if (QThread::currentThread()->isInterruptionRequested())
+            return now;
+        QFile in(cue);
+        if (in.size() > kBiggestCue || !in.open(QIODevice::ReadOnly))
+            continue;
+        QHash<QString, QList<M3u::Entry>> parts;
+        for (const M3u::Entry &entry : Cue::parse(SongDetails::decode(in.readAll()), cue))
+            parts[entry.path] << entry;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) {
+            // 1 曲が 1 ファイルなら、分けなくてよい
+            if (it->size() < 2 || !now.files.contains(it.key()) || now.parts.contains(it.key()))
+                continue;
+            now.parts.insert(it.key(), *it);
+            now.files[it.key()] += QLatin1Char('|') + stamp(QFileInfo(cue)); // CUE シートを直しても読み直す
+        }
+    }
+    return now;
+}
+
+void SongLibrary::found(const Found &now)
 {
     const auto under = [](const QString &path, const QStringList &folders) {
         return std::any_of(folders.cbegin(), folders.cend(),
                            [&](const QString &folder) { return path.startsWith(folder + QLatin1Char('/')); });
     };
-    QHash<QString, QString> fresh = files;
+    QSet<QString> kept;
     QList<Song> songs;
     for (const Song &song : std::as_const(m_songs)) {
-        const auto same = fresh.constFind(song.path);
-        if (same == fresh.constEnd()) {
-            if (!under(song.path, looked) && under(song.path, m_folders))
+        const auto same = now.files.constFind(song.path);
+        if (same == now.files.constEnd()) {
+            if (!under(song.path, now.looked) && under(song.path, m_folders))
                 songs << song; // 今は見えない場所のもの
         } else if (*same == song.stamp) {
             songs << song;
-            fresh.erase(same);
+            kept << song.path;
         }
     }
-    for (auto it = fresh.cbegin(); it != fresh.cend(); ++it) {
-        if (under(it.key(), m_folders)) // 探している間に外したフォルダもある
+    for (auto it = now.files.cbegin(); it != now.files.cend(); ++it) {
+        if (kept.contains(it.key()) || !under(it.key(), m_folders)) // 探している間に外したフォルダもある
+            continue;
+        const QList<M3u::Entry> parts = now.parts.value(it.key());
+        for (const M3u::Entry &part : parts) {
+            // 書いてない事だけ、ファイルの情報で補う
+            songs << Song{it.key(), it.value(), part.title, part.artist, {}, part.album, 0, part.track,
+                          !part.artist.isEmpty() && !part.album.isEmpty(), part.start, part.end};
+        }
+        if (parts.isEmpty())
             songs << Song{it.key(), it.value(), {}, {}, {}, {}, 0, 0, false};
     }
-    std::sort(songs.begin(), songs.end(), [](const Song &a, const Song &b) { return a.path < b.path; });
+    std::sort(songs.begin(), songs.end(), [](const Song &a, const Song &b) {
+        return a.path != b.path ? a.path < b.path : a.start < b.start;
+    });
     m_songs = songs;
     readNext();
 }
@@ -376,9 +444,11 @@ void SongLibrary::readNext()
         m_pool.add(this, QStringLiteral("ffprobe"), MediaInfo::probeArguments(song.path),
                    [this, path = song.path](const TaskPool::Result &result) {
                        m_asked.remove(path);
-                       const auto at = std::lower_bound(m_songs.begin(), m_songs.end(), path,
+                       auto at = std::lower_bound(m_songs.begin(), m_songs.end(), path,
                                                         [](const Song &one, const QString &p) { return one.path < p; });
-                       if (at != m_songs.end() && at->path == path && !at->read) {
+                       for (; at != m_songs.end() && at->path == path; ++at) {
+                           if (at->read)
+                               continue;
                            *at = readTags(*at, result.output);
                            --m_left;
                        }
@@ -457,6 +527,20 @@ QStringList SongLibrary::songsAt(int at) const
     if (row.kind == QLatin1String("heading"))
         return songsIn(m_rows.mid(at + 1, row.count));
     return songsIn(rows(m_songs, m_by, row.place.isNull() ? QStringLiteral("") : row.place, {}));
+}
+
+M3u::Entry SongLibrary::entry(const QString &key) const
+{
+    // 名前は「場所」か「場所＋改行＋範囲」。場所に改行のあるファイルも、まず全体で引けば間違えない
+    for (const QString &path : {key, key.section(QLatin1Char('\n'), 0, -2)}) {
+        auto at = std::lower_bound(m_songs.cbegin(), m_songs.cend(), path,
+                                   [](const Song &one, const QString &p) { return one.path < p; });
+        for (; at != m_songs.cend() && at->path == path; ++at) {
+            if (at->key() == key)
+                return at->entry();
+        }
+    }
+    return {key, {}, 0, 0, 0, {}, {}, 0};
 }
 
 // 替わった所だけを直す。読んでいる途中でも、見ている場所が動かないように

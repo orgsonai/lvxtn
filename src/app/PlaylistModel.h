@@ -124,6 +124,7 @@ public:
 
     Q_INVOKABLE void add(const QList<QUrl> &urls);
     void addPaths(const QStringList &paths);
+    void addEntries(const QList<M3u::Entry> &found);
     Q_INVOKABLE void select(int row, int modifiers = 0);
     Q_INVOKABLE void selectStep(int step);
     Q_INVOKABLE void selectAll();

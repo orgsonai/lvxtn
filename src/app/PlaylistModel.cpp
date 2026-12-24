@@ -78,7 +78,7 @@ QString PlaylistModel::name() const
 
 QString PlaylistModel::Entry::range() const
 {
-    return part() ? QStringLiteral("\n%1-%2").arg(start, 0, 'f', 3).arg(end, 0, 'f', 3) : QString();
+    return M3u::Entry{{}, {}, 0, start, end, {}, {}, 0}.range();
 }
 
 QList<M3u::Entry> PlaylistModel::read(const QString &file, bool *ok, int *skipped)
@@ -171,12 +171,17 @@ void PlaylistModel::addPaths(const QStringList &paths)
             found << read(path);
         }
     }
+    addEntries(found);
+}
+
+void PlaylistModel::addEntries(const QList<M3u::Entry> &found)
+{
     if (found.isEmpty()) {
         setMessage(tr("足せる曲がありませんでした。"));
         return;
     }
     beginInsertRows({}, count(), count() + int(found.size()) - 1);
-    for (const M3u::Entry &row : std::as_const(found)) {
+    for (const M3u::Entry &row : found) {
         m_entries << makeEntry(row);
     }
     endInsertRows();

@@ -168,19 +168,19 @@ void Session::open(const QString &path, bool inNewTab)
         showFolder(absolute);
         return;
     }
+    if (kind == MediaKind::Audio) {
+        QList<M3u::Entry> all;
+        for (const QString &file : FolderModel::files(info.absolutePath(), MediaKind::Audio))
+            all << M3u::Entry{file, {}, 0, 0, 0, {}, {}, 0};
+        openSong({absolute, {}, 0, 0, 0, {}, {}, 0}, all);
+        return;
+    }
     Tab &tab = m_tabs[m_current];
     if (!Media::isBlockDevice(absolute)) {
         tab.folder = info.absolutePath();
         m_folder.open(tab.folder);
     }
 
-    if (kind == MediaKind::Audio) {
-        // 画面に何か出ていれば、そのまま残す（§4 の 5・6）
-        if (tab.path.isEmpty() || tab.kind == MediaKind::Audio)
-            put(absolute, kind);
-        playFile(absolute);
-        return;
-    }
     put(absolute, kind);
     Tab &now = m_tabs[m_current];
     now.playlist = list;
@@ -248,7 +248,7 @@ void Session::showParentFolder()
 void Session::openNeighbor(int step, bool onlyImages)
 {
     const Tab &tab = m_tabs[m_current];
-    const QString from = tab.path.isEmpty() ? m_musicPath : tab.path;
+    const QString from = tab.path.isEmpty() ? m_now.path : tab.path;
     const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
     if (!next.isEmpty())
         open(next);
@@ -256,13 +256,12 @@ void Session::openNeighbor(int step, bool onlyImages)
 
 void Session::makeLyrics()
 {
-    const int row = m_source ? m_source->current() : -1;
-    if (m_musicPath.isEmpty())
+    if (m_now.path.isEmpty())
         setMessage(tr("曲を鳴らしてから、歌詞を作れます。"));
-    else if (row >= 0 && m_source->entries().at(row).part())
+    else if (m_now.part())
         setMessage(tr("1 つのファイルを分けた曲（CUE シート）の歌詞は作れません。曲ごとに変換すると作れます。"));
     else
-        m_lyricMaker.open(m_musicPath, m_song.lyrics());
+        m_lyricMaker.open(m_now.path, m_song.lyrics());
 }
 
 void Session::readAhead()
@@ -539,7 +538,7 @@ PlaylistModel *Session::playlistAt(const QString &file)
     return list;
 }
 
-void Session::newPlaylist(const QStringList &paths)
+void Session::newPlaylist(const QStringList &songs)
 {
     const QDir dir(m_home);
     const QString name = tr("プレイリスト");
@@ -556,14 +555,36 @@ void Session::newPlaylist(const QStringList &paths)
     const QString folder = m_tabs[m_current].folder;
     open(path(), !m_tabs[m_current].path.isEmpty());
     showFolder(folder); // 曲を足しやすいよう、一覧は今のフォルダのままにする
-    if (playlist() && !paths.isEmpty())
-        playlist()->addPaths(paths);
+    if (playlist() && !songs.isEmpty())
+        addSongs(playlist(), songs);
 }
 
-void Session::addToPlaylist(const QString &file, const QStringList &paths)
+void Session::addSongs(PlaylistModel *list, const QStringList &songs)
+{
+    QStringList paths;
+    QList<M3u::Entry> parts;
+    const auto flush = [&] { // 並びを変えずに足す
+        if (!paths.isEmpty())
+            list->addPaths(std::exchange(paths, {}));
+        if (!parts.isEmpty())
+            list->addEntries(std::exchange(parts, {}));
+    };
+    for (const QString &song : songs) {
+        const M3u::Entry entry = m_library.entry(song);
+        if (entry.part() ? !paths.isEmpty() : !parts.isEmpty())
+            flush();
+        if (entry.part())
+            parts << entry;
+        else
+            paths << song;
+    }
+    flush();
+}
+
+void Session::addToPlaylist(const QString &file, const QStringList &songs)
 {
     if (file.isEmpty()) {
-        newPlaylist(paths);
+        newPlaylist(songs);
         return;
     }
     PlaylistModel *list = playlistAt(file);
@@ -571,7 +592,7 @@ void Session::addToPlaylist(const QString &file, const QStringList &paths)
         setMessage(tr("読めませんでした: %1").arg(file));
         return;
     }
-    list->addPaths(paths);
+    addSongs(list, songs);
     setMessage(tr("「%1」に足しました。").arg(list->name()));
 }
 
@@ -602,13 +623,17 @@ QString Session::musicTitle() const
 {
     if (m_source && m_source->current() >= 0)
         return m_source->data(m_source->index(m_source->current()), PlaylistModel::TitleRole).toString();
-    return m_song.title().isEmpty() ? QFileInfo(m_musicPath).fileName() : m_song.title();
+    if (m_now.part())
+        return m_now.title;
+    return m_song.title().isEmpty() ? QFileInfo(m_now.path).fileName() : m_song.title();
 }
 
 QString Session::musicArtist() const
 {
     if (m_source && m_source->current() >= 0)
         return m_source->data(m_source->index(m_source->current()), PlaylistModel::ArtistRole).toString();
+    if (m_now.part() && !m_now.artist.isEmpty())
+        return m_now.artist;
     return m_song.artist();
 }
 
@@ -619,15 +644,12 @@ double Session::currentGain() const
 
 void Session::sendStart()
 {
-    const int row = m_source ? m_source->current() : -1;
-    const PlaylistModel::Entry entry = row >= 0 ? m_source->entries().at(row) : PlaylistModel::Entry();
-    emit startMusic(m_musicPath, currentGain(), entry.start, entry.end);
+    emit startMusic(m_now.path, currentGain(), m_now.start, m_now.end);
 }
 
 void Session::startCurrentMusic(bool byUser)
 {
-    const int row = m_source ? m_source->current() : -1;
-    m_song.open(m_musicPath, row >= 0 && m_source->entries().at(row).part());
+    m_song.open(m_now.path, m_now.part());
     if (byUser) {
         Event event;
         event.kind = Event::OpenMusic;
@@ -651,10 +673,8 @@ void Session::queueNext()
     m_overlaps = false;
     if (!m_state.hasMusic)
         return;
-    QString path;
+    M3u::Entry coming;
     double gain = 0;
-    double start = 0;
-    double end = 0;
     if (goesOn()) {
         const bool shuffle = enabled("music.shuffle");
         const QString key = shuffle ? m_shuffle.peek(shuffleKeys()) : QString();
@@ -663,53 +683,70 @@ void Session::queueNext()
             const int row = shuffle ? rowOfKey(key) : now < 0 ? -1 : m_source->playableFrom(now + 1, 1);
             if (row >= 0) {
                 const PlaylistModel::Entry &entry = m_source->entries().at(row);
-                path = entry.path;
-                start = entry.start;
-                end = entry.end;
+                coming.path = entry.path;
+                coming.start = entry.start;
+                coming.end = entry.end;
                 gain = m_source->playbackGain(row);
             }
-        } else if (shuffle) {
-            path = key;
         } else {
-            const qsizetype next = m_queue.indexOf(m_musicPath) + 1;
-            path = next > 0 ? m_queue.value(next) : QString();
+            const qsizetype at = queued(shuffle ? key : m_now.key());
+            if (at >= 0)
+                coming = m_queue.value(shuffle ? at : at + 1);
         }
     }
     // 1 つのファイルの続きの所なら、もともと切れ目が無い。重ねると同じ所が 2 度鳴る
-    const int now = m_source ? m_source->current() : -1;
-    const bool seamless = now >= 0 && start > 0 && path == m_musicPath
-        && std::abs(m_source->entries().at(now).end - start) < 0.01;
-    m_overlaps = !path.isEmpty() && !seamless;
+    const bool seamless = coming.start > 0 && coming.path == m_now.path && std::abs(m_now.end - coming.start) < 0.01;
+    m_overlaps = !coming.path.isEmpty() && !seamless;
     // 音量が違う曲を続けると、前の曲の終わりに次の音量がかかる。その時は間をあけて替える
     if (std::abs(gain - currentGain()) > 0.05)
-        path.clear();
-    emit queueMusic(path, gain, start, end);
+        coming.path.clear();
+    emit queueMusic(coming.path, gain, coming.start, coming.end);
 }
 
-void Session::playFile(const QString &path)
+void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all)
 {
+    Tab &tab = m_tabs[m_current];
+    tab.folder = QFileInfo(song.path).absolutePath();
+    m_folder.open(tab.folder);
+    // 画面に何か出ていれば、そのまま残す（§4 の 5・6）
+    if (tab.path.isEmpty() || tab.kind == MediaKind::Audio)
+        put(song.path, MediaKind::Audio);
     if (m_source)
         m_source->setCurrent(-1);
     m_source = nullptr;
-    m_queue = FolderModel::files(QFileInfo(path).absolutePath(), MediaKind::Audio);
-    m_musicPath = path;
+    m_queue = all;
+    m_now = song;
     m_shuffle.start(musicKey());
     startCurrentMusic(true);
 }
 
-void Session::playSongs(const QStringList &songs, const QString &path)
+void Session::playSongs(const QStringList &songs, const QString &song)
 {
-    open(path);
-    if (m_source || m_musicPath != path)
-        return; // 開けなかった
-    m_queue = songs;
-    queueNext();
+    const M3u::Entry first = m_library.entry(song);
+    if (!QFileInfo::exists(first.path)) {
+        setMessage(tr("見つかりません: %1").arg(first.path));
+        return;
+    }
+    setMessage({});
+    QList<M3u::Entry> all;
+    for (const QString &one : songs)
+        all << m_library.entry(one);
+    openSong(first, all);
+}
+
+qsizetype Session::queued(const QString &key) const
+{
+    for (qsizetype i = 0; i < m_queue.size(); ++i) {
+        if (m_queue[i].key() == key)
+            return i;
+    }
+    return -1;
 }
 
 QString Session::musicKey() const
 {
     if (!m_source)
-        return m_musicPath;
+        return m_now.key();
     const int row = m_source->current();
     return row < 0 ? QString() : QString::number(m_source->entries().at(row).id);
 }
@@ -723,9 +760,9 @@ QStringList Session::shuffleKeys() const
                 all << QString::number(entry.id);
         }
     } else {
-        for (const QString &path : std::as_const(m_queue)) {
-            if (QFileInfo::exists(path))
-                all << path;
+        for (const M3u::Entry &entry : m_queue) {
+            if (QFileInfo::exists(entry.path))
+                all << entry.key();
         }
     }
     return all;
@@ -749,7 +786,10 @@ bool Session::playShuffled(int step, bool byUser)
         const int row = rowOfKey(key);
         return row >= 0 && playFromSource(row, 1, byUser);
     }
-    m_musicPath = key;
+    const qsizetype at = queued(key);
+    if (at < 0)
+        return false;
+    m_now = m_queue[at];
     startCurrentMusic(byUser);
     return true;
 }
@@ -760,7 +800,8 @@ bool Session::playFromSource(int row, int step, bool byUser)
     if (found < 0)
         return false;
     m_source->setCurrent(found);
-    m_musicPath = m_source->entries().at(found).path;
+    const PlaylistModel::Entry &entry = m_source->entries().at(found);
+    m_now = {entry.path, entry.title, entry.duration, entry.start, entry.end, entry.artist, entry.album, entry.track};
     startCurrentMusic(byUser);
     return true;
 }
@@ -795,9 +836,9 @@ void Session::stepMusic(int step)
         playFromSource(m_source->current() + step, step, true);
         return;
     }
-    const qsizetype next = m_queue.indexOf(m_musicPath) + step;
+    const qsizetype next = queued(m_now.key()) + step;
     if (next >= 0 && next < m_queue.size()) {
-        m_musicPath = m_queue[next];
+        m_now = m_queue[next];
         startCurrentMusic(true);
     }
 }
@@ -816,11 +857,11 @@ void Session::musicEnded()
             if (row >= 0 && playFromSource(row + 1, 1, false))
                 return;
         } else {
-            qsizetype next = m_queue.indexOf(m_musicPath) + 1;
-            while (next < m_queue.size() && !QFileInfo::exists(m_queue[next]))
+            qsizetype next = queued(m_now.key()) + 1;
+            while (next < m_queue.size() && !QFileInfo::exists(m_queue[next].path))
                 ++next;
             if (next > 0 && next < m_queue.size()) {
-                m_musicPath = m_queue[next];
+                m_now = m_queue[next];
                 startCurrentMusic(false);
                 return;
             }
