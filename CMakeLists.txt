@@ -56,6 +56,7 @@ qt_add_qml_module(lvxtn
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
         src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
         src/player/Snapshot.cpp src/player/Snapshot.h
+        src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml

@@ -88,6 +88,10 @@ public:
     // 同じフォルダの次・前。onlyImages なら画像だけ
     Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false);
 
+    // スライドショー。startSlides で今の画像から始め、stepSlide で 1 枚進む。もう無ければ偽
+    Q_INVOKABLE void startSlides();
+    Q_INVOKABLE bool stepSlide();
+
     Q_INVOKABLE void newTab();
     Q_INVOKABLE void close(int index);
     Q_INVOKABLE void reopen();
@@ -197,6 +201,7 @@ private:
     QStringList m_queue;
     QString m_musicPath;
     Shuffle m_shuffle;
+    Shuffle m_slides;
     SongDetails m_song;
 
     QList<PlaylistModel *> m_playlists; // 一度開いたもの。閉じても、鳴らす・変換するために残す

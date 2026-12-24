@@ -245,6 +245,31 @@ void Session::openNeighbor(int step, bool onlyImages)
         open(next);
 }
 
+void Session::startSlides()
+{
+    m_slides.start(path());
+}
+
+bool Session::stepSlide()
+{
+    const QStringList all = m_folder.shown(MediaKind::Image);
+    const bool mix = m_preferences.value(QStringLiteral("slideshow.order")).toString() == QLatin1String("shuffle");
+    const QString now = path();
+    QString next = mix ? m_slides.step(all, 1) : m_folder.neighbor(now, 1, MediaKind::Image);
+    if (next.isEmpty() && enabled("slideshow.repeat") && all.size() > 1) {
+        if (mix) {
+            m_slides.start(now); // 混ぜ直す。同じ絵が続かないよう、今の絵を 1 枚目にする
+            next = m_slides.step(all, 1);
+        } else {
+            next = all.first();
+        }
+    }
+    if (next.isEmpty() || next == now)
+        return false;
+    open(next);
+    return true;
+}
+
 // ---- タブ
 
 bool Session::isVideo(const Tab &tab)

@@ -83,6 +83,7 @@ ApplicationWindow {
             if (core.barIsVideo)
                 core.toggle()
             break
+        case "image.slideshow": toggleSlides(); break
         case "image.animate":
             if (animation)
                 animation.playing = !animation.playing
@@ -236,6 +237,49 @@ ApplicationWindow {
         flash.show(index >= 0 ? (index + 1) + " / " + list.length + "　" + list[index].title
                    : list.length === 0 ? qsTr("この動画には区切りが入っていません")
                    : count > 0 ? qsTr("最後の区切りです") : qsTr("最初の区切りです"))
+    }
+
+    // 続けている間は、このタブの番号。タブを替えたり、画像でないものを開いたりすると止まる
+    property int slideTab: -1
+    readonly property bool sliding: slideTab === core.currentId && core.kind === "image"
+    onSlidingChanged: {
+        if (sliding)
+            slides.restart()
+        else
+            slideTab = -1
+    }
+    function toggleSlides() {
+        if (sliding) {
+            slideTab = -1
+            flash.show(qsTr("スライドショーを止めました"))
+        } else if (core.kind === "image") {
+            core.startSlides()
+            slideTab = core.currentId
+            flash.show(qsTr("スライドショー: %1 秒ごと").arg(prefs["slideshow.seconds"]))
+        }
+    }
+    Timer {
+        id: slides
+        interval: window.prefs["slideshow.seconds"] * 1000
+        onTriggered: {
+            if (window.sliding && !core.stepSlide()) {
+                window.slideTab = -1
+                flash.show(qsTr("スライドショーが終わりました"))
+            }
+        }
+        // 次は、絵が出てから数える。読むのに時間がかかる絵を飛ばさない。自分でめくったり拡大したりした時も、数え直す
+        function again() {
+            if (window.sliding)
+                restart()
+        }
+    }
+    Connections {
+        target: window.look
+        function onChanged() { slides.again() }
+    }
+    Awake {
+        active: window.sliding || (window.movie !== null && window.movie.loaded && core.barIsVideo
+                                   && !window.movie.paused && !window.movie.ended)
     }
 
     function loopSection() {
@@ -625,10 +669,12 @@ ApplicationWindow {
                             shownBefore: tab.lookedAt
                             tint: tab.tint
                             colored: tab.colored
+                            onBroken: slides.again()
                             onShowed: source => {
                                 if (String(tab.lookedAt) !== String(source))
                                     tab.nextFile()
                                 tab.lookedAt = source
+                                slides.again()
                             }
                         }
                     }
@@ -1007,6 +1053,8 @@ ApplicationWindow {
             colorful: window.tint !== null
             colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen
+            viewingImage: core.kind === "image"
+            sliding: window.sliding
             enabled: window.barShown
             opacity: window.barShown ? 1 : 0
             onRun: action => window.run(action)

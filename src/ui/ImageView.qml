@@ -12,6 +12,7 @@ Item {
     required property var tint       // ColorState
     property bool colored: false
     signal showed(url source)
+    signal broken
 
     // 動く画像なら AnimatedPicture、そうでなければ null
     readonly property AnimatedPicture animation: moving ? film : null
@@ -60,6 +61,8 @@ Item {
             onStatusChanged: {
                 if (status === Image.Ready && !view.moving)
                     view.arrived(Qt.size(implicitWidth, implicitHeight))
+                else if (status === Image.Error)
+                    view.broken()
             }
         }
         AnimatedPicture {

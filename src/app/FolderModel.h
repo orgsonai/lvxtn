@@ -31,6 +31,9 @@ public:
     // path の次（step が負なら前）。kind を渡すと、その種類だけを数える。無ければ空
     QString neighbor(const QString &path, int step, MediaKind kind = MediaKind::Other) const;
 
+    // 今見えている、この種類のファイル
+    QStringList shown(MediaKind kind) const;
+
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;

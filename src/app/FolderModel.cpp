@@ -115,6 +115,16 @@ QString FolderModel::neighbor(const QString &path, int step, MediaKind kind) con
     return {};
 }
 
+QStringList FolderModel::shown(MediaKind kind) const
+{
+    QStringList result;
+    for (const Row &row : m_shown) {
+        if (row.kind == kind)
+            result << row.path;
+    }
+    return result;
+}
+
 int FolderModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : count();

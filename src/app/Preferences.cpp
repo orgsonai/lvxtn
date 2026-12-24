@@ -39,6 +39,12 @@ const QList<Item> &table()
          {{1, "1 秒"}, {2, "2 秒"}, {4, "4 秒"}, {8, "8 秒"}}},
         {"color.keep", "見た目", "次のファイルでも同じ色にする", "切なら、色の調整はファイルが替わると元に戻ります。", false, {}},
 
+        {"slideshow.seconds", "画像", "スライドショーの間隔", "", 5,
+         {{2, "2 秒"}, {3, "3 秒"}, {5, "5 秒"}, {10, "10 秒"}, {20, "20 秒"}, {60, "1 分"}}},
+        {"slideshow.order", "画像", "スライドショーの順番", "", QStringLiteral("name"),
+         {{QStringLiteral("name"), "一覧の順"}, {QStringLiteral("shuffle"), "混ぜる"}}},
+        {"slideshow.repeat", "画像", "最後まで来たら、最初から繰り返す", "", true, {}},
+
         {"video.afterEnd", "動画", "動画が終わったら", "", QStringLiteral("stop"),
          {{QStringLiteral("stop"), "止まる"}, {QStringLiteral("next"), "同じフォルダの次の動画へ"},
           {QStringLiteral("repeat"), "繰り返す"}}},

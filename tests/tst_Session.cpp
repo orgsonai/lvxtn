@@ -71,6 +71,31 @@ private slots:
         QVERIFY(m_session->musicPlaying());
     }
 
+    void slidesGoRound()
+    {
+        QFile third(at(QStringLiteral("c.jpg")));
+        QVERIFY(third.open(QIODevice::WriteOnly));
+        openFile(QStringLiteral("b.jpg"));
+        const auto step = [this] {
+            return m_session->stepSlide() ? QFileInfo(m_session->path()).fileName() : QString();
+        };
+        m_session->startSlides();
+        QCOMPARE(step(), QStringLiteral("c.jpg"));
+        QCOMPARE(step(), QStringLiteral("a.jpg"));
+        m_session->preferences()->set(QStringLiteral("slideshow.repeat"), false);
+        QCOMPARE(step(), QStringLiteral("b.jpg"));
+        QCOMPARE(step(), QStringLiteral("c.jpg"));
+        QCOMPARE(step(), QString());
+
+        // 混ぜても、1 周の間は 1 枚ずつ
+        m_session->preferences()->set(QStringLiteral("slideshow.order"), QStringLiteral("shuffle"));
+        m_session->startSlides();
+        QStringList seen{QStringLiteral("c.jpg"), step(), step()};
+        seen.sort();
+        QCOMPARE(seen, (QStringList{QStringLiteral("a.jpg"), QStringLiteral("b.jpg"), QStringLiteral("c.jpg")}));
+        QCOMPARE(step(), QString());
+    }
+
     void songsFollowInOrder()
     {
         openFile(QStringLiteral("1.mp3"));

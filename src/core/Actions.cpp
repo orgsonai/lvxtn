@@ -74,6 +74,7 @@ QList<Actions::Action> Actions::defaults()
 
         {text("image.next"), text("次の画像"), Image, {key(Qt::Key_Right), fromWheel(-1, 0)}},
         {text("image.previous"), text("前の画像"), Image, {key(Qt::Key_Left), fromWheel(1, 0)}},
+        {text("image.slideshow"), text("スライドショーを始める / 止める"), Image, {key(Qt::Key_S)}},
         {text("image.zoomIn"), text("拡大"), Image, {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
         {text("image.zoomOut"), text("縮小"), Image, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
         {text("image.fit"), text("窓に合わせる"), Image, {key(Qt::Key_0)}},

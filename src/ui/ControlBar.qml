@@ -23,6 +23,8 @@ Rectangle {
     property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
     property bool fullscreen: false
+    property bool viewingImage: false
+    property bool sliding: false       // スライドショーの途中
     readonly property bool ready: player !== null && player.loaded
     readonly property bool menu: ready && player.discMenu
     readonly property bool playing: ready && !player.paused && !player.ended
@@ -149,6 +151,14 @@ Rectangle {
                 font.pixelSize: Theme.smallSize
                 font.features: { "tnum": 1 }
             }
+        }
+        FlatButton {
+            visible: bar.viewingImage && (bar.sliding || bar.width > 720)
+            text: qsTr("スライドショー")
+            on: bar.sliding
+            Accessible.role: Accessible.CheckBox
+            Accessible.checked: bar.sliding
+            onClicked: bar.run("image.slideshow")
         }
         FlatButton {
             visible: bar.colorful && !bar.menu && bar.width > 420
