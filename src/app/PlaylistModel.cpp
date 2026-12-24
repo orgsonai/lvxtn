@@ -3,6 +3,7 @@
 #include "Encoder.h"
 #include "M3u.h"
 #include "MediaKind.h"
+#include "Relocate.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 
@@ -13,9 +14,12 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QSettings>
+#include <QThread>
 #include <QUrl>
 
 #include <algorithm>
+#include <cmath>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -52,6 +56,10 @@ PlaylistModel::PlaylistModel(const QString &home, TaskPool *pool, TrackCache *ca
 
 PlaylistModel::~PlaylistModel()
 {
+    if (m_search) {
+        m_search->requestInterruption();
+        m_search->wait();
+    }
     m_encoder->stop(); // 書きかけのファイルを残さない
     if (m_save.isActive())
         saveNow();
@@ -276,6 +284,78 @@ int PlaylistModel::selectDuplicates()
     return found;
 }
 
+// ---- 見つからない曲
+
+int PlaylistModel::missingCount() const
+{
+    return int(std::count_if(m_entries.cbegin(), m_entries.cend(), [](const Entry &e) { return e.missing; }));
+}
+
+void PlaylistModel::findMissing(const QUrl &folder)
+{
+    if (m_search || !folder.isLocalFile())
+        return;
+    probe(); // 外したディスクをつなぎ直しただけなら、これで戻る
+    QStringList lost;
+    for (const Entry &entry : std::as_const(m_entries)) {
+        if (entry.missing)
+            lost << entry.path;
+    }
+    if (lost.isEmpty()) {
+        setMessage(tr("見つからない曲はありません。"));
+        return;
+    }
+    // 大きなフォルダは時間がかかるので、画面とは別に探す
+    const auto result = std::make_shared<Relocate::Result>();
+    m_search = QThread::create([result, lost, root = folder.toLocalFile()] {
+        const QStringList files =
+            Relocate::scan(root, lost, [] { return QThread::currentThread()->isInterruptionRequested(); });
+        *result = Relocate::match(lost, files);
+    });
+    m_search->setParent(this);
+    connect(m_search, &QThread::finished, this, [this, result] {
+        m_search->deleteLater();
+        m_search = nullptr;
+        emit searchingChanged();
+        int found = 0;
+        for (Entry &entry : m_entries) {
+            // 探している間に戻ってきた曲は、そのままにする
+            const QString path = entry.missing ? result->found.value(entry.path) : QString();
+            entry.selected = !path.isEmpty();
+            if (path.isEmpty())
+                continue;
+            entry.path = path;
+            entry.missing = false;
+            entry.expected = entry.duration;
+            entry.info.reset();
+            entry.loudness.reset();
+            entry.measureFailed = false;
+            entry.note.clear();
+            ++found;
+        }
+        touchAll();
+        emit selectionChanged();
+        QString text;
+        if (found) {
+            const QString before = m_file;
+            edited();
+            saveAlign(); // 「選んだ 1 曲に合わせる」の曲も動いたかもしれない
+            if (m_file != before)
+                text = m_message;
+            probe();
+            if (m_align)
+                measure();
+        }
+        text = (found ? tr("%1 曲を見つけました。").arg(found) : tr("見つかりませんでした。")) + text;
+        if (result->unsure)
+            text += tr("%1 曲は、同じ名前のファイルがいくつかあって決められませんでした。").arg(result->unsure);
+        setMessage(text);
+    });
+    setMessage({});
+    emit searchingChanged();
+    m_search->start();
+}
+
 // ---- 鳴らす
 
 int PlaylistModel::current() const
@@ -313,20 +393,29 @@ bool PlaylistModel::analyzing() const
     return std::any_of(m_entries.cbegin(), m_entries.cend(), [](const Entry &e) { return e.probing; });
 }
 
+void PlaylistModel::setInfo(Entry &entry, const MediaInfo &info)
+{
+    entry.info = info;
+    entry.duration = info.duration;
+    if (entry.expected > 0 && std::abs(entry.expected - info.duration) > 3)
+        entry.note = tr("前の曲と長さが違います。別の曲かもしれません");
+    entry.expected = 0;
+}
+
 void PlaylistModel::probe()
 {
     for (int row = 0; row < count(); ++row) {
         Entry &entry = m_entries[row];
-        if (entry.info || entry.probing)
+        if (entry.probing)
             continue;
-        entry.missing = !QFileInfo(entry.path).isFile();
-        if (entry.missing) {
+        if (entry.missing == QFileInfo(entry.path).isFile()) {
+            entry.missing = !entry.missing;
             touchRow(row);
-            continue;
         }
-        entry.info = m_cache->info(entry.path);
-        if (entry.info) {
-            entry.duration = entry.info->duration;
+        if (entry.missing || entry.info)
+            continue;
+        if (const auto info = m_cache->info(entry.path)) {
+            setInfo(entry, *info);
             touchRow(row);
             continue;
         }
@@ -339,9 +428,9 @@ void PlaylistModel::probe()
                         if (at >= 0) {
                             Entry &e = m_entries[at];
                             e.probing = false;
-                            e.info = MediaInfo::parseProbe(result.output);
-                            if (e.info) {
-                                e.duration = e.info->duration;
+                            const auto info = MediaInfo::parseProbe(result.output);
+                            if (info) {
+                                setInfo(e, *info);
                                 m_cache->setInfo(e.path, *e.info);
                             } else if (!result.missing) {
                                 e.note = tr("この曲は読めません");

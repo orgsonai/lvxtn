@@ -9,6 +9,7 @@
 #include <optional>
 
 class Encoder;
+class QThread;
 class TaskPool;
 class TrackCache;
 
@@ -24,6 +25,8 @@ class PlaylistModel : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY contentChanged)
     Q_PROPERTY(double duration READ duration NOTIFY contentChanged)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    Q_PROPERTY(int missingCount READ missingCount NOTIFY contentChanged)
+    Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
     Q_PROPERTY(int current READ current NOTIFY currentChanged)
     Q_PROPERTY(bool align READ align WRITE setAlign NOTIFY alignChanged)
     Q_PROPERTY(QString alignTo READ alignTo WRITE setAlignTo NOTIFY alignChanged)
@@ -60,6 +63,7 @@ public:
         double duration = 0;
         bool missing = false;
         bool selected = false;
+        double expected = 0; // 探し直した曲の、前の長さ。違えば別の曲かもしれない
         std::optional<MediaInfo> info;
         std::optional<Loudness::Track> loudness;
         bool probing = false;
@@ -82,6 +86,8 @@ public:
     int count() const { return int(m_entries.size()); }
     double duration() const;
     int selectedCount() const;
+    int missingCount() const;
+    bool searching() const { return m_search != nullptr; }
     int current() const;
     bool align() const { return m_align; }
     QString alignTo() const { return m_alignTo; }
@@ -113,6 +119,9 @@ public:
     Q_INVOKABLE void selectStep(int step);
     Q_INVOKABLE void selectAll();
     Q_INVOKABLE int selectDuplicates();
+    // 見つからない曲を、このフォルダの奥まで探して差し替える。見つけた曲は選んだ状態にする
+    Q_INVOKABLE void findMissing(const QUrl &folder);
+    void recheck() { probe(); } // ファイルが今もあるかを見直す
     // 複数選んでいる時も 1 つだけ。最後に選んだ曲
     Q_INVOKABLE int focusRow() const;
     Q_INVOKABLE void removeSelected();
@@ -137,6 +146,7 @@ signals:
     void alignChanged();
     void gainsChanged();
     void analyzed();
+    void searchingChanged();
     void messageChanged();
 
 private:
@@ -145,6 +155,7 @@ private:
     void touchAll();
     void edited();
     void probe();
+    static void setInfo(Entry &entry, const MediaInfo &info);
     void updateGains();
     void setMessage(const QString &message);
     void loadAlign();
@@ -155,6 +166,7 @@ private:
     TaskPool *m_pool;
     TrackCache *m_cache;
     Encoder *m_encoder;
+    QThread *m_search = nullptr;
     QString m_file;
     QList<Entry> m_entries;
     int m_nextId = 1;

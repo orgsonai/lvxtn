@@ -3,6 +3,7 @@
 #include "FolderModel.h"
 #include "PlaybackPolicy.h"
 #include "Preferences.h"
+#include "Shuffle.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
 
@@ -153,6 +154,8 @@ private:
     PlaylistModel *playlistAt(const QString &file);
     void playFile(const QString &path);
     bool playFromSource(int row, int step, bool byUser);
+    bool playShuffled(int step, bool byUser);
+    QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser);
     double currentGain() const;
 
@@ -173,6 +176,7 @@ private:
     PlaylistModel *m_source = nullptr;
     QStringList m_queue;
     QString m_musicPath;
+    Shuffle m_shuffle;
 
     QList<PlaylistModel *> m_playlists; // 一度開いたもの。閉じても、鳴らす・変換するために残す
     QString m_message;

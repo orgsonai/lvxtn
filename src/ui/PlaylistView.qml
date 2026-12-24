@@ -37,6 +37,15 @@ Rectangle {
         title: qsTr("足すフォルダを選ぶ")
         onAccepted: view.playlist.add([selectedFolder])
     }
+    function findMissing() {
+        if (playlist.missingCount > 0 && !playlist.searching)
+            searchFolder.open()
+    }
+    FolderDialog {
+        id: searchFolder
+        title: qsTr("探すフォルダを選ぶ（中のフォルダも探します）")
+        onAccepted: view.playlist.findMissing(selectedFolder)
+    }
     FileDialog {
         id: exportFile
         title: qsTr("プレイリストを書き出す")
@@ -113,6 +122,12 @@ Rectangle {
                 text: qsTr("書き出す")
                 enabled: view.playlist.count > 0
                 onClicked: exportFile.open()
+            }
+            FlatButton {
+                visible: view.playlist.missingCount > 0
+                enabled: !view.playlist.searching
+                text: enabled ? qsTr("見つからない %1 曲を探す").arg(view.playlist.missingCount) : qsTr("探しています…")
+                onClicked: view.findMissing()
             }
         }
         Text {

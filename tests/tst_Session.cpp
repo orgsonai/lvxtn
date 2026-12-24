@@ -211,6 +211,37 @@ private slots:
         QVERIFY(!m_session->state().videoPlaying);
     }
 
+    void shuffleHearsEverySongOnce()
+    {
+        m_session->preferences()->set(QStringLiteral("music.shuffle"), true);
+        openFile(QStringLiteral("2.mp3"));
+        m_session->musicEnded();
+        const QStringList before = asked();
+        m_session->stepMusic(-1);
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 2.mp3")});
+        m_session->stepMusic(1); // 戻った後の「次」は、さっきと同じ曲
+        QCOMPARE(asked(), QStringList{before.last()});
+        m_session->musicEnded();
+        QStringList all = before + asked();
+        all.sort();
+        QCOMPARE(all, (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("start 10.mp3"), QStringLiteral("start 2.mp3")}));
+        m_session->musicEnded();
+        QVERIFY(asked().isEmpty());
+        QVERIFY(!m_session->musicPlaying());
+    }
+
+    void shuffleFollowsThePlaylist()
+    {
+        m_session->newPlaylist({at(QStringLiteral("1.mp3")), at(QStringLiteral("2.mp3")), at(QStringLiteral("10.mp3"))});
+        m_session->playRow(1);
+        m_session->preferences()->set(QStringLiteral("music.shuffle"), true); // 途中で入れても、今の曲は続く
+        QVERIFY(QFile::remove(at(QStringLiteral("10.mp3"))));
+        m_session->musicEnded();
+        m_session->musicEnded();
+        QCOMPARE(asked(), (QStringList{QStringLiteral("start 2.mp3"), QStringLiteral("start 1.mp3")}));
+        QVERIFY(!m_session->musicPlaying());
+    }
+
     void playlistDrivesTheMusic()
     {
         m_session->newPlaylist({at(QStringLiteral("10.mp3")), at(QStringLiteral("1.mp3"))});

@@ -56,6 +56,7 @@ QList<Actions::Action> Actions::defaults()
         {text("music.toggle"), text("音楽を再生 / 一時停止"), Common, {}},
         {text("music.next"), text("次の曲"), Common, {}},
         {text("music.previous"), text("前の曲"), Common, {}},
+        {text("music.shuffle"), text("シャッフルを入れる / 切る"), Common, {}},
         {text("tab.new"), text("新しいタブ"), Common, {key(Qt::Key_T, ctrl)}},
         {text("tab.close"), text("タブを閉じる"), Common, {key(Qt::Key_W, ctrl)}},
         {text("tab.reopen"), text("閉じたタブを戻す"), Common, {key(Qt::Key_T, ctrl | shift)}},
@@ -75,6 +76,7 @@ QList<Actions::Action> Actions::defaults()
         {text("playlist.moveUp"), text("選んだ曲を上へ"), Music, {key(Qt::Key_Up, int(Qt::AltModifier))}},
         {text("playlist.moveDown"), text("選んだ曲を下へ"), Music, {key(Qt::Key_Down, int(Qt::AltModifier))}},
         {text("playlist.remove"), text("選んだ曲を外す"), Music, {key(Qt::Key_Delete)}},
+        {text("playlist.findMissing"), text("見つからない曲を探す"), Music, {}},
 
         {text("video.back"), text("戻る"), Video, {key(Qt::Key_Left)}},
         {text("video.forward"), text("進む"), Video, {key(Qt::Key_Right)}},

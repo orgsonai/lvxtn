@@ -25,6 +25,8 @@ qt_add_library(lvxtn_core STATIC
     src/core/MediaKind.cpp src/core/MediaKind.h
     src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
     src/core/ReadAhead.cpp src/core/ReadAhead.h
+    src/core/Relocate.cpp src/core/Relocate.h
+    src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
@@ -58,7 +60,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Session ViewTransform)
+foreach(name Actions EncodePlan Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle ViewTransform)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

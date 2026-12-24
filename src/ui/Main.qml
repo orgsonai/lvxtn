@@ -60,6 +60,7 @@ ApplicationWindow {
         case "music.toggle": core.toggleMusic(); break
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
+        case "music.shuffle": core.preferences.set("music.shuffle", !prefs["music.shuffle"]); break
         case "volume.up":
         case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
         case "volume.down":
@@ -84,6 +85,7 @@ ApplicationWindow {
         case "playlist.moveUp": list?.moveSelected(-1); break
         case "playlist.moveDown": list?.moveSelected(1); break
         case "playlist.remove": list?.removeSelected(); break
+        case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
         case "video.back": movie?.seekBy(-prefs["video.step"]); break
         case "video.forward": movie?.seekBy(prefs["video.step"]); break
         case "video.nextSection": movie?.stepSection(1); break
@@ -258,6 +260,7 @@ ApplicationWindow {
                     required property url url
                     required property var playlist
                     readonly property MpvPlayer movie: (videoLoader.item as VideoView)?.player ?? null
+                    readonly property PlaylistView songs: playlistLoader.item as PlaylistView
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
@@ -284,6 +287,7 @@ ApplicationWindow {
                         sourceComponent: ImageView { source: tab.url }
                     }
                     Loader {
+                        id: playlistLoader
                         anchors.fill: parent
                         z: 1 // 曲を選べるよう、下のマウスの受け皿より前に出す
                         active: tab.kind === "playlist" && tab.playlist !== null
@@ -518,6 +522,7 @@ ApplicationWindow {
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying
             volume: window.volume
+            shuffle: window.prefs["music.shuffle"]
             fullscreen: window.fullscreen
             enabled: window.barShown
             opacity: window.barShown ? 1 : 0

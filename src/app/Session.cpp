@@ -46,6 +46,8 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
         if (key == QLatin1String("encode.parallel"))
             m_pool.setLimit(m_preferences.value(key).toInt());
+        if (key == QLatin1String("music.shuffle"))
+            m_shuffle.start(musicKey());
     });
 
     m_save.setSingleShot(true);
@@ -531,7 +533,46 @@ void Session::playFile(const QString &path)
     m_source = nullptr;
     m_queue = FolderModel::files(QFileInfo(path).absolutePath(), MediaKind::Audio);
     m_musicPath = path;
+    m_shuffle.start(musicKey());
     startCurrentMusic(true);
+}
+
+QString Session::musicKey() const
+{
+    if (!m_source)
+        return m_musicPath;
+    const int row = m_source->current();
+    return row < 0 ? QString() : QString::number(m_source->entries().at(row).id);
+}
+
+bool Session::playShuffled(int step, bool byUser)
+{
+    QStringList all;
+    if (m_source) {
+        for (const PlaylistModel::Entry &entry : m_source->entries()) {
+            if (QFileInfo::exists(entry.path))
+                all << QString::number(entry.id);
+        }
+    } else {
+        for (const QString &path : std::as_const(m_queue)) {
+            if (QFileInfo::exists(path))
+                all << path;
+        }
+    }
+    const QString key = m_shuffle.step(all, step);
+    if (key.isEmpty())
+        return false;
+    if (m_source) {
+        const QList<PlaylistModel::Entry> &entries = m_source->entries();
+        for (int row = 0; row < m_source->count(); ++row) {
+            if (QString::number(entries.at(row).id) == key)
+                return playFromSource(row, 1, byUser);
+        }
+        return false;
+    }
+    m_musicPath = key;
+    startCurrentMusic(byUser);
+    return true;
 }
 
 bool Session::playFromSource(int row, int step, bool byUser)
@@ -552,6 +593,7 @@ void Session::playRow(int row)
         return;
     if (list->playableFrom(row, 1) != row) {
         setMessage(tr("見つかりません: %1").arg(list->entries().at(row).path));
+        list->recheck();
         return;
     }
     if (m_source && m_source != list)
@@ -559,12 +601,17 @@ void Session::playRow(int row)
     m_source = list;
     setMessage({});
     playFromSource(row, 1, true);
+    m_shuffle.start(musicKey());
 }
 
 void Session::stepMusic(int step)
 {
     if (!m_state.hasMusic)
         return;
+    if (enabled("music.shuffle")) {
+        playShuffled(step, true);
+        return;
+    }
     if (m_source) {
         playFromSource(m_source->current() + step, step, true);
         return;
@@ -581,7 +628,10 @@ void Session::musicEnded()
     if (!m_state.musicPlaying)
         return;
     if (enabled("music.playNext")) {
-        if (m_source) {
+        if (enabled("music.shuffle")) {
+            if (playShuffled(1, false))
+                return;
+        } else if (m_source) {
             // 鳴っていた曲が外されていたら、どこの次か分からないので止まる
             const int row = m_source->current();
             if (row >= 0 && playFromSource(row + 1, 1, false))

@@ -154,6 +154,31 @@ private slots:
         QCOMPARE(m_list->count(), 2);
     }
 
+    void findsMovedSongs()
+    {
+        for (const char *name : {"旧/A/01.flac", "旧/B/01.flac", "旧/B/02.flac"}) {
+            song(QString::fromUtf8(name), -14, -5);
+            m_list->addPaths({at(QString::fromUtf8(name))});
+        }
+        QCOMPARE(m_list->missingCount(), 0);
+        QVERIFY(QDir(m_dir->path()).rename(QStringLiteral("旧"), QStringLiteral("新")));
+        for (const char *name : {"新/A/01.flac", "新/B/01.flac"})
+            song(QString::fromUtf8(name), -14, -5);
+        QVERIFY(QFile::remove(at(QStringLiteral("新/B/02.flac"))));
+        m_list->recheck();
+        QCOMPARE(m_list->missingCount(), 3);
+
+        m_list->findMissing(QUrl::fromLocalFile(at(QStringLiteral("新"))));
+        QVERIFY(m_list->searching());
+        QTRY_VERIFY(!m_list->searching());
+        QCOMPARE(m_list->missingCount(), 1);
+        QCOMPARE(m_list->selectedCount(), 2);
+        QCOMPARE(m_list->entries()[0].path, at(QStringLiteral("新/A/01.flac")));
+        QCOMPARE(m_list->entries()[1].path, at(QStringLiteral("新/B/01.flac")));
+        m_list->saveNow();
+        QVERIFY(read(m_list->file()).contains("新/A/01.flac"));
+    }
+
     // 本物の ffmpeg で、測る → 揃える → 変換 → もう一度測る
     void encodesForReal()
     {

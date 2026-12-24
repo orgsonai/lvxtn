@@ -12,6 +12,7 @@ AbstractButton {
     property string glyph: ""        // 24×24 の中に描く線（SVG のパス）
     property bool glyphFilled: false
     property bool framed: false
+    property bool on: false          // 入り切りできる操作が、入っている
 
     implicitWidth: glyph ? Theme.target : label.implicitWidth + (framed ? 32 : 20)
     implicitHeight: Theme.target
@@ -28,6 +29,14 @@ AbstractButton {
         color: button.down ? Theme.line : button.hovered ? Theme.raised : "transparent"
         border.width: button.visualFocus ? 2 : button.framed ? 1 : 0
         border.color: button.visualFocus ? Theme.accent : Theme.sub
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 24
+            height: 2
+            visible: button.on
+            color: Theme.ink
+        }
     }
 
     contentItem: Item {

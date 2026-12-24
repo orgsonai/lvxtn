@@ -15,6 +15,7 @@ Rectangle {
     property string musicTitle: ""     // 動画を操作している間の、もう 1 つの音楽
     property bool musicPlaying: false
     property real volume: 100
+    property bool shuffle: false
     property bool fullscreen: false
     readonly property bool ready: player !== null && player.loaded
     readonly property bool menu: ready && player.discMenu
@@ -56,6 +57,15 @@ Rectangle {
                 glyph: "M6 5v14l10-7zM16.4 5H18v14h-1.6z"
                 glyphFilled: true
                 onClicked: bar.run("music.next")
+            }
+            FlatButton {
+                visible: !bar.isVideo && bar.width > 520
+                text: qsTr("シャッフル")
+                glyph: "M4 7h3.5l9 10H20M17 14l3 3-3 3M4 17h3.5l2.6-2.9M13.6 10.2L16.5 7H20M17 4l3 3-3 3"
+                on: bar.shuffle
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: bar.shuffle
+                onClicked: bar.run("music.shuffle")
             }
         }
         Text {
