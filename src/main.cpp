@@ -2,6 +2,8 @@
 #include "ColorState.h"
 #include "CubeLut.h"
 #include "ImageState.h"
+#include "PictureCache.h"
+#include "PictureProvider.h"
 #include "Session.h"
 #include "ThumbProvider.h"
 
@@ -71,9 +73,12 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
     engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
+    engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);
     engine.setInitialProperties({{QStringLiteral("startPaths"), parser.positionalArguments()}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Lvxtn", "Main");
-    return app.exec();
+    const int code = app.exec();
+    PictureCache::shared().clear(); // 先読みの続きを待たずに終わる
+    return code;
 }

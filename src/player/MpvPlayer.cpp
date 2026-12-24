@@ -524,6 +524,12 @@ void MpvPlayer::setSubtitleFont(const QString &family)
     command({"set", "sub-font", family.isEmpty() ? "sans-serif" : family.toUtf8()});
 }
 
+void MpvPlayer::setEnhance(bool on)
+{
+    command({"set", "scale", on ? "ewa_lanczos4sharpest" : "lanczos"});
+    command({"set", "scale-antiring", on ? "0.8" : "0"}); // 輪郭の外に、にじんだ線が出ないように
+}
+
 void MpvPlayer::setKeepPitch(bool keep)
 {
     command({"set", "audio-pitch-correction", keep ? "yes" : "no"});

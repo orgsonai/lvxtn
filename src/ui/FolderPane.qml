@@ -95,6 +95,7 @@ Rectangle {
                 required property string path
                 required property url url
                 required property string kind
+                required property double stamp
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
                 width: list.width
@@ -131,7 +132,7 @@ Rectangle {
                     width: 44
                     height: 32
                     anchors.verticalCenter: parent.verticalCenter
-                    source: row.kind === "image" ? row.url
+                    source: row.kind === "image" ? row.url + "#" + row.stamp // 中身が替わったら読み直す
                             : row.kind === "video" ? "image://video/" + encodeURIComponent(row.path) : ""
                     sourceSize.width: 88
                     asynchronous: true

@@ -67,6 +67,8 @@ Item {
     onSubtitleFontChanged: movie.setSubtitleFont(subtitleFont)
     property bool keepPitch: true
     onKeepPitchChanged: movie.setKeepPitch(keepPitch)
+    property bool enhance: false
+    onEnhanceChanged: movie.setEnhance(enhance)
     property string subtitleEncoding: ""
     onSubtitleScaleChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)
     onSubtitlePositionChanged: movie.setSubtitleStyle(subtitleScale, subtitlePosition)

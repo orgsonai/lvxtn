@@ -95,6 +95,8 @@ public:
     Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false);
 
     // スライドショー。startSlides で今の画像から始め、stepSlide で 1 枚進む。もう無ければ偽
+    // 今の画像の前後を、先に読んでおく。画像を見ていなければ、読んだ分を捨てる
+    Q_INVOKABLE void readAhead();
     Q_INVOKABLE void startSlides();
     Q_INVOKABLE bool stepSlide();
 
@@ -197,6 +199,8 @@ private:
     TrackCache m_cache;
     WatchLog m_watched;
     SectionBook m_sections;
+    QString m_readFrom; // 前に見ていた画像。めくる向きを知るため
+    int m_readWay = 1;
     ColorBook m_colors;
     PhotoEditor m_photo;
     FolderModel m_folder;

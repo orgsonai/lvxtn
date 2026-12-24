@@ -1,6 +1,7 @@
 #include "Session.h"
 
 #include "Encoder.h"
+#include "PictureCache.h"
 #include "PlaylistModel.h"
 
 #include <QDir>
@@ -245,6 +246,18 @@ void Session::openNeighbor(int step, bool onlyImages)
     const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
     if (!next.isEmpty())
         open(next);
+}
+
+void Session::readAhead()
+{
+    const Tab &tab = m_tabs[m_current];
+    const QStringList files = tab.kind == MediaKind::Image ? m_folder.shown(MediaKind::Image) : QStringList();
+    const int now = int(files.indexOf(tab.path));
+    if (const int before = int(files.indexOf(m_readFrom)); before >= 0 && now >= 0 && before != now)
+        m_readWay = now > before ? 1 : -1;
+    m_readFrom = tab.path;
+    PictureCache::shared().around(files, now, m_readWay, m_preferences.value(QStringLiteral("image.ahead")).toInt(),
+                                  PictureCache::defaultMemory());
 }
 
 void Session::startSlides()

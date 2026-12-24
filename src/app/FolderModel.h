@@ -16,7 +16,7 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role { NameRole = Qt::UserRole + 1, PathRole, UrlRole, KindRole };
+    enum Role { NameRole = Qt::UserRole + 1, PathRole, UrlRole, KindRole, StampRole };
 
     explicit FolderModel(QObject *parent = nullptr);
 
@@ -50,6 +50,7 @@ private:
         QString name;
         QString path;
         MediaKind kind;
+        qint64 stamp = 0; // 変わった時刻。中身だけが替わった時に、小さな絵を作り直す
         bool operator==(const Row &) const = default;
     };
     static QList<Row> read(const QString &folder);

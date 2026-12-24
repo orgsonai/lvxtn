@@ -40,6 +40,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/ImageState.cpp src/app/ImageState.h
     src/app/PhotoEdit.cpp src/app/PhotoEdit.h
     src/app/PhotoEditor.cpp src/app/PhotoEditor.h
+    src/app/PictureCache.cpp src/app/PictureCache.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Preferences.cpp src/app/Preferences.h
     src/app/SectionBook.cpp src/app/SectionBook.h
@@ -64,6 +65,7 @@ qt_add_qml_module(lvxtn
         src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
         src/player/ThumbProvider.cpp src/player/ThumbProvider.h
         src/player/PhotoCanvas.cpp src/player/PhotoCanvas.h
+        src/player/PictureProvider.cpp src/player/PictureProvider.h
         src/player/Snapshot.cpp src/player/Snapshot.h
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
@@ -74,7 +76,7 @@ qt_add_qml_module(lvxtn
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
-qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag)
+qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
 target_link_libraries(lvxtn PRIVATE
@@ -82,7 +84,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Exif ImageState Library Loudness Lyrics Photo PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Exif ImageState Library Loudness Lyrics Photo PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails Thumbnailer ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

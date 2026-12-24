@@ -163,6 +163,11 @@ ApplicationWindow {
         case "image.rotateRight": look?.rotate(90); break
         case "video.rotateLeft":
         case "image.rotateLeft": look?.rotate(-90); break
+        case "video.enhance":
+        case "image.enhance":
+            core.preferences.set(action, !prefs[action]) // 操作と設定が同じ名前
+            flash.show(prefs[action] ? qsTr("輪郭を整える") : qsTr("そのままの絵"))
+            break
         case "video.flipH":
         case "image.flipH": look?.flip(true); break
         case "video.flipV":
@@ -536,6 +541,8 @@ ApplicationWindow {
         onStageChanged: {
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
+            if (core.kind !== "image")
+                core.readAhead() // 読んでおいた分を捨てる
             window.findMovie()
             if (!window.settingsShown)
                 stage.forceActiveFocus()
@@ -722,6 +729,7 @@ ApplicationWindow {
                             hardware: window.prefs["video.hardware"]
                             subtitleFont: window.prefs["subtitle.font"]
                             keepPitch: window.prefs["video.keepPitch"]
+                            enhance: window.prefs["video.enhance"]
                             subtitleScale: window.prefs["subtitle.scale"]
                             subtitlePosition: window.prefs["subtitle.position"]
                             look: tab.look
@@ -749,11 +757,13 @@ ApplicationWindow {
                             shownBefore: tab.lookedAt
                             tint: tab.tint
                             colored: tab.colored
+                            enhance: window.prefs["image.enhance"]
                             onBroken: slides.again()
                             onShowed: source => {
                                 if (String(tab.lookedAt) !== String(source))
                                     tab.nextFile()
                                 tab.lookedAt = source
+                                core.readAhead()
                                 slides.again()
                             }
                         }

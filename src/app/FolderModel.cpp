@@ -29,7 +29,7 @@ QList<FolderModel::Row> FolderModel::read(const QString &folder)
     for (const QFileInfo &info : found) {
         const MediaKind kind = info.isDir() ? MediaKind::Folder : Media::kindOfName(info.fileName());
         if (kind != MediaKind::Other)
-            rows.append({info.fileName(), info.absoluteFilePath(), kind});
+            rows.append({info.fileName(), info.absoluteFilePath(), kind, info.lastModified().toMSecsSinceEpoch()});
     }
     std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
         const bool folderA = a.kind == MediaKind::Folder;
@@ -89,6 +89,14 @@ void FolderModel::show()
     }
     if (next == m_shown)
         return; // 中身が同じなら、選んでいる所や位置を動かさない
+    const auto same = [](const Row &a, const Row &b) { return a.path == b.path && a.kind == b.kind; };
+    if (std::equal(next.cbegin(), next.cend(), m_shown.cbegin(), m_shown.cend(), same)) {
+        for (int i = 0; i < count(); ++i) {
+            if (std::exchange(m_shown[i].stamp, next[i].stamp) != next[i].stamp)
+                emit dataChanged(index(i), index(i), {StampRole});
+        }
+        return;
+    }
     beginResetModel();
     m_shown = next;
     endResetModel();
@@ -145,6 +153,8 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         return QUrl::fromLocalFile(row.path);
     case KindRole:
         return Media::kindName(row.kind);
+    case StampRole:
+        return double(row.stamp);
     default:
         return {};
     }
@@ -152,5 +162,5 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
 
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
-    return {{NameRole, "name"}, {PathRole, "path"}, {UrlRole, "url"}, {KindRole, "kind"}};
+    return {{NameRole, "name"}, {PathRole, "path"}, {UrlRole, "url"}, {KindRole, "kind"}, {StampRole, "stamp"}};
 }

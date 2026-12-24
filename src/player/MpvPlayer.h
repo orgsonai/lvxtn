@@ -127,6 +127,7 @@ public:
     Q_INVOKABLE void setSubtitleStyle(double scale, int position); // position は上から何 % か
     Q_INVOKABLE void setSubtitleFont(const QString &family); // 空なら、おまかせ
     Q_INVOKABLE void setKeepPitch(bool keep);
+    Q_INVOKABLE void setEnhance(bool on); // 大きくする時に、輪郭を整える
     Q_INVOKABLE void setSubtitleEncoding(const QString &encoding); // 空なら自動
     Q_INVOKABLE void stepFrame(int direction); // 止まっている時に使う
     // 字幕も回転も無い、元の絵のまま保存する。終わると snapped が来る

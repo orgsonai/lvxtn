@@ -11,6 +11,9 @@ Item {
     property url shownBefore: ""    // look がどの絵のものか
     required property var tint       // ColorState
     property bool colored: false
+    property bool enhance: false // 大きくして見る時に、輪郭を整える
+    // 自分で大きく拡大した時は、1 つ 1 つの点が見えるようにする
+    readonly property bool dots: look.percent >= 400 && !look.fitted
     // 同じ場所のファイルの中身が替わった（上書きで保存した）
     function reload() {
         picture.again = true
@@ -55,23 +58,34 @@ Item {
             rotation: view.look.rotation
             mirror: view.look.flipH
             mirrorVertically: view.look.flipV
-            visible: !view.moving
+            visible: !view.moving && !raised.visible
             property bool again: false
-            source: view.moving || again ? "" : view.source
+            readonly property string path: view.source.toString() ? decodeURIComponent(view.source.toString().replace(/^file:\/\//, "")) : ""
+            source: view.moving || again || !path ? "" : "image://picture/" + encodeURIComponent(path)
             asynchronous: true
-            autoTransform: true // 撮った向きに合わせる
             retainWhileLoading: true
             cache: false
-            // 写真に入っている色の決まり（Display P3 や Adobe RGB）を、画面の標準の色に直す
-            colorSpace.namedColorSpace: ColorSpace.SRgb
             mipmap: true
-            smooth: view.look.percent < 400 // 大きくした時は、1 つ 1 つの点が見えるようにする
+            smooth: !view.dots
             onStatusChanged: {
                 if (status === Image.Ready && !view.moving)
                     view.arrived(Qt.size(implicitWidth, implicitHeight))
                 else if (status === Image.Error)
                     view.broken()
             }
+        }
+        ShaderEffect {
+            id: raised
+            x: picture.x
+            y: picture.y
+            width: picture.width
+            height: picture.height
+            rotation: picture.rotation
+            visible: view.enhance && !view.moving && !view.dots && view.look.percent > 101 && picture.implicitWidth > 0
+            property var source: picture
+            property size pixels: Qt.size(picture.implicitWidth, picture.implicitHeight)
+            property size flip: Qt.size(view.look.flipH ? 1 : 0, view.look.flipV ? 1 : 0)
+            fragmentShader: "qrc:/qt/qml/Lvxtn/src/shaders/upscale.frag.qsb"
         }
         AnimatedPicture {
             id: film
@@ -82,7 +96,7 @@ Item {
             rotation: view.look.rotation
             mirrorH: view.look.flipH
             mirrorV: view.look.flipV
-            smooth: view.look.percent < 400
+            smooth: !view.dots
             visible: view.moving
             onReady: size => view.arrived(size)
         }
