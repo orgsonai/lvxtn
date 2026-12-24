@@ -132,6 +132,31 @@ private slots:
         QVERIFY(m_session->state().videoPlaying);
     }
 
+    // 隠れた動画は、最近見た 2 つを残して、古い順にメモリを空ける
+    void oldTabsRest()
+    {
+        QStringList rested;
+        connect(m_session.get(), &Session::restVideo, this, [&](int id) { rested << QString::number(id); });
+        QList<int> ids;
+        for (int i = 0; i < 5; ++i) {
+            openFile(QStringLiteral("v.mp4"), i > 0);
+            ids << m_session->currentId();
+            m_session->videoLoaded(ids.last(), true);
+        }
+        QCOMPARE(rested, (QStringList{QString::number(ids[0]), QString::number(ids[1])}));
+        rested.clear();
+        m_session->activate(0); // 戻ると、今度は 3 つ目が一番古い
+        QCOMPARE(rested, QStringList{QString::number(ids[2])});
+        rested.clear();
+        m_session->activate(4); // 残してある所との行き来では、増えない
+        QCOMPARE(rested, QStringList());
+        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), true);
+        m_session->videoLoaded(ids[4], true);
+        for (int row : {3, 0, 1, 2})
+            m_session->activate(row);
+        QVERIFY(!rested.contains(QString::number(ids[4]))); // 裏で再生しているものは、休ませない
+    }
+
     void tabsPauseAndComeBack()
     {
         openFile(QStringLiteral("v.mp4"));

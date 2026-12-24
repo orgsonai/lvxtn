@@ -95,6 +95,10 @@ Item {
     onHardwareChanged: movie.setHardware(hardware)
     Component.onCompleted: movie.setHardware(hardware)
     readonly property alias player: movie
+    onVisibleChanged: {
+        if (visible)
+            movie.wake()
+    }
 
     MpvPlayer {
         id: movie
@@ -150,6 +154,10 @@ Item {
         function onPlayVideo(id) {
             if (id === view.tabId)
                 movie.play()
+        }
+        function onRestVideo(id) {
+            if (id === view.tabId)
+                movie.rest()
         }
         function onPauseVideo(id) {
             if (id === view.tabId)

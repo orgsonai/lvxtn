@@ -164,6 +164,7 @@ signals:
     void loadVideo(int id, const QString &path, bool paused);
     void playVideo(int id);
     void pauseVideo(int id);
+    void restVideo(int id); // しばらく見ていない。メモリを空ける
     // start と end は、ファイルの一部だけを鳴らす時の範囲（秒）。end が 0 なら最後まで
     void startMusic(const QString &path, double gain, double start, double end);
     // この曲が終わったら、間をあけずに続ける曲。空なら無し
@@ -185,6 +186,8 @@ private:
         bool playing = false;  // 離れた時に再生中だった
         bool inBackground = false; // 裏で再生を続けている
         bool ended = false;
+        int seen = 0;          // 見た順。大きいほど最近
+        bool resting = false;  // メモリを空けてある
     };
     static bool isVideo(const Tab &tab);
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
@@ -197,6 +200,7 @@ private:
     PlaybackPolicy::Event arrival(const Tab &tab, bool closing) const;
     void arrive(bool closing, int leaving);
     void touchTab(int row);
+    void restTabs();
     void changedStage();
     PlaylistModel *playlistAt(const QString &file);
     void playFile(const QString &path);
@@ -232,6 +236,7 @@ private:
     QList<Tab> m_tabs;
     int m_current = 0;
     int m_nextId = 1;
+    int m_seen = 0;
     QList<Tab> m_closed;
     PlaybackPolicy::State m_state;
 

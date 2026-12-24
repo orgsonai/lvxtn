@@ -12,6 +12,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <numbers>
 #include <utility>
 
@@ -208,6 +211,12 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
 void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain, double start)
 {
     setError({});
+    m_rest = Rest::No;
+    m_wakeTo = -1;
+    m_endKept = false;
+    m_tracksDue = 0;
+    m_file = discDevice.isEmpty() ? target : QString();
+    m_addedSubtitles.clear();
     m_sectionTarget = -1;
     stopLoop();
     if (std::exchange(m_overlapNext, false) && !paused)
@@ -327,10 +336,59 @@ void MpvPlayer::setHardware(bool on)
 }
 
 // 読み込んでいる途中でも受け付ける。命令は順番どおりに届くので、読み終わった時に効いている
+void MpvPlayer::rest()
+{
+    if (!m_core || !m_loaded || m_rest != Rest::No || m_file.isEmpty() || m_disc)
+        return;
+    setFlag("pause", true);
+    m_restedAt = exactPosition();
+    m_rest = Rest::Resting;
+    command({"stop"});
+}
+
+void MpvPlayer::wake()
+{
+    if (m_rest != Rest::Resting)
+        return;
+    m_rest = Rest::Waking;
+    const auto track = [](int number) { return number > 0 ? QByteArray::number(number) : QByteArray("no"); };
+    // 終わりちょうどから始めると、絵が出ない
+    const double start = m_duration > 0 ? std::min(m_restedAt, std::max(0.0, m_duration - 0.2)) : m_restedAt;
+    QByteArray options = fileOptions(0, start, 0) + ",aid=" + track(m_audioTrack);
+    // 後から足した字幕は、開いた後で足し直してから選ぶ
+    if (m_addedSubtitles.isEmpty())
+        options += ",sid=" + track(m_subtitle) + ",secondary-sid=" + track(m_secondSubtitle);
+    command({"loadfile", QFile::encodeName(m_file), "replace", "-1", options});
+}
+
+// 起こした後の仕上げ。同じファイルなので、残しておいた値がそのまま合う
+void MpvPlayer::rebuilt()
+{
+    for (const QString &file : std::as_const(m_addedSubtitles))
+        command({"sub-add", QFile::encodeName(file), "auto"});
+    if (!m_addedSubtitles.isEmpty()) {
+        m_tracksDue = int(m_subtitles.size());
+        m_tracksWanted = {m_audioTrack, m_subtitle, m_secondSubtitle};
+    }
+    m_rest = Rest::No;
+    m_endKept = m_ended && m_wakeTo < 0;
+    if (m_wakeTo >= 0)
+        seekTo(std::exchange(m_wakeTo, -1));
+}
+
+void MpvPlayer::leaveEnd()
+{
+    if (m_rest == Rest::No && !m_endKept)
+        return;
+    m_endKept = m_eof = false;
+    updateEnded();
+}
+
 void MpvPlayer::play()
 {
     if (!m_core)
         return;
+    wake();
     m_pendingPaused = false;
     if (m_ended)
         seekTo(0);
@@ -351,6 +409,11 @@ void MpvPlayer::seekTo(double seconds)
     m_sectionTarget = -1;
     if (!m_loaded)
         return;
+    leaveEnd();
+    if (m_rest != Rest::No) {
+        m_wakeTo = std::max(0.0, seconds);
+        return;
+    }
     double target = std::max(0.0, seconds) + m_part.start;
     if (m_part.end > 0)
         target = std::min(target, m_part.end - 0.05); // 次の曲の所へ出ない
@@ -360,7 +423,8 @@ void MpvPlayer::seekTo(double seconds)
 void MpvPlayer::seekBy(double seconds)
 {
     m_sectionTarget = -1;
-    if (m_part != Part())
+    leaveEnd();
+    if (m_part != Part() || m_rest != Rest::No)
         seekTo(m_position + seconds);
     else if (m_loaded)
         command({"seek", QByteArray::number(seconds, 'f', 3), "relative"});
@@ -673,6 +737,8 @@ bool MpvPlayer::addSubtitle(const QUrl &file)
     if (!m_loaded || !file.isLocalFile() || !QFileInfo(file.toLocalFile()).isFile())
         return false;
     command({"sub-add", QFile::encodeName(file.toLocalFile()), "select"});
+    if (!m_addedSubtitles.contains(file.toLocalFile()))
+        m_addedSubtitles << file.toLocalFile();
     return true;
 }
 
@@ -796,6 +862,10 @@ void MpvPlayer::processEvents()
             break;
         }
         case MPV_EVENT_FILE_LOADED: {
+            if (m_rest != Rest::No) {
+                rebuilt();
+                break;
+            }
             update(m_loaded, true, &MpvPlayer::loadedChanged);
             if (m_leaving && !m_fadeClock.isValid()) {
                 m_fadeClock.start();
@@ -817,6 +887,14 @@ void MpvPlayer::processEvents()
                 m_advancing = true;
                 break;
             }
+            if (m_rest != Rest::No && end->reason != MPV_END_FILE_REASON_ERROR)
+                {
+#ifdef __GLIBC__
+                malloc_trim(0); // 手放した分を、システムへ返す
+#endif
+                break; // 休ませるために止めた
+            }
+            m_rest = Rest::No;
             update(m_loaded, false, &MpvPlayer::loadedChanged);
             if (end->reason == MPV_END_FILE_REASON_ERROR) {
                 setError(QString::fromUtf8(mpv_error_string(end->error)));
@@ -868,7 +946,7 @@ void MpvPlayer::updateEnded()
 {
     // 次へ進む瞬間にも一度立つことがある。それは終わりではない。
     // 次のものを渡すのが間に合わなかった時は、最後で止まる（keep-open）ので見分けられる
-    update(m_ended, m_eof && (!m_queued || m_paused), &MpvPlayer::endedChanged);
+    update(m_ended, m_endKept || (m_eof && (!m_queued || m_paused)), &MpvPlayer::endedChanged);
 }
 
 void MpvPlayer::onProperty(const mpv_event_property &property)
@@ -883,6 +961,8 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
     if (is("pause")) {
         update(m_paused, flag(), &MpvPlayer::pausedChanged);
         updateEnded();
+    } else if (m_rest != Rest::No) {
+        return;
     } else if (is("eof-reached")) {
         m_eof = flag();
         updateEnded();
@@ -912,6 +992,12 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         applyFlip();
     } else if (is("track-list")) {
         readTracks();
+        if (m_tracksDue > 0 && m_subtitles.size() >= m_tracksDue) {
+            m_tracksDue = 0;
+            selectTrack(QStringLiteral("audio"), m_tracksWanted[0]);
+            selectTrack(QStringLiteral("subtitle"), m_tracksWanted[1]);
+            selectTrack(QStringLiteral("second"), m_tracksWanted[2]);
+        }
     } else if (is("chapter-list")) {
         readSections();
     } else if (is("audio-delay")) {

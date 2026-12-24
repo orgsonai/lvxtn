@@ -100,6 +100,10 @@ public:
     // 帯ごとの量（dB）。空なら切。鳴っている途中で替えても、音は途切れない
     Q_INVOKABLE void setEqualizer(const QVariantList &gains, double headroom);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
+    // 見えない間、読んだ動画と復号の部品を手放す。位置・字幕・区切りなどの値は残り、loaded も真のまま。
+    // wake か play で、同じ所から続けられる。ディスクはメニューの途中へ戻れないので、手放さない
+    Q_INVOKABLE void rest();
+    Q_INVOKABLE void wake();
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void seekTo(double seconds);
@@ -190,6 +194,8 @@ private:
     void checkOverlap();
     void sendVolume(MpvCore &core, double part); // part は音の大きさの割合（0〜1）
     void refreshEqualizer();
+    void rebuilt();
+    void leaveEnd();
     void updateTimes();
     void updateEnded();
     void updateVideoSize();
@@ -240,6 +246,15 @@ private:
     bool m_queued = false;    // 次のものを渡してある
     bool m_advancing = false; // 次のものへ進んでいる途中
     QString m_advancedTo;     // 進んだ先。openPath で同じものを頼まれたら、読み直さない
+    enum class Rest { No, Resting, Waking };
+    Rest m_rest = Rest::No; // No でない間は、再生の部品から来る値（空や途中の値）を使わない
+    QString m_file;         // 読んであるもの
+    double m_restedAt = 0;
+    double m_wakeTo = -1;     // 起きるのを待っている間に頼まれた行き先
+    bool m_endKept = false;   // 終わった印を残してある。部品の側は、もう終わりにいない
+    int m_tracksDue = 0;      // 足し直した字幕がこの数そろったら、選び直す
+    QList<int> m_tracksWanted; // 音声・字幕・2 つ目の字幕
+    QStringList m_addedSubtitles;
     bool m_loaded = false;
     bool m_paused = false;
     bool m_ended = false;

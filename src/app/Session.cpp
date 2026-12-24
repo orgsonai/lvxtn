@@ -385,11 +385,33 @@ void Session::arrive(bool closing, int leaving)
 {
     const Tab now = m_tabs[m_current];
     m_tabs[m_current].inBackground = false;
+    m_tabs[m_current].seen = ++m_seen;
+    m_tabs[m_current].resting = false; // 見えると、画面の側が起こす
     apply(arrival(now, closing), leaving, now.id);
     m_folder.open(now.folder);
     changedStage();
     if (isVideo(now) && !now.loaded)
         emit loadVideo(now.id, now.path, now.hold);
+    restTabs();
+}
+
+// 行き来しやすいよう、最近見た 2 つはそのまま残す
+void Session::restTabs()
+{
+    QList<Tab *> hidden;
+    for (int row = 0; row < m_tabs.size(); ++row) {
+        Tab &tab = m_tabs[row];
+        if (row != m_current && tab.kind == MediaKind::Video && tab.loaded && !tab.inBackground)
+            hidden << &tab;
+    }
+    std::sort(hidden.begin(), hidden.end(), [](const Tab *a, const Tab *b) { return a->seen > b->seen; });
+    QList<int> ids;
+    for (qsizetype i = 2; i < hidden.size(); ++i) {
+        if (!std::exchange(hidden[i]->resting, true))
+            ids << hidden[i]->id;
+    }
+    for (int id : std::as_const(ids))
+        emit restVideo(id);
 }
 
 void Session::activate(int index)
@@ -843,6 +865,7 @@ void Session::videoLoaded(int id, bool hasSound)
         return;
     Tab &tab = m_tabs[row];
     tab.loaded = true;
+    tab.resting = false;
     tab.hasSound = hasSound;
     tab.ended = false;
     const bool hold = std::exchange(tab.hold, false);
@@ -850,6 +873,7 @@ void Session::videoLoaded(int id, bool hasSound)
         // 読み込んでいる間に、ほかのタブへ移っていた
         tab.playing = !hold;
         emit pauseVideo(id);
+        restTabs();
         return;
     }
     Event event;
