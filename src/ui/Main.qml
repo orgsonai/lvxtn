@@ -28,6 +28,9 @@ ApplicationWindow {
     readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
+    property ColorState tint: null // 今のタブの色
+    property string side: ""       // 横に出している欄: tracks / color
+    property bool comparing: false
     // 帯とメディアキーが操作するもの
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
@@ -117,7 +120,9 @@ ApplicationWindow {
         case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
         case "video.back": movie?.seekBy(-prefs["video.step"]); break
         case "video.forward": movie?.seekBy(prefs["video.step"]); break
-        case "video.tracks": tracks.shown = !tracks.shown; break
+        case "video.tracks": side = side === "tracks" ? "" : "tracks"; break
+        case "color.open": side = side === "color" ? "" : "color"; break
+        case "color.compare": comparing = true; break // 離すと戻る
         case "video.nextSubtitle": stepTrack("subtitle"); break
         case "video.nextAudio": stepTrack("audio"); break
         case "video.subtitleEarlier": stepDelay(-0.1); break
@@ -299,6 +304,7 @@ ApplicationWindow {
     function findMovie() {
         const view = views.itemAt(core.current)
         movie = view ? view["movie"] : null // qmllint disable missing-property
+        tint = view && (core.kind === "image" || core.barIsVideo || (movie !== null)) ? view["tint"] : null // qmllint disable missing-property
         look = view && core.kind !== "playlist" && core.kind !== "audio" && core.kind !== "" ? view["look"] : null // qmllint disable missing-property
     }
 
@@ -430,6 +436,10 @@ ApplicationWindow {
         anchors.fill: parent
         focus: true
 
+        Keys.onReleased: event => {
+            if (!event.isAutoRepeat)
+                window.comparing = false
+        }
         Keys.onPressed: event => event.accepted = window.dispatch(keymap.fromKey(event.key, event.modifiers))
 
         // 画面。タブごとに 1 枚あり、今のものだけを見せる
@@ -453,6 +463,12 @@ ApplicationWindow {
                     required property var playlist
                     readonly property MpvPlayer movie: (videoLoader.item as VideoView)?.player ?? null
                     readonly property ImageState look: ImageState {}
+                    readonly property ColorState tint: ColorState {}
+                    readonly property bool colored: !tint.plain && !window.comparing && !colors.comparing
+                    function nextFile() {
+                        if (!window.prefs["color.keep"])
+                            tint.reset()
+                    }
                     property url lookedAt: ""
                     readonly property PlaylistView songs: playlistLoader.item as PlaylistView
                     readonly property VideoView video: videoLoader.item as VideoView
@@ -460,7 +476,7 @@ ApplicationWindow {
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
-                    anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : 0
+                    anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : colors.beside ? colors.width : 0
                     visible: here
                     onMovieChanged: {
                         if (here)
@@ -479,7 +495,10 @@ ApplicationWindow {
                             subtitleScale: window.prefs["subtitle.scale"]
                             subtitlePosition: window.prefs["subtitle.position"]
                             look: tab.look
+                            tint: tab.tint
+                            colored: tab.colored
                             onStarted: {
+                                tab.nextFile()
                                 tab.look.reset()
                                 tab.lookedAt = ""
                             }
@@ -493,7 +512,13 @@ ApplicationWindow {
                             source: tab.url
                             look: tab.look
                             shownBefore: tab.lookedAt
-                            onShowed: source => tab.lookedAt = source
+                            tint: tab.tint
+                            colored: tab.colored
+                            onShowed: source => {
+                                if (String(tab.lookedAt) !== String(source))
+                                    tab.nextFile()
+                                tab.lookedAt = source
+                            }
                         }
                     }
                     Loader {
@@ -512,7 +537,7 @@ ApplicationWindow {
             MouseArea {
                 id: pointer
                 anchors.fill: parent
-                anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : 0
+                anchors.rightMargin: songView.beside ? songView.width : tracks.beside ? tracks.width : colors.beside ? colors.width : 0
                 visible: core.kind !== "playlist"
                 acceptedButtons: Qt.AllButtons
                 hoverEnabled: true
@@ -601,7 +626,7 @@ ApplicationWindow {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: large || screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
-                visible: window.lyricsShown
+                visible: window.lyricsShown && !colors.visible
                 large: window.songAlone
                 song: core.song
                 player: music
@@ -691,19 +716,34 @@ ApplicationWindow {
 
         TracksPanel {
             id: tracks
-            property bool shown: false
             anchors.right: parent.right
             anchors.bottom: bar.top
             width: Math.min(380, parent.width)
             // 広ければ映像の横に並べる。字幕を見ながら、ずれや大きさを直せるように
             readonly property bool beside: visible && screen.width >= 640
             height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
-            visible: shown && core.barIsVideo && window.movie !== null && !window.settingsShown
+            visible: window.side === "tracks" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
             view: visible ? window.videoView() : null
             preferences: core.preferences
             onClosed: {
-                shown = false
+                window.side = ""
+                stage.forceActiveFocus()
+            }
+        }
+
+        ColorPanel {
+            id: colors
+            readonly property bool beside: visible && screen.width >= 640
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            width: Math.min(380, parent.width)
+            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            visible: window.side === "color" && window.tint !== null && !window.settingsShown
+            tint: window.tint
+            preferences: core.preferences
+            onClosed: {
+                window.side = ""
                 stage.forceActiveFocus()
             }
         }
@@ -820,6 +860,8 @@ ApplicationWindow {
             volume: window.volume
             shuffle: window.prefs["music.shuffle"]
             look: window.look
+            colorful: window.tint !== null
+            colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen
             enabled: window.barShown
             opacity: window.barShown ? 1 : 0

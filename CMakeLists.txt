@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus ShaderTools Test)
 find_package(PkgConfig REQUIRED)
 # 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
@@ -28,6 +28,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Relocate.cpp src/core/Relocate.h
     src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
+    src/app/ColorState.cpp src/app/ColorState.h
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
     src/app/ImageState.cpp src/app/ImageState.h
@@ -53,10 +54,12 @@ qt_add_qml_module(lvxtn
         src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
-        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml
+        src/ui/ColorPanel.qml src/ui/ColorLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
+qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag)
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
 target_link_libraries(lvxtn PRIVATE
@@ -64,7 +67,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform)
+foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

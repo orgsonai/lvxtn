@@ -1,0 +1,63 @@
+#include "ColorState.h"
+
+#include <QtMath>
+
+#include <cmath>
+
+namespace {
+// 人の目が感じる明るさの割合（BT.709）
+constexpr float red = 0.2126f;
+constexpr float green = 0.7152f;
+constexpr float blue = 0.0722f;
+} // namespace
+
+bool ColorState::plain() const
+{
+    return m_brightness == 0 && m_contrast == 0 && m_gamma == 0 && m_saturation == 0 && m_hue == 0
+        && m_temperature == 0;
+}
+
+void ColorState::reset()
+{
+    if (plain())
+        return;
+    m_brightness = m_contrast = m_gamma = m_saturation = m_hue = m_temperature = 0;
+    emit changed();
+}
+
+double ColorState::power() const
+{
+    return std::pow(2.0, -m_gamma / 100); // +100 で 0.5 乗。暗い所ほど明るくなる
+}
+
+QMatrix4x4 ColorState::matrix() const
+{
+    // 色温度: 赤と青を逆向きに動かす。白の明るさは変えない
+    const float warm = float(m_temperature) / 100 * 0.3f;
+    const float r = 1 + warm;
+    const float b = 1 - warm;
+    const float keep = 1 / (red * r + green + blue * b);
+    const QMatrix4x4 temperature(r * keep, 0, 0, 0, 0, keep, 0, 0, 0, 0, b * keep, 0, 0, 0, 0, 1);
+
+    // コントラスト: 真ん中の灰色を中心に広げる。明るさ: 足す
+    const float c = float(std::pow(2.0, m_contrast / 100));
+    const float add = 0.5f - 0.5f * c + float(m_brightness) / 100 * 0.5f;
+    const QMatrix4x4 tone(c, 0, 0, add, 0, c, 0, add, 0, 0, c, add, 0, 0, 0, 1);
+
+    // 鮮やかさ: 0 で白黒、2 で 2 倍。灰色は動かない
+    const float s = float(1 + m_saturation / 100);
+    const float n = 1 - s;
+    const QMatrix4x4 saturation(red * n + s, green * n, blue * n, 0, red * n, green * n + s, blue * n, 0,
+                                red * n, green * n, blue * n + s, 0, 0, 0, 0, 1);
+
+    // 色相: 明るさを保って色だけ回す（SVG の hueRotate と同じ考え方）。±100 で ±180 度
+    const double angle = qDegreesToRadians(m_hue * 1.8);
+    const float co = float(std::cos(angle));
+    const float si = float(std::sin(angle));
+    const QMatrix4x4 hue(
+        red + co * (1 - red) - si * red, green - co * green - si * green, blue - co * blue + si * (1 - blue), 0,
+        red - co * red + si * 0.143f, green + co * (1 - green) + si * 0.140f, blue - co * blue - si * 0.283f, 0,
+        red - co * red - si * (1 - red), green - co * green + si * green, blue + co * (1 - blue) + si * blue, 0,
+        0, 0, 0, 1);
+    return hue * saturation * tone * temperature;
+}

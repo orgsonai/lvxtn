@@ -1,4 +1,5 @@
 #include "Actions.h"
+#include "ColorState.h"
 #include "ImageState.h"
 #include "Session.h"
 
@@ -41,6 +42,7 @@ int main(int argc, char *argv[])
 
     qmlRegisterType<Actions>("Lvxtn.Core", 1, 0, "Actions");
     qmlRegisterType<Session>("Lvxtn.Core", 1, 0, "Session");
+    qmlRegisterType<ColorState>("Lvxtn.Core", 1, 0, "ColorState");
     qmlRegisterType<ImageState>("Lvxtn.Core", 1, 0, "ImageState");
 
     QQmlApplicationEngine engine;

@@ -17,6 +17,8 @@ Rectangle {
     property bool musicPlaying: false
     property real volume: 100
     property bool shuffle: false
+    property bool colorful: false      // 色を変えられるものが出ている
+    property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
     property bool fullscreen: false
     readonly property bool ready: player !== null && player.loaded
@@ -108,6 +110,12 @@ Rectangle {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
             text: qsTr("%1 倍速").arg(bar.ready ? Number(bar.player.speed.toFixed(2)) : 1)
             onClicked: bar.run("video.normalSpeed")
+        }
+        FlatButton {
+            visible: bar.colorful && !bar.menu && bar.width > 420
+            text: qsTr("色")
+            on: bar.colored
+            onClicked: bar.run("color.open")
         }
         FlatButton {
             visible: bar.look !== null && bar.width > 420

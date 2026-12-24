@@ -13,8 +13,10 @@ Item {
     property real volume: 100
     property bool hardware: true
     required property var look // ImageState。拡大や回転はタブが持つ
+    required property var tint // ColorState
+    property bool colored: false
     signal started
-    readonly property alias picture: screen
+    readonly property alias picture: canvas
     property real subtitleScale: 1
     property int subtitlePosition: 100
     property string subtitleEncoding: ""
@@ -79,10 +81,16 @@ Item {
                 movie.pause()
         }
     }
-    MpvVideoItem {
-        id: screen
+    // スクリーンショットに色も入るように、色をかけた面をもう 1 つ包む
+    Item {
+        id: canvas
         anchors.fill: parent
-        player: movie
+        MpvVideoItem {
+            anchors.fill: parent
+            player: movie
+            layer.enabled: view.colored
+            layer.effect: ColorLayer { tint: view.tint }
+        }
     }
     Text {
         anchors.centerIn: parent
