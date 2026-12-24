@@ -3,6 +3,7 @@
 #include "ColorBook.h"
 #include "Equalizer.h"
 #include "LyricMaker.h"
+#include "PhotoBatch.h"
 #include "PhotoEditor.h"
 #include "FolderModel.h"
 #include "PlaybackPolicy.h"
@@ -42,6 +43,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
     Q_PROPERTY(SongLibrary *library READ library CONSTANT)
     Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
+    Q_PROPERTY(PhotoBatch *photoBatch READ photoBatch CONSTANT)
     Q_PROPERTY(PhotoEditor *photo READ photo CONSTANT)
     Q_PROPERTY(SectionBook *sections READ sections CONSTANT)
     Q_PROPERTY(bool hasMusic READ hasMusic NOTIFY playbackChanged)
@@ -81,6 +83,8 @@ public:
     LyricMaker *lyricMaker() { return &m_lyricMaker; }
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
     Q_INVOKABLE void makeLyrics();
+    PhotoBatch *photoBatch() { return &m_photoBatch; }
+    Q_INVOKABLE QStringList images() const { return m_folder.shown(MediaKind::Image); } // 今の一覧の画像
     PhotoEditor *photo() { return &m_photo; }
     SectionBook *sections() { return &m_sections; }
     bool hasMusic() const { return m_state.hasMusic; }
@@ -221,6 +225,7 @@ private:
     int m_readWay = 1;
     ColorBook m_colors;
     PhotoEditor m_photo;
+    PhotoBatch m_photoBatch;
     LyricMaker m_lyricMaker;
     SongLibrary m_library;
     FolderModel m_folder;

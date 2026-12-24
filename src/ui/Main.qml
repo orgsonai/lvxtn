@@ -14,7 +14,8 @@ ApplicationWindow {
     property bool muted: false // 起動し直すと戻る。音が出ない理由が分からなくならないように
     readonly property real loudness: muted ? 0 : volume
     property bool listShown: true
-    readonly property bool paneShown: listShown && barShown && (wide || !making)
+    readonly property bool paneShown: listShown && barShown && (wide || !(making || batching))
+    property bool batching: false // 画像をまとめて変える画面
     property bool searchingSongs: false // 一覧の場所に、フォルダではなく曲探しを出す
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
@@ -109,6 +110,10 @@ ApplicationWindow {
         case "making.clear": core.lyricMaker.clearHere(); break
         case "making.save": lyricPane.save(); break
         case "making.close": lyricPane.leave(); break
+        case "image.batch":
+            batching = true
+            photos.begin(core.photo.record(), core.path)
+            break
         case "edit.open":
             if (animation)
                 core.message = qsTr("動く画像は、最初の 1 枚だけを編集します。")
@@ -486,7 +491,7 @@ ApplicationWindow {
     }
 
     function dispatch(input: string): bool {
-        if (settingsShown)
+        if (settingsShown || batching)
             return false
         const action = keymap.lookup(sceneNow(), input)
         if (action)
@@ -584,6 +589,7 @@ ApplicationWindow {
         onMusicGainChanged: gain => music.setGain(gain)
         onCurrentChanged: {
             window.settingsShown = false
+            window.batching = false
             core.photo.close()
             if (window.making)
                 lyricPane.leave()
@@ -593,6 +599,7 @@ ApplicationWindow {
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
             // 一覧から別のものを開いた。覆ったままだと、開いたものが見えない
+            window.batching = false
             if (window.making && core.path !== window.makingAt)
                 lyricPane.leave()
             if (core.kind !== "image")
@@ -1040,6 +1047,17 @@ ApplicationWindow {
                 onDone: stage.forceActiveFocus()
             }
 
+            PhotoBatchView {
+                id: photos
+                anchors.fill: parent
+                visible: window.batching
+                session: core
+                onClosed: {
+                    window.batching = false
+                    stage.forceActiveFocus()
+                }
+            }
+
             // 画面に出すものが無い時
             Column {
                 anchors.centerIn: parent
@@ -1195,7 +1213,7 @@ ApplicationWindow {
             width: beside ? 380 : parent.width
             height: beside ? bar.y - (window.overlay ? 0 : tabs.height)
                            : Math.min(implicitHeight, (bar.y - tabs.height) * 0.55) // 細い窓では、絵が見えるように半分まで
-            visible: window.editing && !window.settingsShown
+            visible: window.editing && !window.settingsShown && !window.batching
             photo: core.photo
             onRun: action => window.run(action)
             onDone: stage.forceActiveFocus()
@@ -1278,7 +1296,7 @@ ApplicationWindow {
                     width: Math.min(implicitWidth, parent.width)
                     height: Math.max(implicitHeight, Theme.target)
                     verticalAlignment: Text.AlignVCenter
-                    text: qsTr("あと %1 曲を変換しています。閉じると、残りは変換されません。").arg(core.converting)
+                    text: qsTr("あと %1 個を変換しています。閉じると、残りは変換されません。").arg(core.converting)
                     textFormat: Text.PlainText
                     color: Theme.ink
                     font.pixelSize: Theme.textSize

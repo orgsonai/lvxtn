@@ -41,6 +41,8 @@ qt_add_library(lvxtn_core STATIC
     src/app/Equalizer.cpp src/app/Equalizer.h
     src/app/SongLibrary.cpp src/app/SongLibrary.h
     src/app/LyricMaker.cpp src/app/LyricMaker.h
+    src/app/PhotoFile.cpp src/app/PhotoFile.h
+    src/app/PhotoBatch.cpp src/app/PhotoBatch.h
     src/app/PhotoEdit.cpp src/app/PhotoEdit.h
     src/app/PhotoEditor.cpp src/app/PhotoEditor.h
     src/app/PictureCache.cpp src/app/PictureCache.h
@@ -75,7 +77,7 @@ qt_add_qml_module(lvxtn
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
-        src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/ColorLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/ColorLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
@@ -87,7 +89,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

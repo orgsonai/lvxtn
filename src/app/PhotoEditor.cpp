@@ -1,9 +1,7 @@
 #include "PhotoEditor.h"
 
-#include "Exif.h"
+#include "PhotoFile.h"
 
-#include <QBuffer>
-#include <QColorSpace>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -13,7 +11,6 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QJsonDocument>
-#include <QPainter>
 #include <QPointer>
 #include <QSaveFile>
 #include <QSettings>
@@ -50,54 +47,13 @@ double stamp(const QFileInfo &file)
     return double(file.lastModified().toMSecsSinceEpoch());
 }
 
-QImage load(const QString &path, QString *error)
-{
-    QImageReader reader(path);
-    reader.setAutoTransform(true);
-    reader.setDecideFormatFromContent(true);
-    const QImage image = reader.read();
-    if (image.isNull() && error)
-        *error = reader.errorString();
-    return image;
-}
-
-QByteArray readAll(const QString &path)
-{
-    QFile in(path);
-    return in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
-}
-
-QByteArray encode(QImage image, const QString &format, int quality)
-{
-    if (format == QLatin1String("jpeg") && image.hasAlphaChannel()) {
-        QImage flat(image.size(), QImage::Format_RGB32);
-        flat.fill(Qt::white); // JPEG は透けを持てない
-        flat.setColorSpace(image.colorSpace());
-        QPainter(&flat).drawImage(0, 0, image);
-        image = flat;
-    }
-    QByteArray bytes;
-    QBuffer buffer(&bytes);
-    buffer.open(QIODevice::WriteOnly);
-    QImageWriter writer(&buffer, format.toLatin1());
-    if (format != QLatin1String("png"))
-        writer.setQuality(quality);
-    writer.setOptimizedWrite(true);
-    return writer.write(image) ? bytes : QByteArray();
-}
-
-QString suffixOf(const QString &format)
-{
-    return format == QLatin1String("jpeg") ? QStringLiteral("jpg") : format;
-}
-
 } // namespace
 
 PhotoEditor::PhotoEditor(const QString &folder, QObject *parent)
     : QObject(parent)
     , m_folder(folder)
 {
-    m_book = QJsonDocument::fromJson(readAll(m_folder + QStringLiteral("/edits.json"))).object();
+    m_book = QJsonDocument::fromJson(PhotoFile::readAll(m_folder + QStringLiteral("/edits.json"))).object();
     m_later.setSingleShot(true);
     m_later.setInterval(1000);
     connect(&m_later, &QTimer::timeout, this, &PhotoEditor::write);
@@ -146,7 +102,7 @@ void PhotoEditor::open(const QString &path, int rotation, bool flipH, bool flipV
     const QString source = m_original.isEmpty() ? m_path : m_original;
     QThreadPool::globalInstance()->start([self = QPointer(this), source, number, edit] {
         QString error;
-        const QImage image = load(source, &error);
+        const QImage image = PhotoFile::load(source, &error);
         const QSize size = image.size();
         const QImage small = std::max(size.width(), size.height()) > kPreview
             ? image.scaled(kPreview, kPreview, Qt::KeepAspectRatio, Qt::SmoothTransformation) : image;
@@ -671,15 +627,7 @@ QVariantMap PhotoEditor::saveOptions() const
 
 QString PhotoEditor::formatFor(const QVariantMap &options) const
 {
-    QString format = options.value(QStringLiteral("format")).toString();
-    if (format.isEmpty())
-        format = QString::fromLatin1(QImageReader::imageFormat(m_original.isEmpty() ? m_path : m_original));
-    if (format == QLatin1String("jpg"))
-        format = QStringLiteral("jpeg");
-    static const QStringList known{QStringLiteral("jpeg"), QStringLiteral("png"), QStringLiteral("webp"), QStringLiteral("avif"),
-                                   QStringLiteral("bmp"), QStringLiteral("tiff")};
-    // 書けない形式（GIF や RAW など）は、画質の落ちない PNG にする
-    return known.contains(format) && QImageWriter::supportedImageFormats().contains(format.toLatin1()) ? format : QStringLiteral("png");
+    return PhotoFile::formatFor(m_original.isEmpty() ? m_path : m_original, options.value(QStringLiteral("format")).toString());
 }
 
 bool PhotoEditor::canOverwrite() const
@@ -689,8 +637,7 @@ bool PhotoEditor::canOverwrite() const
     QByteArray format = QImageReader::imageFormat(m_path);
     if (format == "jpg")
         format = "jpeg";
-    QImageReader reader(m_path);
-    return formatFor({}).toLatin1() == format && !(reader.supportsAnimation() && reader.imageCount() > 1);
+    return formatFor({}).toLatin1() == format && !PhotoFile::animated(m_path);
 }
 
 QUrl PhotoEditor::suggested(const QVariantMap &options) const
@@ -703,7 +650,7 @@ QUrl PhotoEditor::suggested(const QVariantMap &options) const
         dir = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/lvxtn"));
         dir.mkpath(QStringLiteral("."));
     }
-    const QString suffix = suffixOf(formatFor(options));
+    const QString suffix = PhotoFile::suffixOf(formatFor(options));
     const QString base = tr("%1 編集").arg(file.completeBaseName());
     QString path = dir.absoluteFilePath(base + QLatin1Char('.') + suffix);
     for (int i = 2; QFileInfo::exists(path); ++i)
@@ -739,22 +686,18 @@ void PhotoEditor::start(const QVariantMap &options, const QString &target, bool 
         return;
     if (!replace)
         QSettings().setValue(QStringLiteral("photo"), options);
-    const QString keepWord = options.value(QStringLiteral("keep")).toString();
-    const auto exif = keepWord == QLatin1String("none") ? Exif::Keep::None
-        : keepWord == QLatin1String("noPlace") ? Exif::Keep::NoPlace : Exif::Keep::All;
-    const int quality = std::clamp(options.value(QStringLiteral("quality"), 92).toInt(), 1, 100);
+    const QString source = m_original.isEmpty() ? m_path : m_original;
+    PhotoFile::Options how = PhotoFile::options(options, source);
     // 選んだ場所の拡張子が、形式より優先
-    QString format = formatFor(options);
     if (!replace) {
         const QString suffix = QFileInfo(target).suffix().toLower();
         for (const char *known : {"png", "webp", "avif"}) {
             if (suffix == QLatin1String(known))
-                format = suffix;
+                how.format = suffix;
         }
         if (suffix == QLatin1String("jpg") || suffix == QLatin1String("jpeg"))
-            format = QStringLiteral("jpeg");
+            how.format = QStringLiteral("jpeg");
     }
-    const QString source = m_original.isEmpty() ? m_path : m_original;
     QString original = m_original;
     if (replace && original.isEmpty()) {
         const QByteArray name = QCryptographicHash::hash((m_path + QString::number(stamp(QFileInfo(m_path)))).toUtf8(),
@@ -764,23 +707,13 @@ void PhotoEditor::start(const QVariantMap &options, const QString &target, bool 
     m_saving = true;
     emit savingChanged();
 
-    QThreadPool::globalInstance()->start([self = QPointer(this), edit = m_edit, path = m_path, source, target, original, format,
-                                          quality, exif, replace] {
+    QThreadPool::globalInstance()->start([self = QPointer(this), edit = m_edit, path = m_path, source, target, original, how, replace] {
         Saved result{target, original, {}, replace};
-        const QByteArray file = readAll(source);
-        QByteArray out;
-        if (format == QLatin1String("jpeg") && (edit.onlyTurned() || edit.empty()))
-            out = Exif::turnJpeg(file, edit.turns, edit.flipH, edit.flipV, exif); // 絵には触らない
-        if (out.isEmpty()) {
-            const QImage image = edit.render(load(source, &result.error));
-            if (!image.isNull())
-                out = Exif::insert(encode(image, format, quality), Exif::forNewPicture(Exif::read(file), exif, image.size()));
-        }
-        if (out.isEmpty() && result.error.isEmpty())
-            result.error = tr("この形式では書けませんでした。");
+        const QByteArray out = PhotoFile::make(source, edit, how, &result.error);
         if (!out.isEmpty() && replace && source == path) {
             QDir().mkpath(QFileInfo(original).absolutePath());
             // 控えが取れなければ、上書きもしない
+            const QByteArray file = PhotoFile::readAll(source);
             QSaveFile copy(original);
             if (!copy.open(QIODevice::WriteOnly) || copy.write(file) != file.size() || !copy.commit())
                 result.error = tr("元の画像の控えを取れないため、上書きしませんでした。");
@@ -824,7 +757,7 @@ void PhotoEditor::restoreOriginal()
 {
     if (m_original.isEmpty() || m_saving)
         return;
-    const QByteArray file = readAll(m_original);
+    const QByteArray file = PhotoFile::readAll(m_original);
     QSaveFile out(m_path);
     if (file.isEmpty() || !out.open(QIODevice::WriteOnly) || out.write(file) != file.size() || !out.commit()) {
         emit failed(tr("元の画像に戻せませんでした。%1").arg(out.errorString()));

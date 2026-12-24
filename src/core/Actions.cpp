@@ -93,6 +93,7 @@ QList<Actions::Action> Actions::defaults()
         {text("image.previousFrame"), text("コマ戻し（動く画像）"), Image, {key(Qt::Key_Comma)}},
 
         {text("edit.open"), text("画像を編集する"), Image, {key(Qt::Key_E)}},
+        {text("image.batch"), text("画像をまとめて変える"), Common, {key(Qt::Key_E, ctrl | shift)}},
         {text("edit.close"), text("編集を終える"), ImageEdit, {key(Qt::Key_Escape), key(Qt::Key_E)}},
         {text("edit.save"), text("別名で保存"), ImageEdit, {key(Qt::Key_S, ctrl)}},
         {text("edit.undo"), text("1 つ戻す"), ImageEdit, {key(Qt::Key_Z, ctrl)}},

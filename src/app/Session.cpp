@@ -63,6 +63,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     });
 
     connect(&m_song, &SongDetails::namesChanged, this, &Session::playbackChanged);
+    connect(&m_photoBatch, &PhotoBatch::changed, this, &Session::convertingChanged);
     connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
 
     m_save.setSingleShot(true);
@@ -570,7 +571,7 @@ int Session::converting() const
         if (list->encoder()->running())
             songs += list->encoder()->waiting();
     }
-    return songs;
+    return songs + m_photoBatch.left();
 }
 
 // ---- 音楽

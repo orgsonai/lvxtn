@@ -68,6 +68,8 @@ public:
     // 場所を選ぶ窓に、最初に出す名前
     Q_INVOKABLE QUrl suggested(const QVariantMap &options) const;
 
+    Q_INVOKABLE QJsonObject record() const { return m_edit.toJson(); } // まとめての編集へ渡す
+
     QString path() const { return m_path; }
     bool ready() const { return !m_small.isNull(); }
     bool saving() const { return m_saving; }

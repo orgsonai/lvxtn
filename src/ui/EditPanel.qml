@@ -358,6 +358,10 @@ Rectangle {
                     text: qsTr("押している間、出来上がり")
                 }
                 FlatButton {
+                    text: qsTr("ほかの画像にも")
+                    onClicked: panel.run("image.batch")
+                }
+                FlatButton {
                     enabled: !panel.photo.untouched
                     text: qsTr("編集を全部戻す")
                     onClicked: panel.photo.reset()
