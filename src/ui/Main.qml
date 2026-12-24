@@ -232,7 +232,38 @@ ApplicationWindow {
             if (ended)
                 core.musicEnded()
         }
+        // 次の曲がもう鳴り始めている。それでよいかは Session が決める
+        onAdvanced: {
+            core.musicEnded()
+            if (!core.musicPlaying)
+                music.pause()
+        }
         onFailed: reason => core.musicFailed(reason)
+    }
+    // メディアキーと、デスクトップの音楽の表示。相手がいなければ何も起きない
+    Mpris {
+        id: mpris
+        readonly property MpvPlayer player: core.barIsVideo ? window.movie : core.hasMusic ? music : null
+        active: player !== null && player.loaded
+        playing: active && !player.paused && !player.ended
+        title: core.barIsVideo ? core.title : core.musicTitle
+        artist: core.barIsVideo ? "" : core.musicArtist
+        cover: core.barIsVideo ? "" : core.song.cover
+        path: core.barIsVideo ? core.path : core.musicPath
+        position: active ? player.position : 0
+        duration: active ? player.duration : 0
+        volume: window.volume / 100
+        canStep: !core.barIsVideo && core.hasMusic
+        shuffle: window.prefs["music.shuffle"]
+        fullscreen: window.fullscreen
+        onRun: action => window.run(action)
+        onSeekTo: seconds => player?.seekTo(seconds)
+        onVolumeAsked: value => window.setVolume(value * 100)
+        onRaise: {
+            window.raise()
+            window.requestActivate()
+        }
+        onQuit: window.close()
     }
     Binding {
         target: music

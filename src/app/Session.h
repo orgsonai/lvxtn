@@ -35,6 +35,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(bool musicPlaying READ musicPlaying NOTIFY playbackChanged)
     Q_PROPERTY(QString musicPath READ musicPath NOTIFY playbackChanged)
     Q_PROPERTY(QString musicTitle READ musicTitle NOTIFY playbackChanged)
+    Q_PROPERTY(QString musicArtist READ musicArtist NOTIFY playbackChanged)
     // 下の帯が動画を操作しているか。偽なら音楽
     Q_PROPERTY(bool barIsVideo READ barIsVideo NOTIFY playbackChanged)
     Q_PROPERTY(QString message READ message WRITE setMessage NOTIFY messageChanged)
@@ -63,6 +64,7 @@ public:
     bool musicPlaying() const { return m_state.musicPlaying; }
     QString musicPath() const { return m_musicPath; }
     QString musicTitle() const;
+    QString musicArtist() const;
     bool barIsVideo() const;
     QString message() const { return m_message; }
     int converting() const;

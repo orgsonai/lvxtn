@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus Test)
 find_package(PkgConfig REQUIRED)
 # 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
@@ -48,16 +48,17 @@ qt_add_qml_module(lvxtn
         src/player/MpvCore.cpp src/player/MpvCore.h
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
+        src/desktop/Mpris.cpp src/desktop/Mpris.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/Theme.qml
 )
-target_include_directories(lvxtn PRIVATE src/player)
+target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}")
 target_link_libraries(lvxtn PRIVATE
-    lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL PkgConfig::MPV)
+    lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL Qt6::DBus PkgConfig::MPV)
 install(TARGETS lvxtn)
 
 enable_testing()

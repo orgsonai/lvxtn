@@ -517,6 +517,13 @@ QString Session::musicTitle() const
     return QFileInfo(m_musicPath).fileName();
 }
 
+QString Session::musicArtist() const
+{
+    if (m_source && m_source->current() >= 0)
+        return m_source->data(m_source->index(m_source->current()), PlaylistModel::ArtistRole).toString();
+    return {};
+}
+
 double Session::currentGain() const
 {
     return m_source ? m_source->playbackGain(m_source->current()) : 0;
