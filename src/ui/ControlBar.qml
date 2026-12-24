@@ -16,6 +16,7 @@ Rectangle {
     property string musicTitle: ""     // 動画を操作している間の、もう 1 つの音楽
     property bool musicPlaying: false
     property real volume: 100
+    property bool muted: false
     property bool shuffle: false
     property AnimatedPicture animation: null // 動く画像を見ている間だけ
     property bool colorful: false      // 色を変えられるものが出ている
@@ -158,6 +159,13 @@ Rectangle {
             text: qsTr("右に回転")
             glyph: "M18.5 12a6.5 6.5 0 1 1-2.2-4.9L19 9.5M19 4.5v5h-5"
             onClicked: bar.run("image.rotateRight")
+        }
+        FlatButton {
+            visible: bar.muted || bar.width > 520
+            text: bar.muted ? qsTr("消音を戻す") : qsTr("消音")
+            glyph: bar.muted ? "M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"
+                             : "M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"
+            onClicked: bar.run("volume.mute")
         }
         SeekBar {
             Layout.preferredWidth: 88

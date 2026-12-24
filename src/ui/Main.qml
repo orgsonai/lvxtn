@@ -11,6 +11,8 @@ ApplicationWindow {
 
     property var startPaths: []
     property real volume: 100
+    property bool muted: false // 起動し直すと戻る。音が出ない理由が分からなくならないように
+    readonly property real loudness: muted ? 0 : volume
     property bool listShown: true
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
@@ -91,6 +93,12 @@ ApplicationWindow {
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
         case "music.shuffle": core.preferences.set("music.shuffle", !prefs["music.shuffle"]); break
+        case "volume.mute":
+            muted = !muted
+            flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)))
+            break
+        case "video.jumpBack": jump(-prefs["video.jump"]); break
+        case "video.jumpForward": jump(prefs["video.jump"]); break
         case "volume.up":
         case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
         case "volume.down":
@@ -233,6 +241,20 @@ ApplicationWindow {
         flash.show(qsTr("速さ %1 倍").arg(next))
     }
 
+    // 続けて回した時は、まだ動いていない今の位置ではなく、前に頼んだ行き先から数える
+    property real jumpTarget: 0
+    Timer { id: jumping; interval: 600 }
+    function jump(percent: real) {
+        if (!movie || !movie.loaded || movie.duration <= 0)
+            return
+        const from = jumping.running ? jumpTarget : movie.position
+        // 最後まで回しても終わらせず、1 秒手前で止める
+        jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
+        jumping.restart()
+        movie.seekTo(jumpTarget)
+        flash.show(Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration))
+    }
+
     function stepFrame(step: int) {
         if (!movie)
             return
@@ -302,6 +324,7 @@ ApplicationWindow {
 
     function setVolume(value: real) {
         volume = Math.max(0, Math.min(100, value))
+        muted = false
         core.preferences.set("volume", volume)
     }
 
@@ -408,7 +431,7 @@ ApplicationWindow {
         path: core.barIsVideo ? core.path : core.musicPath
         position: window.sounding ? window.barPlayer.position : 0
         duration: window.sounding ? window.barPlayer.duration : 0
-        volume: window.volume / 100
+        volume: window.loudness / 100
         canStep: !core.barIsVideo && core.hasMusic
         shuffle: window.prefs["music.shuffle"]
         fullscreen: window.fullscreen
@@ -424,7 +447,7 @@ ApplicationWindow {
     Binding {
         target: music
         property: "volume"
-        value: window.volume
+        value: window.loudness
     }
 
     Snapshot {
@@ -507,7 +530,7 @@ ApplicationWindow {
                         sourceComponent: VideoView {
                             session: core
                             tabId: tab.tabId
-                            volume: window.volume
+                            volume: window.loudness
                             hardware: window.prefs["video.hardware"]
                             subtitleScale: window.prefs["subtitle.scale"]
                             subtitlePosition: window.prefs["subtitle.position"]
@@ -885,7 +908,8 @@ ApplicationWindow {
             title: core.barIsVideo ? core.title : core.musicTitle
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying
-            volume: window.volume
+            volume: window.loudness
+            muted: window.muted
             shuffle: window.prefs["music.shuffle"]
             look: window.look
             animation: window.animation
