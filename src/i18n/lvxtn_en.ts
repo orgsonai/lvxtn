@@ -96,6 +96,10 @@
             <translation>Reopen closed tab</translation>
         </message>
         <message>
+            <source>タブを別の窓にする・戻す</source>
+            <translation>Move tab to its own window, or back</translation>
+        </message>
+        <message>
             <source>次のタブ</source>
             <translation>Next tab</translation>
         </message>
@@ -898,6 +902,10 @@
             <translation>Volume</translation>
         </message>
         <message>
+            <source>タブに戻す</source>
+            <translation>Back to tab</translation>
+        </message>
+        <message>
             <source>全画面をやめる</source>
             <translation>Leave full screen</translation>
         </message>
@@ -1399,7 +1407,7 @@
             <translation>How to name files</translation>
         </message>
         <message>
-            <source>例: %1　</source>
+            <source>例: %1&#x3000;</source>
             <translation>Example: %1 </translation>
         </message>
         <message>
@@ -1459,7 +1467,7 @@
             <translation>Subtitle tracks this container cannot hold, left out: %1.</translation>
         </message>
         <message>
-            <source>%1 / %2 曲　%3%</source>
+            <source>%1 / %2 曲&#x3000;%3%</source>
             <translation>%1 / %2   %3%</translation>
         </message>
         <message>
@@ -1857,54 +1865,6 @@
             <translation>Equalizer: off</translation>
         </message>
         <message>
-            <source>速さ 1 倍</source>
-            <translation>Normal speed</translation>
-        </message>
-        <message>
-            <source>最初から</source>
-            <translation>From the beginning</translation>
-        </message>
-        <message>
-            <source>すぐ近くに、もう区切りがあります</source>
-            <translation>There is already a chapter very close by</translation>
-        </message>
-        <message>
-            <source>区切りを足しました: %1</source>
-            <translation>Chapter added: %1</translation>
-        </message>
-        <message>
-            <source>繰り返しをやめました</source>
-            <translation>Stopped repeating</translation>
-        </message>
-        <message>
-            <source>縦横比 %1</source>
-            <translation>Aspect ratio %1</translation>
-        </message>
-        <message>
-            <source>元のまま</source>
-            <translation>Original</translation>
-        </message>
-        <message>
-            <source>音声: %1</source>
-            <translation>Audio: %1</translation>
-        </message>
-        <message>
-            <source>字幕: %1</source>
-            <translation>Subtitles: %1</translation>
-        </message>
-        <message>
-            <source>この動画には区切りが入っていません</source>
-            <translation>This video has no chapters</translation>
-        </message>
-        <message>
-            <source>最後の区切りです</source>
-            <translation>This is the last chapter</translation>
-        </message>
-        <message>
-            <source>最初の区切りです</source>
-            <translation>This is the first chapter</translation>
-        </message>
-        <message>
             <source>スライドショーを止めました</source>
             <translation>Slideshow stopped</translation>
         </message>
@@ -1915,34 +1875,6 @@
         <message>
             <source>スライドショーが終わりました</source>
             <translation>Slideshow finished</translation>
-        </message>
-        <message>
-            <source>繰り返す: %1</source>
-            <translation>Repeating: %1</translation>
-        </message>
-        <message>
-            <source>ここには区切りがありません</source>
-            <translation>There is no chapter here</translation>
-        </message>
-        <message>
-            <source>始めに近すぎます。もう少し先で押してください</source>
-            <translation>Too close to the start. Press again a little later</translation>
-        </message>
-        <message>
-            <source>ここから繰り返す: %1。もう一度押すと、終わりを決めます</source>
-            <translation>Repeat from: %1. Press again to set the end</translation>
-        </message>
-        <message>
-            <source>繰り返す: %1 〜 %2</source>
-            <translation>Repeating: %1 – %2</translation>
-        </message>
-        <message>
-            <source>字幕のずれ %1 秒</source>
-            <translation>Subtitle offset %1 s</translation>
-        </message>
-        <message>
-            <source>速さ %1 倍</source>
-            <translation>%1× speed</translation>
         </message>
         <message>
             <source>保存しました: %1</source>
@@ -2371,7 +2303,7 @@
             <translation>Playlist name</translation>
         </message>
         <message>
-            <source>%1 曲　%2</source>
+            <source>%1 曲&#x3000;%2</source>
             <translation>Songs: %1   %2</translation>
         </message>
         <message>
@@ -2983,6 +2915,10 @@
             <translation>Lyrics cannot be made for songs split from one file (CUE sheet). Convert them to separate songs first.</translation>
         </message>
         <message>
+            <source>別の窓にできるのは、動画と画像のタブです。</source>
+            <translation>Only video and picture tabs can have their own window.</translation>
+        </message>
+        <message>
             <source>プレイリスト</source>
             <translation>Playlist</translation>
         </message>
@@ -3190,6 +3126,18 @@
             <translation>Close</translation>
         </message>
         <message>
+            <source>離すと、別の窓になります</source>
+            <translation>Release to open in its own window</translation>
+        </message>
+        <message>
+            <source>別の窓にする</source>
+            <translation>Move to its own window</translation>
+        </message>
+        <message>
+            <source>タブを閉じる</source>
+            <translation>Close tab</translation>
+        </message>
+        <message>
             <source>新しいタブ</source>
             <translation>New tab</translation>
         </message>
@@ -3318,6 +3266,85 @@
         <message>
             <source>止まっています。押すと始まります</source>
             <translation>Paused. Press to start</translation>
+        </message>
+    </context>
+    <context>
+        <name>ViewActions</name>
+        <message>
+            <source>速さ 1 倍</source>
+            <translation>Normal speed</translation>
+        </message>
+        <message>
+            <source>最初から</source>
+            <translation>From the beginning</translation>
+        </message>
+        <message>
+            <source>すぐ近くに、もう区切りがあります</source>
+            <translation>There is already a chapter very close by</translation>
+        </message>
+        <message>
+            <source>区切りを足しました: %1</source>
+            <translation>Chapter added: %1</translation>
+        </message>
+        <message>
+            <source>繰り返しをやめました</source>
+            <translation>Stopped repeating</translation>
+        </message>
+        <message>
+            <source>縦横比 %1</source>
+            <translation>Aspect ratio %1</translation>
+        </message>
+        <message>
+            <source>元のまま</source>
+            <translation>Original</translation>
+        </message>
+        <message>
+            <source>音声: %1</source>
+            <translation>Audio: %1</translation>
+        </message>
+        <message>
+            <source>字幕: %1</source>
+            <translation>Subtitles: %1</translation>
+        </message>
+        <message>
+            <source>この動画には区切りが入っていません</source>
+            <translation>This video has no chapters</translation>
+        </message>
+        <message>
+            <source>最後の区切りです</source>
+            <translation>This is the last chapter</translation>
+        </message>
+        <message>
+            <source>最初の区切りです</source>
+            <translation>This is the first chapter</translation>
+        </message>
+        <message>
+            <source>繰り返す: %1</source>
+            <translation>Repeating: %1</translation>
+        </message>
+        <message>
+            <source>ここには区切りがありません</source>
+            <translation>There is no chapter here</translation>
+        </message>
+        <message>
+            <source>始めに近すぎます。もう少し先で押してください</source>
+            <translation>Too close to the start. Press again a little later</translation>
+        </message>
+        <message>
+            <source>ここから繰り返す: %1。もう一度押すと、終わりを決めます</source>
+            <translation>Repeat from: %1. Press again to set the end</translation>
+        </message>
+        <message>
+            <source>繰り返す: %1 〜 %2</source>
+            <translation>Repeating: %1 – %2</translation>
+        </message>
+        <message>
+            <source>字幕のずれ %1 秒</source>
+            <translation>Subtitle offset %1 s</translation>
+        </message>
+        <message>
+            <source>速さ %1 倍</source>
+            <translation>%1× speed</translation>
         </message>
     </context>
     <context>

@@ -159,12 +159,6 @@ ApplicationWindow {
                 core.toggle()
             break
         case "image.slideshow": toggleSlides(); break
-        case "image.animate":
-            if (animation)
-                animation.playing = !animation.playing
-            break
-        case "image.nextFrame": animation?.step(1); break
-        case "image.previousFrame": animation?.step(-1); break
         case "music.toggle": core.toggleMusic(); break
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
@@ -173,8 +167,6 @@ ApplicationWindow {
             muted = !muted
             flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)))
             break
-        case "video.jumpBack": jump(-prefs["video.jump"]); break
-        case "video.jumpForward": jump(prefs["video.jump"]); break
         case "volume.up":
         case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
         case "volume.down":
@@ -184,6 +176,7 @@ ApplicationWindow {
         case "tab.new": core.newTab(); break
         case "tab.close": core.close(core.current); break
         case "tab.reopen": core.reopen(); break
+        case "tab.detach": core.detach(); break
         case "tab.next": core.activateNext(1); break
         case "tab.previous": core.activateNext(-1); break
         case "view.list":
@@ -198,29 +191,11 @@ ApplicationWindow {
             break
         case "settings.open": settingsShown = !settingsShown; break
         case "playlist.new": core.newPlaylist(); break
-        case "video.zoomIn":
-        case "image.zoomIn": look?.zoomBy(1.25, pointerSpot()); break
-        case "video.zoomOut":
-        case "image.zoomOut": look?.zoomBy(0.8, pointerSpot()); break
-        case "video.fit":
-        case "image.fit": look?.fit(); break
-        case "video.actual":
-        case "image.actual": look?.actual(pointerSpot()); break
-        case "video.rotateRight":
-        case "image.rotateRight": look?.rotate(90); break
-        case "video.rotateLeft":
-        case "image.rotateLeft": look?.rotate(-90); break
         case "video.enhance":
         case "image.enhance":
             core.preferences.set(action, !prefs[action]) // 操作と設定が同じ名前
             flash.show(prefs[action] ? qsTr("輪郭を整える") : qsTr("そのままの絵"))
             break
-        case "video.flipH":
-        case "image.flipH": look?.flip(true); break
-        case "video.flipV":
-        case "image.flipV": look?.flip(false); break
-        case "video.pan":
-        case "image.pan": break // 動かした分は drag() で渡す
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
         case "playlist.selectDown": list?.selectStep(1); break
@@ -229,8 +204,6 @@ ApplicationWindow {
         case "playlist.moveDown": list?.moveSelected(1); break
         case "playlist.remove": list?.removeSelected(); break
         case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
-        case "video.back": movie?.seekBy(-prefs["video.step"]); break
-        case "video.forward": movie?.seekBy(prefs["video.step"]); break
         case "video.tracks": side = side === "tracks" ? "" : "tracks"; break
         case "sound.open": side = side === "sound" ? "" : "sound"; break
         case "sound.equalizer":
@@ -239,42 +212,8 @@ ApplicationWindow {
             break
         case "color.open": side = side === "color" ? "" : "color"; break
         case "color.compare": comparing = true; break // 離すと戻る
-        case "video.nextSubtitle": stepTrack("subtitle"); break
-        case "video.nextAudio": stepTrack("audio"); break
-        case "video.subtitleEarlier": stepDelay(-0.1); break
-        case "video.subtitleLater": stepDelay(0.1); break
-        case "video.aspect": stepAspect(); break
-        case "video.slower": stepSpeed(-1); break
-        case "video.faster": stepSpeed(1); break
-        case "video.normalSpeed":
-            if (movie) {
-                movie.speed = 1
-                flash.show(qsTr("速さ 1 倍"))
-            }
-            break
-        case "video.nextFrame": stepFrame(1); break
-        case "video.previousFrame": stepFrame(-1); break
         case "shot.seen": takeShot(false); break
         case "shot.original": takeShot(true); break
-        case "video.restart":
-            movie?.seekTo(0)
-            flash.show(qsTr("最初から"))
-            break
-        case "video.nextSection": stepSection(1); break
-        case "video.previousSection": stepSection(-1); break
-        case "video.addSection":
-            if (movie?.loaded && !movie.disc) {
-                const added = movie.addSection()
-                flash.show(added < 0 ? qsTr("すぐ近くに、もう区切りがあります")
-                                     : qsTr("区切りを足しました: %1").arg(Theme.clock(movie.sections[added].start)))
-            }
-            break
-        case "video.loopSection": loopSection(); break
-        case "video.loopPoints": loopPoints(); break
-        case "video.stopLoop":
-            movie?.stopLoop()
-            flash.show(qsTr("繰り返しをやめました"))
-            break
         case "video.sections": side = side === "sections" ? "" : "sections"; break
         case "video.discMenu": movie?.discCommand("menu"); break
         case "disc.up": movie?.discCommand("up"); break
@@ -286,7 +225,9 @@ ApplicationWindow {
         case "disc.click":
             movie?.discPointer(look.source(Qt.point(pointer.mouseX, pointer.mouseY)), true)
             break
-        default: console.warn("まだ無い操作:", action)
+        default:
+            if (!acts.run(action))
+                console.warn("まだ無い操作:", action)
         }
     }
 
@@ -296,37 +237,23 @@ ApplicationWindow {
                                      : Qt.point(pointer.width / 2, pointer.height / 2)
     }
 
+    ViewActions {
+        id: acts
+        movie: window.movie
+        look: window.look
+        animation: window.animation
+        view: window.movie ? window.videoView() : null
+        prefs: window.prefs
+        spot: window.pointerSpot
+        onSaid: (text, time) => flash.show(text, time)
+        onPauseAsked: {
+            if (core.barIsVideo)
+                core.toggle() // 止めるのは Session を通す
+        }
+    }
+
     function videoView(): VideoView {
         return views.itemAt(core.current)?.["video"] ?? null // qmllint disable missing-property
-    }
-
-    function stepAspect() {
-        const view = videoView()
-        if (!view)
-            return
-        const all = ["", "16:9", "4:3", "2.35:1", "1:1"]
-        view.aspect = all[(all.indexOf(view.aspect) + 1) % all.length]
-        flash.show(qsTr("縦横比 %1").arg(view.aspect || qsTr("元のまま")))
-    }
-
-    function stepTrack(what: string) {
-        const list = what === "audio" ? movie?.audioTracks : movie?.subtitles
-        if (!list || list.length === 0)
-            return
-        const now = list.findIndex(t => t.value === (what === "audio" ? movie.audioTrack : movie.subtitle))
-        const next = list[(now + 1) % list.length]
-        movie.selectTrack(what, next.value)
-        flash.show((what === "audio" ? qsTr("音声: %1") : qsTr("字幕: %1")).arg(next.label))
-    }
-
-    function stepSection(count: int) {
-        if (!movie || !movie.loaded)
-            return
-        const list = movie.sections
-        const index = movie.stepSection(count)
-        flash.show(index >= 0 ? (index + 1) + " / " + list.length + "　" + list[index].title
-                   : list.length === 0 ? qsTr("この動画には区切りが入っていません")
-                   : count > 0 ? qsTr("最後の区切りです") : qsTr("最初の区切りです"))
     }
 
     // 続けている間は、このタブの番号。タブを替えたり、画像でないものを開いたりすると止まる
@@ -372,36 +299,6 @@ ApplicationWindow {
                                    && !window.movie.paused && !window.movie.ended)
     }
 
-    function loopSection() {
-        if (movie?.loopingSection)
-            run("video.stopLoop")
-        else if (movie?.loopSection())
-            flash.show(qsTr("繰り返す: %1").arg(movie.sections[movie.section].title))
-        else if (movie?.loaded)
-            flash.show(qsTr("ここには区切りがありません"))
-    }
-
-    function loopPoints() {
-        if (!movie || !movie.loaded)
-            return
-        if (movie.loopEnd >= 0)
-            run("video.stopLoop")
-        else if (!movie.markLoop())
-            flash.show(qsTr("始めに近すぎます。もう少し先で押してください"))
-        else if (movie.loopEnd < 0)
-            flash.show(qsTr("ここから繰り返す: %1。もう一度押すと、終わりを決めます").arg(Theme.clock(movie.loopStart)), 3000)
-        else
-            flash.show(qsTr("繰り返す: %1 〜 %2").arg(Theme.clock(movie.loopStart)).arg(Theme.clock(movie.loopEnd)))
-    }
-
-    function stepDelay(seconds: real) {
-        if (!movie)
-            return
-        const next = Math.round((movie.subtitleDelay + seconds) * 10) / 10
-        movie.setSubtitleDelay(next)
-        flash.show(qsTr("字幕のずれ %1 秒").arg(next.toFixed(1)))
-    }
-
     // 動画を見ている時に字幕を落としたら、開かずに足す
     function dropped(urls) {
         const rest = []
@@ -413,51 +310,18 @@ ApplicationWindow {
             core.openUrls(rest)
     }
 
-    function stepSpeed(step: int) {
-        if (!movie)
-            return
-        const all = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
-        const now = movie.speed
-        const next = step > 0 ? all.find(s => s > now + 0.001) : all.findLast(s => s < now - 0.001)
-        if (next === undefined)
-            return
-        movie.speed = next
-        flash.show(qsTr("速さ %1 倍").arg(next))
-    }
-
-    // 続けて回した時は、まだ動いていない今の位置ではなく、前に頼んだ行き先から数える
-    property real jumpTarget: 0
-    Timer { id: jumping; interval: 600 }
-    function jump(percent: real) {
-        if (!movie || !movie.loaded || movie.duration <= 0)
-            return
-        const from = jumping.running ? jumpTarget : movie.position
-        // 最後まで回しても終わらせず、1 秒手前で止める
-        jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
-        jumping.restart()
-        movie.seekTo(jumpTarget)
-        flash.show(Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration))
-    }
-
-    function stepFrame(step: int) {
-        if (!movie)
-            return
-        if (core.barIsVideo && !movie.paused)
-            core.toggle() // 止めるのは Session を通す
-        movie.stepFrame(step)
-    }
-
     // original なら元の画のまま。画像と、画面に何も無い時は、見たままだけ
-    function takeShot(original: bool) {
-        const view = views.itemAt(core.current)
-        if (core.kind === "image")
-            snapshot.take(view["picture"], snapshot.newPath(core.path)) // qmllint disable missing-property
-        else if (movie && movie.loaded) {
-            const path = snapshot.newPath(core.path, movie.position)
+    function takeShot(original: bool, row = core.current) {
+        const view = views.itemAt(row)
+        const film = view["movie"] // qmllint disable missing-property
+        if (view["kind"] === "image") { // qmllint disable missing-property
+            snapshot.take(view["picture"], snapshot.newPath(view["path"])) // qmllint disable missing-property
+        } else if (film?.loaded) {
+            const path = snapshot.newPath(view["path"], film.position) // qmllint disable missing-property
             if (original)
-                movie.snapshot(path)
+                film.snapshot(path)
             else
-                snapshot.take(videoView().picture, path)
+                snapshot.take(view["video"].picture, path) // qmllint disable missing-property
         }
     }
 
@@ -561,6 +425,21 @@ ApplicationWindow {
         if (core.converting > 0 && !leave.confirmed) {
             close.accepted = false
             leave.ask()
+        }
+        if (close.accepted)
+            Qt.quit() // 切り離した窓が残っていても終わる
+    }
+    Component {
+        id: apartWindow
+        ApartWindow {
+            session: core
+            actions: keymap
+            prefs: window.prefs
+            volume: window.volume
+            muted: window.muted
+            onShared: action => window.run(action)
+            onVolumeMoved: value => window.setVolume(value)
+            onShotAsked: original => window.takeShot(original, tab.index)
         }
     }
     onOverlayChanged: idle.restart()
@@ -755,6 +634,21 @@ ApplicationWindow {
                     required property url url
                     required property string path
                     required property var playlist
+                    required property string title
+                    required property bool apart
+                    property ApartWindow outside: null // 切り離している間の窓
+                    onApartChanged: {
+                        videoLoader.item?.["player"].changeScreen() // qmllint disable missing-property
+                        if (apart) {
+                            outside = apartWindow.createObject(window, { tab: tab })
+                            content.parent = outside.place
+                        } else {
+                            content.parent = tab
+                            outside?.destroy()
+                            outside = null
+                        }
+                    }
+                    Component.onDestruction: outside?.destroy()
                     readonly property MpvPlayer movie: (videoLoader.item as VideoView)?.player ?? null
                     readonly property ImageState look: ImageState {}
                     readonly property ColorState tint: ColorState {}
@@ -798,65 +692,72 @@ ApplicationWindow {
                             window.findMovie()
                     }
 
-                    Loader {
-                        id: videoLoader
+                    // 切り離すと、ここだけが別の窓へ移る
+                    Item {
+                        id: content
                         anchors.fill: parent
-                        active: tab.kind === "video"
-                        sourceComponent: VideoView {
-                            session: core
-                            tabId: tab.tabId
-                            volume: window.loudness
-                            hardware: window.prefs["video.hardware"]
-                            subtitleFont: window.prefs["subtitle.font"]
-                            keepPitch: window.prefs["video.keepPitch"]
-                            enhance: window.prefs["video.enhance"]
-                            sound: window.sound
-                            subtitleScale: window.prefs["subtitle.scale"]
-                            subtitlePosition: window.prefs["subtitle.position"]
-                            look: tab.look
-                            tint: tab.tint
-                            colored: tab.colored
-                            onResumed: seconds => {
-                                const keys = keymap.inputs("video.restart")
-                                flash.show(qsTr("前に止めた %1 から").arg(Theme.clock(seconds))
-                                    + (keys.length > 0 ? qsTr("（%1 で最初から）").arg(keymap.describe(keys[0])) : ""), 4000)
-                            }
-                            onStarted: {
-                                tab.nextFile()
-                                tab.look.reset()
-                                tab.lookedAt = ""
-                            }
-                        }
-                    }
-                    Loader {
-                        id: imageLoader
-                        anchors.fill: parent
-                        active: tab.kind === "image" && tab.here
-                        sourceComponent: ImageView {
-                            source: tab.url
-                            look: tab.look
-                            shownBefore: tab.lookedAt
-                            tint: tab.tint
-                            colored: tab.colored
-                            enhance: window.prefs["image.enhance"]
-                            onBroken: slides.again()
-                            onShowed: source => {
-                                if (String(tab.lookedAt) !== String(source))
+                        Loader {
+                            id: videoLoader
+                            anchors.fill: parent
+                            active: tab.kind === "video"
+                            sourceComponent: VideoView {
+                                session: core
+                                tabId: tab.tabId
+                                volume: window.loudness
+                                hardware: window.prefs["video.hardware"]
+                                subtitleFont: window.prefs["subtitle.font"]
+                                keepPitch: window.prefs["video.keepPitch"]
+                                enhance: window.prefs["video.enhance"]
+                                sound: window.sound
+                                subtitleScale: window.prefs["subtitle.scale"]
+                                subtitlePosition: window.prefs["subtitle.position"]
+                                look: tab.look
+                                tint: tab.tint
+                                colored: tab.colored
+                                onResumed: seconds => {
+                                    const keys = keymap.inputs("video.restart")
+                                    flash.show(qsTr("前に止めた %1 から").arg(Theme.clock(seconds))
+                                        + (keys.length > 0 ? qsTr("（%1 で最初から）").arg(keymap.describe(keys[0])) : ""), 4000)
+                                }
+                                onStarted: {
                                     tab.nextFile()
-                                tab.lookedAt = source
-                                core.readAhead()
-                                slides.again()
+                                    tab.look.reset()
+                                    tab.lookedAt = ""
+                                }
                             }
                         }
-                    }
-                    Loader {
-                        id: playlistLoader
-                        anchors.fill: parent
-                        z: 1 // 曲を選べるよう、下のマウスの受け皿より前に出す
-                        active: tab.kind === "playlist" && tab.playlist !== null
-                        sourceComponent: PlaylistView {
-                            session: core
-                            playlist: tab.playlist
+                        Loader {
+                            id: imageLoader
+                            anchors.fill: parent
+                            active: tab.kind === "image" && (tab.here || tab.apart)
+                            sourceComponent: ImageView {
+                                source: tab.url
+                                look: tab.look
+                                shownBefore: tab.lookedAt
+                                tint: tab.tint
+                                colored: tab.colored
+                                enhance: window.prefs["image.enhance"]
+                                onBroken: { if (tab.here) slides.again() }
+                                onShowed: source => {
+                                    if (String(tab.lookedAt) !== String(source))
+                                        tab.nextFile()
+                                    tab.lookedAt = source
+                                    if (tab.here) {
+                                        core.readAhead()
+                                        slides.again()
+                                    }
+                                }
+                            }
+                        }
+                        Loader {
+                            id: playlistLoader
+                            anchors.fill: parent
+                            z: 1 // 曲を選べるよう、下のマウスの受け皿より前に出す
+                            active: tab.kind === "playlist" && tab.playlist !== null
+                            sourceComponent: PlaylistView {
+                                session: core
+                                playlist: tab.playlist
+                            }
                         }
                     }
                 }
@@ -885,130 +786,43 @@ ApplicationWindow {
                 }
             }
 
-            MouseArea {
+            InputArea {
                 id: pointer
                 anchors.fill: parent
                 anchors.rightMargin: screen.sideWidth
                 visible: core.kind !== "playlist"
-                acceptedButtons: Qt.AllButtons
-                hoverEnabled: true
                 cursorShape: window.editing ? canvasCursor : window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
                 property int canvasCursor: Qt.ArrowCursor
-                property bool drawing: false // 左ボタンは、絵の上の操作に使う
-                // 押したまま動かした分を、割り当てた操作へ渡す
-                property point from
-                property string dragging: ""
-                property bool dragged: false
+                actions: keymap
+                scene: window.sceneNow
+                onInput: name => window.dispatch(name)
+                onDragged: (action, distance) => window.drag(action, distance)
                 onPositionChanged: mouse => {
                     idle.restart()
-                    if (drawing) {
-                        canvas.drag(Qt.point(mouse.x, mouse.y))
-                        return
-                    }
                     if (window.editing && !pressed)
                         canvasCursor = canvas.cursorAt(Qt.point(mouse.x, mouse.y))
-                    if (pressed) {
-                        const moved = Qt.point(mouse.x - from.x, mouse.y - from.y)
-                        if (!dragged && Math.hypot(moved.x, moved.y) < Application.styleHints.startDragDistance)
-                            return
-                        dragged = true
-                        from = Qt.point(mouse.x, mouse.y)
-                        if (dragging)
-                            window.drag(dragging, moved)
-                    }
-                    if (window.discMenu)
+                    if (window.discMenu && !drawing)
                         window.movie.discPointer(window.look.source(Qt.point(mouse.x, mouse.y)), false)
                 }
-                onPressed: mouse => {
+                // 編集中の左ボタンは、絵の上の操作に使う
+                onPressing: mouse => {
                     stage.forceActiveFocus()
-                    from = Qt.point(mouse.x, mouse.y)
-                    if (window.editing && mouse.button === Qt.LeftButton && mouse.modifiers === Qt.NoModifier) {
-                        drawing = true
-                        canvas.press(from)
-                        return
-                    }
-                    dragged = false
-                    dragging = keymap.lookup(window.sceneNow(), keymap.fromDrag(mouse.button, mouse.modifiers))
+                    drawing = window.editing && mouse.button === Qt.LeftButton && mouse.modifiers === Qt.NoModifier
                 }
-                onReleased: {
-                    if (drawing)
+                onDrawn: (what, at) => {
+                    if (what === "press")
+                        canvas.press(at)
+                    else if (what === "move")
+                        canvas.drag(at)
+                    else
                         canvas.release()
-                }
-                onCanceled: {
-                    if (drawing)
-                        canvas.release()
-                    drawing = false
-                }
-                // 1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
-                onClicked: mouse => {
-                    if (drawing) {
-                        drawing = false
-                        return
-                    }
-                    if (dragged && dragging)
-                        return
-                    const once = keymap.fromMouse(mouse.button, mouse.modifiers, false)
-                    const twice = keymap.lookup(window.sceneNow(), keymap.fromMouse(mouse.button, mouse.modifiers, true))
-                    const first = keymap.lookup(window.sceneNow(), once)
-                    if (first && twice && first !== twice) {
-                        click.input = once
-                        click.restart()
-                    } else {
-                        window.dispatch(once)
-                    }
-                }
-                onDoubleClicked: mouse => {
-                    if (window.editing && mouse.button === Qt.LeftButton)
-                        return
-                    click.stop()
-                    window.dispatch(keymap.fromMouse(mouse.button, mouse.modifiers, true))
-                }
-                Timer {
-                    id: click
-                    property string input: ""
-                    interval: Application.styleHints.mouseDoubleClickInterval
-                    onTriggered: window.dispatch(click.input)
-                }
-                // タッチパッドや細かく回るホイールは、少しずつ何度も届く。1 目盛り分たまったら 1 回にする
-                property real turned: 0
-                onWheel: wheel => {
-                    const delta = wheel.angleDelta.y
-                    if (turned * delta < 0)
-                        turned = 0
-                    turned += delta
-                    while (Math.abs(turned) >= 120) {
-                        window.dispatch(keymap.fromWheel(turned, wheel.modifiers))
-                        turned -= Math.sign(turned) * 120
-                    }
                 }
             }
 
-            // 変えた値を少しの間だけ出す
-            Rectangle {
+            Flash {
                 id: flash
                 z: 1 // 歌詞作りの上にも出す
-                function show(text: string, time = 1500) {
-                    said.text = text
-                    fading.interval = time
-                    fading.restart()
-                }
-                x: 16
-                y: 16
-                width: said.width + 24
-                height: said.height + 16
-                visible: fading.running
-                color: Theme.surface
-                border.color: Theme.line
-                Text {
-                    id: said
-                    anchors.centerIn: parent
-                    width: Math.min(implicitWidth, screen.width - screen.sideWidth - 56)
-                    textFormat: Text.PlainText
-                    color: Theme.ink
-                    font.pixelSize: Theme.textSize
-                    elide: Text.ElideMiddle
-                }
-                Timer { id: fading; interval: 1500 }
+                room: screen.width - screen.sideWidth
             }
 
             SongView {

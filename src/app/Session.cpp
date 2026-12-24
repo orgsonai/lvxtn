@@ -362,7 +362,7 @@ void Session::leaveCurrent()
     tab.hasSound = m_state.videoHasSound;
     tab.playing = m_state.videoPlaying;
     tab.ended = m_state.videoEnded;
-    tab.inBackground = tab.playing && enabled("video.keepInBackground");
+    tab.inBackground = tab.apart ? !tab.ended : tab.playing && enabled("video.keepInBackground");
 }
 
 Event Session::arrival(const Tab &tab, bool closing) const
@@ -376,7 +376,8 @@ Event Session::arrival(const Tab &tab, bool closing) const
     // 音楽が一瞬だけ戻って、すぐ止まるのを防ぐ
     event.hasSound = isVideo(tab) && (!tab.loaded || tab.hasSound);
     event.wasPlaying = tab.loaded && tab.playing;
-    event.stillPlaying = tab.inBackground;
+    event.stillPlaying = tab.inBackground && tab.playing;
+    event.counted = tab.inBackground && !tab.playing;
     return event;
 }
 
@@ -386,7 +387,10 @@ void Session::arrive(bool closing, int leaving)
     m_tabs[m_current].inBackground = false;
     m_tabs[m_current].seen = ++m_seen;
     m_tabs[m_current].resting = false; // 見えると、画面の側が起こす
-    apply(arrival(now, closing), leaving, now.id);
+    Event event = arrival(now, closing);
+    if (const int from = rowOf(leaving); from >= 0)
+        event.apart = m_tabs[from].apart;
+    apply(event, leaving, now.id);
     m_folder.open(now.folder);
     changedStage();
     if (isVideo(now) && !now.loaded)
@@ -400,7 +404,7 @@ void Session::restTabs()
     QList<Tab *> hidden;
     for (int row = 0; row < m_tabs.size(); ++row) {
         Tab &tab = m_tabs[row];
-        if (row != m_current && tab.kind == MediaKind::Video && tab.loaded && !tab.inBackground)
+        if (row != m_current && !tab.apart && tab.kind == MediaKind::Video && tab.loaded && !tab.inBackground)
             hidden << &tab;
     }
     std::sort(hidden.begin(), hidden.end(), [](const Tab *a, const Tab *b) { return a->seen > b->seen; });
@@ -415,7 +419,7 @@ void Session::restTabs()
 
 void Session::activate(int index)
 {
-    if (index < 0 || index >= count() || index == m_current)
+    if (index < 0 || index >= count() || index == m_current || m_tabs[index].apart)
         return;
     leaveCurrent();
     const int leaving = currentId();
@@ -426,8 +430,97 @@ void Session::activate(int index)
 
 void Session::activateNext(int step)
 {
-    if (count() > 1)
-        activate((m_current + (step < 0 ? count() - 1 : 1)) % count());
+    int row = m_current;
+    do {
+        row = (row + (step < 0 ? count() - 1 : 1)) % count();
+    } while (m_tabs[row].apart);
+    activate(row);
+}
+
+int Session::stripCount() const
+{
+    return int(std::count_if(m_tabs.cbegin(), m_tabs.cend(), [](const Tab &tab) { return !tab.apart; }));
+}
+
+int Session::besideRow(int row) const
+{
+    for (int i = row + 1; i < count(); ++i) {
+        if (!m_tabs[i].apart)
+            return i;
+    }
+    for (int i = row - 1; i >= 0; --i) {
+        if (!m_tabs[i].apart)
+            return i;
+    }
+    return -1;
+}
+
+void Session::detach()
+{
+    const Tab now = m_tabs[m_current];
+    const bool movie = now.kind == MediaKind::Video;
+    if (now.path.isEmpty() || (!movie && now.kind != MediaKind::Image)) {
+        setMessage(tr("別の窓にできるのは、動画と画像のタブです。"));
+        return;
+    }
+    if (movie && !now.loaded)
+        return; // 開いている途中
+    if (besideRow(m_current) < 0) {
+        Tab empty = makeTab();
+        empty.folder = now.folder;
+        beginInsertRows({}, m_current + 1, m_current + 1);
+        m_tabs.insert(m_current + 1, empty);
+        endInsertRows();
+    }
+    m_tabs[m_current].apart = true;
+    activate(besideRow(m_current));
+    touchTab(rowOf(now.id)); // ここで画面が移る
+}
+
+void Session::attach(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0 || !m_tabs[row].apart)
+        return;
+    const Tab before = m_tabs[m_current];
+    m_tabs[row].apart = false;
+    touchTab(row);
+    activate(row);
+    if (before.path.isEmpty())
+        close(rowOf(before.id)); // 空のタブは残さない
+}
+
+void Session::toggleApart(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0 || !m_tabs[row].apart || !m_tabs[row].loaded)
+        return;
+    Tab &tab = m_tabs[row];
+    tab.playing = !tab.playing;
+    if (!tab.playing) {
+        emit pauseVideo(id);
+        return;
+    }
+    Event event;
+    event.kind = Event::PlayApart;
+    event.hasSound = tab.hasSound;
+    event.counted = std::exchange(tab.inBackground, true);
+    tab.ended = false;
+    apply(event, id, id);
+    emit playVideo(id);
+}
+
+void Session::stepApart(int id, int step)
+{
+    const int row = rowOf(id);
+    if (row < 0 || !m_tabs[row].apart || m_tabs[row].kind != MediaKind::Image)
+        return;
+    const QStringList all = FolderModel::files(QFileInfo(m_tabs[row].path).absolutePath(), MediaKind::Image);
+    const qsizetype next = all.indexOf(m_tabs[row].path) + step;
+    if (next < 0 || next >= all.size())
+        return;
+    m_tabs[row].path = all[next];
+    touchTab(row);
 }
 
 void Session::newTab()
@@ -457,18 +550,18 @@ void Session::close(int index)
         event.kind = Event::BackgroundVideoEnded;
         apply(event, 0, 0);
     }
-    if (count() == 1) {
+    if (!gone.apart && stripCount() == 1) {
         if (gone.path.isEmpty())
             return;
         // 最後の 1 つは、空のタブに替える
         Tab empty = makeTab();
         empty.folder = gone.folder;
-        beginInsertRows({}, 1, 1);
-        m_tabs << empty;
+        beginInsertRows({}, index + 1, index + 1);
+        m_tabs.insert(index + 1, empty);
         endInsertRows();
     }
     const bool wasCurrent = index == m_current;
-    const int nextId = wasCurrent ? m_tabs[index + 1 < count() ? index + 1 : index - 1].id : currentId();
+    const int nextId = wasCurrent ? m_tabs[besideRow(index)].id : currentId();
     beginRemoveRows({}, index, index);
     m_tabs.removeAt(index);
     m_current = rowOf(nextId);
@@ -910,7 +1003,7 @@ void Session::videoLoaded(int id, bool hasSound)
     tab.hasSound = hasSound;
     tab.ended = false;
     const bool hold = std::exchange(tab.hold, false);
-    if (row != m_current) {
+    if (row != m_current && !tab.apart) {
         // 読み込んでいる間に、ほかのタブへ移っていた
         tab.playing = !hold;
         emit pauseVideo(id);
@@ -980,6 +1073,7 @@ void Session::videoFailed(int id, const QString &reason)
     tab.path.clear();
     tab.kind = MediaKind::Other;
     tab.loaded = false;
+    tab.apart = false;
     touchTab(row);
     if (row == m_current) {
         apply(arrival(tab, true), id, id);
@@ -1078,6 +1172,8 @@ QVariant Session::data(const QModelIndex &index, int role) const
         return QVariant::fromValue(tab.playlist);
     case SoundRole:
         return tab.inBackground && tab.hasSound;
+    case ApartRole:
+        return tab.apart;
     default:
         return {};
     }
@@ -1086,5 +1182,5 @@ QVariant Session::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> Session::roleNames() const
 {
     return {{IdRole, "tabId"},   {TitleRole, "title"},       {KindRole, "kind"},      {PathRole, "path"},
-            {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}};
+            {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}, {ApartRole, "apart"}};
 }

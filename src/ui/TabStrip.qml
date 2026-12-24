@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls.Basic
 import Lvxtn
 
 // タブの列。種類で分けず、名前だけを並べる
@@ -32,9 +33,12 @@ Rectangle {
             required property int index
             required property string title
             required property bool sounding
+            required property bool apart
+            required property string kind
             readonly property bool here: index === strip.session.current
 
-            width: Math.max(96, Math.min(200, list.width / Math.max(1, list.count)))
+            visible: !apart
+            width: apart ? 0 : Math.max(96, Math.min(200, list.width / Math.max(1, strip.session.stripCount)))
             height: list.height
             color: here ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
             Accessible.role: Accessible.PageTab
@@ -48,11 +52,33 @@ Rectangle {
                 acceptedButtons: Qt.MiddleButton
                 onTapped: strip.session.close(tab.index)
             }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: {
+                    strip.session.activate(tab.index)
+                    menu.popup()
+                }
+            }
             DragHandler {
-                yAxis.enabled: false
+                id: drag
                 target: null
+                // 列から下へ引き出して離すと、別の窓になる
+                property bool out: false
+                onActiveChanged: {
+                    if (active) {
+                        out = false
+                        strip.session.activate(tab.index)
+                    } else if (out) {
+                        out = strip.pulling = false
+                        strip.run("tab.detach")
+                    }
+                }
                 onCentroidChanged: {
                     if (!active)
+                        return
+                    out = (tab.kind === "video" || tab.kind === "image") && centroid.position.y > tab.height * 2
+                    strip.pulling = out
+                    if (out)
                         return
                     const point = tab.mapToItem(list.contentItem, centroid.position.x, 1)
                     const to = list.indexAt(point.x, 1)
@@ -90,6 +116,34 @@ Rectangle {
                 color: Theme.line
             }
         }
+    }
+
+    property bool pulling: false // タブを引き出している
+    Rectangle {
+        visible: strip.pulling && list.currentItem !== null
+        y: strip.height + 8
+        x: 16
+        width: pullText.width + 24
+        height: pullText.height + 16
+        color: Theme.surface
+        border.color: Theme.line
+        Text {
+            id: pullText
+            anchors.centerIn: parent
+            text: qsTr("離すと、別の窓になります")
+            color: Theme.ink
+            font.pixelSize: Theme.textSize
+        }
+    }
+    Menu {
+        id: menu
+        MenuItem {
+            text: qsTr("別の窓にする")
+            visible: ["video", "image"].includes(strip.session.kind)
+            height: visible ? implicitHeight : 0
+            onTriggered: strip.run("tab.detach")
+        }
+        MenuItem { text: qsTr("タブを閉じる"); onTriggered: strip.run("tab.close") }
     }
 
     Row {

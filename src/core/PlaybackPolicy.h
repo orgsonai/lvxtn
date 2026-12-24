@@ -30,7 +30,8 @@ struct State {
     bool hasMusic = false;
     bool musicPlaying = false;
     bool musicHeld = false;   // 動画のために止めている
-    int backgroundSounds = 0; // 裏のタブで音を出している動画の数
+    // 裏のタブと別の窓で、音を出している動画の数。別の窓のものは、途中で止めただけなら数えたまま
+    int backgroundSounds = 0;
 
     bool operator==(const State &) const = default;
 };
@@ -46,6 +47,7 @@ struct Event {
         MusicEnded, // 次の曲も無い
         VideoEnded,
         BackgroundVideoEnded,
+        PlayApart, // 別の窓の動画を再生した
         ShowTab, // タブを替えた・閉じた。下の値は移った先のタブのもの
     };
     Kind kind = OpenImage;
@@ -53,6 +55,8 @@ struct Event {
     Stage stage = Stage::Empty;
     bool wasPlaying = false;   // 離れる時に再生中だった
     bool stillPlaying = false; // 裏で再生を続けていた
+    bool counted = false;      // 止まっているが、backgroundSounds に数えてある
+    bool apart = false;        // 離れるタブは、別の窓で続ける
     bool ended = false;
     bool closing = false; // 元のタブは閉じて無くなる
 };

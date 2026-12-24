@@ -24,14 +24,19 @@ void clearVideo(State &s)
     s.videoEnded = false;
 }
 
+void holdMusic(State &s, QList<Command> &commands)
+{
+    if (!s.musicPlaying)
+        return;
+    s.musicPlaying = false;
+    s.musicHeld = true;
+    commands << Command::PauseMusic;
+}
+
 void settleMusic(State &s, QList<Command> &commands, const Settings &settings)
 {
     if (videoSounds(s)) {
-        if (s.musicPlaying) {
-            s.musicPlaying = false;
-            s.musicHeld = true;
-            commands << Command::PauseMusic;
-        }
+        holdMusic(s, commands);
         return;
     }
     if (!s.musicHeld || videoHoldsSound(s) || s.backgroundSounds > 0)
@@ -127,8 +132,17 @@ Decision decide(const State &now, const Event &event, const Settings &settings)
         next.backgroundSounds = std::max(0, next.backgroundSounds - 1);
         break;
 
+    case Event::PlayApart:
+        if (!event.hasSound)
+            break;
+        next.backgroundSounds += event.counted ? 0 : 1;
+        holdMusic(next, commands);
+        break;
+
     case Event::ShowTab:
-        if (next.stage == Stage::Video && next.videoPlaying && !event.closing) {
+        if (event.apart) {
+            next.backgroundSounds += videoHoldsSound(next) ? 1 : 0;
+        } else if (next.stage == Stage::Video && next.videoPlaying && !event.closing) {
             if (settings.keepBackgroundVideo)
                 next.backgroundSounds += next.videoHasSound ? 1 : 0;
             else
@@ -140,7 +154,7 @@ Decision decide(const State &now, const Event &event, const Settings &settings)
             next.videoHasSound = event.hasSound;
             next.videoEnded = event.ended;
             next.videoPlaying = event.wasPlaying || event.stillPlaying;
-            if (event.stillPlaying && event.hasSound)
+            if ((event.stillPlaying || event.counted) && event.hasSound)
                 next.backgroundSounds = std::max(0, next.backgroundSounds - 1);
             else if (event.wasPlaying && !event.stillPlaying)
                 commands << Command::PlayVideo;

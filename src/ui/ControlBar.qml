@@ -26,6 +26,7 @@ Rectangle {
     property var look: null            // 画像か動画を見ている間の ImageState
     property bool fullscreen: false
     property bool viewingImage: false
+    property bool apart: false         // 切り離した窓の帯。その窓でできることだけを出す
     property bool sliding: false       // スライドショーの途中
     readonly property bool ready: player !== null && player.loaded
     readonly property bool menu: ready && player.discMenu
@@ -45,6 +46,7 @@ Rectangle {
         spacing: Theme.gap
 
         Row {
+            visible: !bar.apart || bar.isVideo
             FlatButton {
                 visible: !bar.isVideo && bar.width > 420
                 enabled: bar.ready
@@ -88,6 +90,7 @@ Rectangle {
         }
         Text {
             Layout.fillWidth: true
+            leftPadding: bar.apart && !bar.isVideo ? 8 : 0
             opacity: width > 60 ? 1 : 0 // 「…」だけになるなら出さない
             text: bar.title
             textFormat: Text.PlainText
@@ -108,12 +111,12 @@ Rectangle {
             onClicked: bar.run("video.discMenu")
         }
         FlatButton {
-            visible: bar.isVideo && bar.ready && !bar.menu && bar.width > 420
+            visible: bar.isVideo && bar.ready && !bar.menu && !bar.apart && bar.width > 420
             text: qsTr("字幕と音声")
             onClicked: bar.run("video.tracks")
         }
         FlatButton {
-            visible: bar.isVideo && bar.ready && bar.player.sections.length > 0 && !bar.menu && bar.width > 640
+            visible: bar.isVideo && bar.ready && bar.player.sections.length > 0 && !bar.menu && !bar.apart && bar.width > 640
             text: qsTr("区切り")
             onClicked: bar.run("video.sections")
         }
@@ -195,7 +198,7 @@ Rectangle {
             onClicked: bar.run("sound.open")
         }
         FlatButton {
-            visible: bar.muted || bar.width > 520
+            visible: (!bar.apart || bar.isVideo) && (bar.muted || bar.width > 520)
             text: bar.muted ? qsTr("消音を戻す") : qsTr("消音")
             glyph: bar.muted ? "M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"
                              : "M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"
@@ -203,12 +206,17 @@ Rectangle {
         }
         SeekBar {
             Layout.preferredWidth: 88
-            visible: bar.width > 520
+            visible: bar.width > 520 && (!bar.apart || bar.isVideo)
             to: 100
             current: bar.volume
             fill: Theme.sub
             Accessible.name: qsTr("音量")
             onMoved: bar.volumeMoved(value)
+        }
+        FlatButton {
+            visible: bar.apart
+            text: qsTr("タブに戻す")
+            onClicked: bar.run("tab.detach")
         }
         FlatButton {
             text: bar.fullscreen ? qsTr("全画面をやめる") : qsTr("全画面")
@@ -219,6 +227,7 @@ Rectangle {
 
     SeekBar {
         id: seek
+        visible: !bar.apart || bar.isVideo
         width: parent.width
         y: -height / 2
         implicitHeight: 20

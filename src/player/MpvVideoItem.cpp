@@ -35,13 +35,21 @@ public:
     ~VideoRenderer() override
     {
         // libmpv の本体より先に片付ける決まり
-        if (m_context)
+        if (m_context) {
             mpv_render_context_free(m_context);
+            m_core->leaveRendering();
+        }
     }
 
     void render() override
     {
         QOpenGLFramebufferObject *target = framebufferObject();
+        // よその窓から移ってきた時は、前の窓が片付け終わるのを待つ
+        if (!m_context && m_waiting) {
+            createContext();
+            if (m_waiting)
+                update();
+        }
         if (!m_context) {
             QOpenGLFunctions *gl = QOpenGLContext::currentContext()->functions();
             gl->glClearColor(0, 0, 0, 1);
@@ -65,6 +73,9 @@ public:
 private:
     void createContext()
     {
+        m_waiting = !m_core->claimRendering();
+        if (m_waiting)
+            return;
         mpv_opengl_init_params gl{glAddress, nullptr};
         mpv_render_param parameters[4] = {
             {MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)},
@@ -84,6 +95,7 @@ private:
         const int error = mpv_render_context_create(&m_context, m_core->handle(), parameters);
         if (error < 0) {
             m_context = nullptr;
+            m_core->leaveRendering();
             m_core->notifyRendererFailed(mpv_error_string(error));
             return;
         }
@@ -93,6 +105,7 @@ private:
 
     std::shared_ptr<MpvCore> m_core;
     mpv_render_context *m_context = nullptr;
+    bool m_waiting = false; // 前の窓の片付けを待っている
 };
 
 } // namespace

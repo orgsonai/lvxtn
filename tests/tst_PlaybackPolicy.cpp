@@ -160,6 +160,42 @@ private slots:
         QVERIFY(returned.state.videoPlaying);
     }
 
+    void row11_apartVideoHoldsMusic()
+    {
+        State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        Event away = tab(Stage::Image);
+        away.apart = true;
+        const auto apart = decide(s, away);
+        QCOMPARE(apart.commands, C{}); // 動画も止めない
+        QCOMPARE(apart.state.backgroundSounds, 1);
+        QCOMPARE(decide(apart.state, open(Event::BackgroundVideoEnded)).commands, C{Command::ResumeMusic});
+
+        // 途中で止めたまま切り離しても、同じく待つ
+        s = decide(s, open(Event::ToggleVideo)).state;
+        QCOMPARE(decide(s, away).commands, C{});
+        // 止めたまま戻す
+        Event back = tab(Stage::Video);
+        back.counted = true;
+        const auto returned = decide(decide(s, away).state, back);
+        QCOMPARE(returned.commands, C{});
+        QCOMPARE(returned.state.backgroundSounds, 0);
+        QVERIFY(!returned.state.videoPlaying);
+        QVERIFY(returned.state.musicHeld);
+    }
+
+    void row12_playingApartHoldsMusic()
+    {
+        Event play = open(Event::PlayApart, true);
+        const auto d = decide(playing({}, Stage::Image), play);
+        QCOMPARE(d.commands, C{Command::PauseMusic});
+        QCOMPARE(d.state.backgroundSounds, 1);
+        play.counted = true;
+        QCOMPARE(decide(d.state, play).state.backgroundSounds, 1);
+        QCOMPARE(decide(playing({}, Stage::Image), open(Event::PlayApart, false)).commands, C{});
+        // row13
+        QCOMPARE(decide(d.state, open(Event::ToggleMusic)).commands, (C{Command::PauseBackground, Command::ResumeMusic}));
+    }
+
     void finishedMusicDoesNotComeBack()
     {
         State s = decide(playing({}), open(Event::MusicEnded)).state;

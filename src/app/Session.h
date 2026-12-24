@@ -31,6 +31,7 @@ class Session : public QAbstractListModel
     Q_MOC_INCLUDE("PlaylistModel.h")
     Q_PROPERTY(int current READ current WRITE activate NOTIFY currentChanged)
     Q_PROPERTY(int currentId READ currentId NOTIFY currentChanged)
+    Q_PROPERTY(int stripCount READ stripCount NOTIFY currentChanged) // 別の窓にあるものを除いたタブの数
     // 今のタブに出ているもの: "" / image / video / disc / audio / playlist / other
     Q_PROPERTY(QString kind READ kind NOTIFY stageChanged)
     Q_PROPERTY(QString path READ path NOTIFY stageChanged)
@@ -60,13 +61,14 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString playlistHome READ playlistHome CONSTANT)
 
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole };
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole, ApartRole };
 
     // dataDir はプレイリストと曲の記録の置き場。空ならいつもの場所
     explicit Session(QObject *parent = nullptr, const QString &dataDir = {});
     ~Session() override;
 
     int count() const { return int(m_tabs.size()); }
+    int stripCount() const;
     int current() const { return m_current; }
     int currentId() const { return m_tabs[m_current].id; }
     QString kind() const;
@@ -125,6 +127,13 @@ public:
     Q_INVOKABLE void activate(int index);
     Q_INVOKABLE void activateNext(int step);
     Q_INVOKABLE void moveTab(int from, int to);
+
+    // 別の窓。タブとしては残り、画面だけがよその窓へ移る。今のタブには、別の窓のものは選ばれない
+    Q_INVOKABLE void detach(); // 今のタブを別の窓へ
+    Q_INVOKABLE void attach(int id); // タブへ戻して、今のタブにする
+    Q_INVOKABLE void closeApart(int id) { close(rowOf(id)); }
+    Q_INVOKABLE void toggleApart(int id); // 別の窓の動画を再生・一時停止
+    Q_INVOKABLE void stepApart(int id, int step); // 別の窓の画像を、同じフォルダの前後へ
 
     // songs は曲の名前（M3u::Entry::key）か、曲・フォルダの場所
     Q_INVOKABLE void newPlaylist(const QStringList &songs = {});
@@ -187,15 +196,17 @@ private:
         bool hold = false;     // 読み込んでも止めておく（前回のタブを戻した時）
         bool hasSound = false;
         bool playing = false;  // 離れた時に再生中だった
-        bool inBackground = false; // 裏で再生を続けている
+        bool inBackground = false; // 裏か別の窓で再生を続けている。別の窓のものは、途中で止めただけなら真のまま
         bool ended = false;
         int seen = 0;          // 見た順。大きいほど最近
         bool resting = false;  // メモリを空けてある
+        bool apart = false;    // 別の窓に出ている
     };
     static bool isVideo(const Tab &tab);
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
     static QString titleOf(const Tab &tab);
     int rowOf(int id) const;
+    int besideRow(int row) const; // 隣のタブ。別の窓のものは飛ばす。無ければ -1
     Tab makeTab();
     void put(const QString &path, MediaKind kind);
     void apply(const PlaybackPolicy::Event &event, int leaving, int entering);

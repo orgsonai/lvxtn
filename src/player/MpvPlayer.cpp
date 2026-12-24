@@ -346,9 +346,18 @@ void MpvPlayer::rest()
     command({"stop"});
 }
 
+void MpvPlayer::changeScreen()
+{
+    if (!m_core || !m_loaded || m_disc)
+        return;
+    if (!std::exchange(m_moving, true))
+        m_movingPlays = !m_paused;
+    rest();
+}
+
 void MpvPlayer::wake()
 {
-    if (m_rest != Rest::Resting)
+    if (m_rest != Rest::Resting || m_moving)
         return;
     m_rest = Rest::Waking;
     const auto track = [](int number) { return number > 0 ? QByteArray::number(number) : QByteArray("no"); };
@@ -371,6 +380,13 @@ void MpvPlayer::rebuilt()
         m_tracksWanted = {m_audioTrack, m_subtitle, m_secondSubtitle};
     }
     m_rest = Rest::No;
+    if (m_moving) {
+        const double at = m_restedAt;
+        rest();
+        m_restedAt = at;
+        rendererReady();
+        return;
+    }
     m_endKept = m_ended && m_wakeTo < 0;
     if (m_wakeTo >= 0)
         seekTo(std::exchange(m_wakeTo, -1));
@@ -388,6 +404,10 @@ void MpvPlayer::play()
 {
     if (!m_core)
         return;
+    if (m_moving) {
+        m_movingPlays = true;
+        return;
+    }
     wake();
     m_pendingPaused = false;
     if (m_ended)
@@ -400,6 +420,7 @@ void MpvPlayer::pause()
     if (!m_core)
         return;
     m_pendingPaused = true;
+    m_movingPlays = false;
     dropLeaving();
     setFlag("pause", true);
 }
@@ -830,6 +851,17 @@ void MpvPlayer::setError(const QString &error)
 void MpvPlayer::rendererReady()
 {
     m_rendererReady = true;
+    if (std::exchange(m_moving, false)) {
+        if (m_rest == Rest::Waking) {
+            // 起きる途中で移った。前の窓に出そうとしていたので、起きてからもう一度読む
+            m_moving = true;
+            return;
+        }
+        if (m_movingPlays)
+            play();
+        else
+            wake();
+    }
     if (!m_pending.isEmpty())
         openPath(std::exchange(m_pending, {}), m_pendingPaused, m_pendingGain, m_pendingStart);
 }

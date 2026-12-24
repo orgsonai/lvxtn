@@ -104,6 +104,8 @@ public:
     // wake か play で、同じ所から続けられる。ディスクはメニューの途中へ戻れないので、手放さない
     Q_INVOKABLE void rest();
     Q_INVOKABLE void wake();
+    // 映像をよその窓へ移す直前に呼ぶ。描く相手が替わるので、一度手放し、移った先の準備ができたら同じ所から続ける
+    Q_INVOKABLE void changeScreen();
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void seekTo(double seconds);
@@ -250,6 +252,8 @@ private:
     Rest m_rest = Rest::No; // No でない間は、再生の部品から来る値（空や途中の値）を使わない
     QString m_file;         // 読んであるもの
     double m_restedAt = 0;
+    bool m_moving = false;      // よその窓へ移る途中。描く準備ができるまで起こさない
+    bool m_movingPlays = false; // 移った後に、続きを再生する
     double m_wakeTo = -1;     // 起きるのを待っている間に頼まれた行き先
     bool m_endKept = false;   // 終わった印を残してある。部品の側は、もう終わりにいない
     int m_tracksDue = 0;      // 足し直した字幕がこの数そろったら、選び直す

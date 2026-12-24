@@ -1,0 +1,182 @@
+import QtQuick
+import Lvxtn
+import Lvxtn.Core
+
+// 見ている動画や画像 1 つへの操作。元の窓と、切り離した窓の両方で使う
+Item {
+    id: acts
+
+    property MpvPlayer movie: null
+    property ImageState look: null
+    property AnimatedPicture animation: null
+    property VideoView view: null
+    required property var prefs
+    required property var spot // 拡大の中心を返す関数
+
+    signal said(string text, int time) // 変えた値を少しの間だけ出す
+    signal pauseAsked
+
+    function say(text: string, time = 1500) { said(text, time) }
+
+    // 知らない操作なら偽
+    function run(action: string): bool {
+        switch (action) {
+        case "image.animate":
+            if (animation)
+                animation.playing = !animation.playing
+            break
+        case "image.nextFrame": animation?.step(1); break
+        case "image.previousFrame": animation?.step(-1); break
+        case "video.jumpBack": jump(-prefs["video.jump"]); break
+        case "video.jumpForward": jump(prefs["video.jump"]); break
+        case "video.zoomIn":
+        case "image.zoomIn": look?.zoomBy(1.25, spot()); break
+        case "video.zoomOut":
+        case "image.zoomOut": look?.zoomBy(0.8, spot()); break
+        case "video.fit":
+        case "image.fit": look?.fit(); break
+        case "video.actual":
+        case "image.actual": look?.actual(spot()); break
+        case "video.rotateRight":
+        case "image.rotateRight": look?.rotate(90); break
+        case "video.rotateLeft":
+        case "image.rotateLeft": look?.rotate(-90); break
+        case "video.flipH":
+        case "image.flipH": look?.flip(true); break
+        case "video.flipV":
+        case "image.flipV": look?.flip(false); break
+        case "video.pan":
+        case "image.pan": break // 動かした分は drag() で渡す
+        case "video.back": movie?.seekBy(-prefs["video.step"]); break
+        case "video.forward": movie?.seekBy(prefs["video.step"]); break
+        case "video.nextSubtitle": stepTrack("subtitle"); break
+        case "video.nextAudio": stepTrack("audio"); break
+        case "video.subtitleEarlier": stepDelay(-0.1); break
+        case "video.subtitleLater": stepDelay(0.1); break
+        case "video.aspect": stepAspect(); break
+        case "video.slower": stepSpeed(-1); break
+        case "video.faster": stepSpeed(1); break
+        case "video.normalSpeed":
+            if (movie) {
+                movie.speed = 1
+                say(qsTr("速さ 1 倍"))
+            }
+            break
+        case "video.nextFrame": stepFrame(1); break
+        case "video.previousFrame": stepFrame(-1); break
+        case "video.restart":
+            movie?.seekTo(0)
+            say(qsTr("最初から"))
+            break
+        case "video.nextSection": stepSection(1); break
+        case "video.previousSection": stepSection(-1); break
+        case "video.addSection":
+            if (movie?.loaded && !movie.disc) {
+                const added = movie.addSection()
+                say(added < 0 ? qsTr("すぐ近くに、もう区切りがあります")
+                                     : qsTr("区切りを足しました: %1").arg(Theme.clock(movie.sections[added].start)))
+            }
+            break
+        case "video.loopSection": loopSection(); break
+        case "video.loopPoints": loopPoints(); break
+        case "video.stopLoop":
+            movie?.stopLoop()
+            say(qsTr("繰り返しをやめました"))
+            break
+        default: return false
+        }
+        return true
+    }
+
+    function stepAspect() {
+        if (!view)
+            return
+        const all = ["", "16:9", "4:3", "2.35:1", "1:1"]
+        view.aspect = all[(all.indexOf(view.aspect) + 1) % all.length]
+        acts.say(qsTr("縦横比 %1").arg(view.aspect || qsTr("元のまま")))
+    }
+
+    function stepTrack(what: string) {
+        const list = what === "audio" ? movie?.audioTracks : movie?.subtitles
+        if (!list || list.length === 0)
+            return
+        const now = list.findIndex(t => t.value === (what === "audio" ? movie.audioTrack : movie.subtitle))
+        const next = list[(now + 1) % list.length]
+        movie.selectTrack(what, next.value)
+        acts.say((what === "audio" ? qsTr("音声: %1") : qsTr("字幕: %1")).arg(next.label))
+    }
+
+    function stepSection(count: int) {
+        if (!movie || !movie.loaded)
+            return
+        const list = movie.sections
+        const index = movie.stepSection(count)
+        acts.say(index >= 0 ? (index + 1) + " / " + list.length + "　" + list[index].title
+                   : list.length === 0 ? qsTr("この動画には区切りが入っていません")
+                   : count > 0 ? qsTr("最後の区切りです") : qsTr("最初の区切りです"))
+    }
+
+    function loopSection() {
+        if (movie?.loopingSection)
+            acts.run("video.stopLoop")
+        else if (movie?.loopSection())
+            acts.say(qsTr("繰り返す: %1").arg(movie.sections[movie.section].title))
+        else if (movie?.loaded)
+            acts.say(qsTr("ここには区切りがありません"))
+    }
+
+    function loopPoints() {
+        if (!movie || !movie.loaded)
+            return
+        if (movie.loopEnd >= 0)
+            acts.run("video.stopLoop")
+        else if (!movie.markLoop())
+            acts.say(qsTr("始めに近すぎます。もう少し先で押してください"))
+        else if (movie.loopEnd < 0)
+            acts.say(qsTr("ここから繰り返す: %1。もう一度押すと、終わりを決めます").arg(Theme.clock(movie.loopStart)), 3000)
+        else
+            acts.say(qsTr("繰り返す: %1 〜 %2").arg(Theme.clock(movie.loopStart)).arg(Theme.clock(movie.loopEnd)))
+    }
+
+    function stepDelay(seconds: real) {
+        if (!movie)
+            return
+        const next = Math.round((movie.subtitleDelay + seconds) * 10) / 10
+        movie.setSubtitleDelay(next)
+        acts.say(qsTr("字幕のずれ %1 秒").arg(next.toFixed(1)))
+    }
+
+    function stepSpeed(step: int) {
+        if (!movie)
+            return
+        const all = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
+        const now = movie.speed
+        const next = step > 0 ? all.find(s => s > now + 0.001) : all.findLast(s => s < now - 0.001)
+        if (next === undefined)
+            return
+        movie.speed = next
+        acts.say(qsTr("速さ %1 倍").arg(next))
+    }
+
+    // 続けて回した時は、まだ動いていない今の位置ではなく、前に頼んだ行き先から数える
+    property real jumpTarget: 0
+    Timer { id: jumping; interval: 600 }
+    function jump(percent: real) {
+        if (!movie || !movie.loaded || movie.duration <= 0)
+            return
+        const from = jumping.running ? jumpTarget : movie.position
+        // 最後まで回しても終わらせず、1 秒手前で止める
+        jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
+        jumping.restart()
+        movie.seekTo(jumpTarget)
+        acts.say(Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration))
+    }
+
+    function stepFrame(step: int) {
+        if (!movie)
+            return
+        if (!movie.paused)
+            acts.pauseAsked()
+        movie.stepFrame(step)
+    }
+}

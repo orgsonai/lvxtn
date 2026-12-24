@@ -2,6 +2,7 @@
 
 #include <QMutex>
 
+#include <atomic>
 #include <memory>
 
 class QObject;
@@ -22,6 +23,10 @@ public:
     void setPlayer(QObject *player);
     void setItem(QQuickItem *item);
 
+    // 描く部品は、一度に 1 つしか作れない。窓を移る間、前のものが片付いたかを見る。真なら作ってよい
+    bool claimRendering() { return !m_rendering.exchange(true); }
+    void leaveRendering() { m_rendering = false; }
+
     void notifyRendererReady();
     void notifyRendererFailed(const char *reason);
 
@@ -35,6 +40,7 @@ private:
 
     mpv_handle *m_handle;
     QMutex m_mutex;
+    std::atomic<bool> m_rendering = false;
     QObject *m_player = nullptr;
     QQuickItem *m_item = nullptr;
 };

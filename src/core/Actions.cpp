@@ -67,6 +67,7 @@ QList<Actions::Action> Actions::defaults()
         {text("tab.new"), tr("新しいタブ"), Common, {key(Qt::Key_T, ctrl)}},
         {text("tab.close"), tr("タブを閉じる"), Common, {key(Qt::Key_W, ctrl)}},
         {text("tab.reopen"), tr("閉じたタブを戻す"), Common, {key(Qt::Key_T, ctrl | shift)}},
+        {text("tab.detach"), tr("タブを別の窓にする・戻す"), Common, {key(Qt::Key_D, ctrl | shift)}},
         {text("tab.next"), tr("次のタブ"), Common, {key(Qt::Key_Tab, ctrl)}},
         {text("tab.previous"), tr("前のタブ"), Common, {key(Qt::Key_Tab, ctrl | shift)}},
         {text("library.open"), tr("曲を探す"), Common, {key(Qt::Key_F, ctrl)}},

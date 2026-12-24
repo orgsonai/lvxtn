@@ -195,6 +195,79 @@ private slots:
         QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
     }
 
+    void apartWindowKeepsPlaying()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        const auto apart = [&](int row) { return m_session->index(row).data(Session::ApartRole).toBool(); };
+        m_session->detach(); // 開いている途中
+        QCOMPARE(m_session->currentId(), id);
+        m_session->videoLoaded(id, true);
+        asked();
+        m_session->detach();
+        QCOMPARE(asked(), QStringList());
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->stripCount(), 1);
+        QVERIFY(apart(0));
+        QCOMPARE(m_session->path(), QString());
+        m_session->activate(0); // 今のタブにはならない
+        m_session->activateNext(1);
+        QCOMPARE(m_session->current(), 1);
+
+        m_session->toggleApart(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause%1").arg(id)});
+        m_session->toggleMusic(); // 自分で鳴らす。止まっている動画にも、念のため届く
+        QVERIFY(asked().contains(QStringLiteral("resume")));
+        m_session->toggleApart(id);
+        QCOMPARE(asked(), (QStringList{QStringLiteral("pause"), QStringLiteral("play%1").arg(id)}));
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+        m_session->toggleApart(id); // もう一度、頭から
+        QCOMPARE(asked(), (QStringList{QStringLiteral("pause"), QStringLiteral("play%1").arg(id)}));
+
+        // 元の窓のタブを閉じても、切り離したものは動かない
+        openFile(QStringLiteral("a.jpg"));
+        m_session->close(1);
+        QCOMPARE(m_session->stripCount(), 1);
+        QCOMPARE(m_session->path(), QString());
+        QCOMPARE(asked(), QStringList());
+
+        m_session->attach(id);
+        QCOMPARE(m_session->count(), 1); // 空のタブは残らない
+        QCOMPARE(m_session->currentId(), id);
+        QCOMPARE(asked(), QStringList());
+        QVERIFY(m_session->state().videoPlaying);
+        QCOMPARE(m_session->state().backgroundSounds, 0);
+
+        m_session->detach();
+        m_session->closeApart(id);
+        QCOMPARE(m_session->count(), 1);
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+        m_session->reopen();
+        QVERIFY(m_session->path().endsWith(QStringLiteral("v.mp4")));
+    }
+
+    void apartPictureTurnsPages()
+    {
+        m_session->detach(); // 空のタブ
+        QCOMPARE(m_session->stripCount(), 1);
+        QVERIFY(!m_session->message().isEmpty());
+        openFile(QStringLiteral("a.jpg"));
+        const int id = m_session->currentId();
+        m_session->detach();
+        const auto name = [&] { return QFileInfo(m_session->index(0).data(Session::PathRole).toString()).fileName(); };
+        m_session->stepApart(id, 1);
+        QCOMPARE(name(), QStringLiteral("b.jpg"));
+        m_session->stepApart(id, 1);
+        QCOMPARE(name(), QStringLiteral("b.jpg"));
+        QCOMPARE(m_session->path(), QString());
+        openFile(QStringLiteral("v.mp4"));
+        m_session->attach(id); // 元のタブに中身があれば、残る
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->path(), at(QStringLiteral("b.jpg")));
+    }
+
     void whatComesAfterAVideo()
     {
         Preferences *preferences = m_session->preferences();
