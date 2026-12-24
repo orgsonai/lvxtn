@@ -53,7 +53,7 @@ MpvPlayer::~MpvPlayer()
         m_core->setPlayer(nullptr);
 }
 
-void MpvPlayer::openPath(const QString &path, bool paused, double gain)
+void MpvPlayer::openPath(const QString &path, bool paused, double gain, double start)
 {
     if (!m_core)
         return;
@@ -61,6 +61,7 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain)
         m_pending = path;
         m_pendingPaused = paused;
         m_pendingGain = gain;
+        m_pendingStart = start;
         return;
     }
 
@@ -79,12 +80,12 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain)
     if (Media::kindOfPath(absolute) == MediaKind::Disc && !info.isFile()) {
         load(QStringLiteral("dvd://menu"), absolute, paused, gain);
     } else {
-        load(absolute, {}, paused, gain); // ISO は libmpv が中身を見て判断する
+        load(absolute, {}, paused, gain, start); // ISO は libmpv が中身を見て判断する
     }
     update(m_name, info.fileName(), &MpvPlayer::nameChanged);
 }
 
-void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain)
+void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain, double start)
 {
     setError({});
     m_queued = false; // 読み込むと、待っていたものは消える
@@ -95,8 +96,10 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     }
     setFlag("pause", paused);
     // 音量はファイルごとの設定として渡す。鳴っている曲の音量は、替わる瞬間まで動かない
-    command({"loadfile", QFile::encodeName(target), "replace", "-1",
-             "volume-gain=" + QByteArray::number(gain, 'f', 2)});
+    QByteArray options = "volume-gain=" + QByteArray::number(gain, 'f', 2);
+    if (start > 0)
+        options += ",start=" + QByteArray::number(start, 'f', 3);
+    command({"loadfile", QFile::encodeName(target), "replace", "-1", options});
 }
 
 void MpvPlayer::queuePath(const QString &path, double gain)
@@ -355,7 +358,7 @@ void MpvPlayer::rendererReady()
 {
     m_rendererReady = true;
     if (!m_pending.isEmpty())
-        openPath(std::exchange(m_pending, {}), m_pendingPaused, m_pendingGain);
+        openPath(std::exchange(m_pending, {}), m_pendingPaused, m_pendingGain, m_pendingStart);
 }
 
 void MpvPlayer::rendererFailed(const QString &reason)

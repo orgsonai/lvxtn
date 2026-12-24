@@ -17,6 +17,23 @@ Item {
     required property var tint // ColorState
     property bool colored: false
     signal started
+    signal resumed(real seconds) // 途中から始まった
+    property string path: ""
+    property real from: 0
+    property bool settled: false // path と再生位置が、同じ動画のものになっている
+    property bool begun: false   // 開いてから一度は動いた
+
+    function note() {
+        if (settled && !movie.disc)
+            session.watched(path, movie.ended ? movie.duration : movie.position, movie.duration)
+    }
+    Component.onDestruction: note()
+    Timer {
+        interval: 10000
+        repeat: true
+        running: movie.loaded && !movie.paused
+        onTriggered: view.note()
+    }
     readonly property alias picture: canvas
     property real subtitleScale: 1
     property int subtitlePosition: 100
@@ -54,12 +71,24 @@ Item {
             movie.setSubtitleDelay(0)
             movie.setAudioDelay(0)
             view.started()
+            view.begun = !movie.paused
+            view.settled = true
+            if (view.from > 0 && !movie.paused)
+                view.resumed(view.from)
             view.session.videoLoaded(view.tabId, hasSound)
         }
         onFailed: reason => view.session.videoFailed(view.tabId, reason)
+        onPausedChanged: {
+            if (!paused)
+                view.begun = true
+            else
+                view.note()
+        }
         onEndedChanged: {
-            if (ended)
+            if (ended) {
+                view.note()
                 view.session.videoEnded(view.tabId)
+            }
         }
     }
     Binding {
@@ -70,8 +99,13 @@ Item {
     Connections {
         target: view.session
         function onLoadVideo(id, path, paused) {
-            if (id === view.tabId)
-                movie.openPath(path, paused)
+            if (id !== view.tabId)
+                return
+            view.note()
+            view.settled = false
+            view.path = path
+            view.from = view.session.resumeAt(path)
+            movie.openPath(path, paused, 0, view.from)
         }
         function onPlayVideo(id) {
             if (id === view.tabId)
@@ -98,7 +132,7 @@ Item {
         anchors.centerIn: parent
         width: hint.implicitWidth + 40
         height: 104
-        visible: movie.loaded && movie.paused && !movie.discMenu && movie.position < 0.05
+        visible: movie.loaded && movie.paused && !movie.discMenu && !view.begun
         color: Theme.surface
         border.color: Theme.line
         Accessible.role: Accessible.StaticText

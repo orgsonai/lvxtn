@@ -103,6 +103,7 @@ QList<Actions::Action> Actions::defaults()
         {text("video.jumpForward"), text("全体の割合で進む"), Video, {fromWheel(-1, 0)}},
         {text("video.volumeUp"), text("音量を上げる（動画）"), Video, {fromWheel(1, shift)}},
         {text("video.volumeDown"), text("音量を下げる（動画）"), Video, {fromWheel(-1, shift)}},
+        {text("video.restart"), text("最初から"), Video, {key(Qt::Key_Home)}},
         {text("video.nextSection"), text("次の区切り"), Video, {key(Qt::Key_PageDown, shift)}},
         {text("video.previousSection"), text("前の区切り"), Video, {key(Qt::Key_PageUp, shift)}},
         {text("video.zoomIn"), text("拡大（動画）"), Video,

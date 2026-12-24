@@ -69,7 +69,7 @@ public:
     void setVolume(double volume);
 
     // gain は音量揃えで動かす量（dB）。この 1 本にだけ効く
-    Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0);
+    Q_INVOKABLE void openPath(const QString &path, bool paused = false, double gain = 0, double start = 0);
     // 終わったら間をあけずに続けるもの。空なら取り消す。続いた時は advanced を出す
     Q_INVOKABLE void queuePath(const QString &path, double gain = 0);
     Q_INVOKABLE void setGain(double gain);
@@ -131,7 +131,7 @@ private:
     void command(const QList<QByteArray> &arguments);
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
-    void load(const QString &target, const QString &discDevice, bool paused, double gain);
+    void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
     void updateEnded();
     void updateVideoSize();
     void applyFlip();
@@ -153,6 +153,7 @@ private:
     QString m_pending;
     bool m_pendingPaused = false;
     double m_pendingGain = 0;
+    double m_pendingStart = 0;
     bool m_queued = false;    // 次のものを渡してある
     bool m_advancing = false; // 次のものへ進んでいる途中
     QString m_advancedTo;     // 進んだ先。openPath で同じものを頼まれたら、読み直さない

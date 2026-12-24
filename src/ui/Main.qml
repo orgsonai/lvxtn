@@ -165,6 +165,10 @@ ApplicationWindow {
         case "video.previousFrame": stepFrame(-1); break
         case "shot.seen": takeShot(false); break
         case "shot.original": takeShot(true); break
+        case "video.restart":
+            movie?.seekTo(0)
+            flash.show(qsTr("最初から"))
+            break
         case "video.nextSection": movie?.stepSection(1); break
         case "video.previousSection": movie?.stepSection(-1); break
         case "video.discMenu": movie?.discCommand("menu"); break
@@ -357,6 +361,8 @@ ApplicationWindow {
     }
     onClosing: close => {
         core.save()
+        for (let i = 0; i < views.count; ++i)
+            views.itemAt(i)?.["video"]?.note() // qmllint disable missing-property
         if (core.converting > 0 && !leave.confirmed) {
             close.accepted = false
             leave.ask()
@@ -537,6 +543,11 @@ ApplicationWindow {
                             look: tab.look
                             tint: tab.tint
                             colored: tab.colored
+                            onResumed: seconds => {
+                                const keys = keymap.inputs("video.restart")
+                                flash.show(qsTr("前に止めた %1 から").arg(Theme.clock(seconds))
+                                    + (keys.length > 0 ? qsTr("（%1 で最初から）").arg(keymap.describe(keys[0])) : ""), 4000)
+                            }
                             onStarted: {
                                 tab.nextFile()
                                 tab.look.reset()
@@ -647,8 +658,9 @@ ApplicationWindow {
             // 変えた値を少しの間だけ出す
             Rectangle {
                 id: flash
-                function show(text: string) {
+                function show(text: string, time = 1500) {
                     said.text = text
+                    fading.interval = time
                     fading.restart()
                 }
                 x: 16

@@ -38,6 +38,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/SongDetails.cpp src/app/SongDetails.h
     src/app/TaskPool.cpp src/app/TaskPool.h
     src/app/TrackCache.cpp src/app/TrackCache.h
+    src/app/WatchLog.cpp src/app/WatchLog.h
 )
 target_include_directories(lvxtn_core PUBLIC src/core src/app)
 target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui)
@@ -68,7 +69,7 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform)
+foreach(name Actions ColorState EncodePlan ImageState Library Loudness Lyrics PlaybackPolicy Playlist Preferences ReadAhead Relocate Session Shuffle SongDetails ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

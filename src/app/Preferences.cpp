@@ -42,6 +42,7 @@ const QList<Item> &table()
         {"video.afterEnd", "動画", "動画が終わったら", "", QStringLiteral("stop"),
          {{QStringLiteral("stop"), "止まる"}, {QStringLiteral("next"), "同じフォルダの次の動画へ"},
           {QStringLiteral("repeat"), "繰り返す"}}},
+        {"video.resume", "動画", "前に止めた所から始める", "どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。", true, {}},
         {"video.keepInBackground", "動画", "見ていないタブの動画も続ける", "切なら、タブを離れると止まり、戻ると続きから再生します。",
          false, {}},
         {"video.step", "動画", "戻る・進む の長さ", "", 5, {{3, "3 秒"}, {5, "5 秒"}, {10, "10 秒"}, {30, "30 秒"}}},

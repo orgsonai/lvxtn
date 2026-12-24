@@ -36,6 +36,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     : QAbstractListModel(parent)
     , m_home(dataDirectory(dataDir) + QStringLiteral("/playlists"))
     , m_cache(dataDirectory(dataDir) + QStringLiteral("/tracks.json"))
+    , m_watched(dataDirectory(dataDir) + QStringLiteral("/watched.json"))
 {
     QDir().mkpath(m_home);
     Tab first = makeTab();
@@ -47,6 +48,8 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
         if (key == QLatin1String("encode.parallel"))
             m_pool.setLimit(m_preferences.value(key).toInt());
+        if (key == QLatin1String("video.resume") && !enabled("video.resume"))
+            m_watched.clear();
         if (key == QLatin1String("music.shuffle"))
             m_shuffle.start(musicKey());
         if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext"))
@@ -766,6 +769,18 @@ void Session::videoLoaded(int id, bool hasSound)
         event.hasSound = hasSound;
     }
     apply(event, id, id);
+}
+
+void Session::watched(const QString &path, double position, double duration)
+{
+    // ディスクはメニューから始まるので覚えない
+    if (enabled("video.resume") && Media::kindOfName(path) != MediaKind::Disc && QFileInfo(path).isFile())
+        m_watched.note(path, position, duration);
+}
+
+double Session::resumeAt(const QString &path) const
+{
+    return enabled("video.resume") ? m_watched.at(path) : 0;
 }
 
 void Session::videoEnded(int id)

@@ -7,6 +7,7 @@
 #include "SongDetails.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
+#include "WatchLog.h"
 
 #include <QAbstractListModel>
 #include <QHash>
@@ -104,6 +105,9 @@ public:
 
     // 再生側からの知らせ
     Q_INVOKABLE void videoLoaded(int id, bool hasSound);
+    // どこまで見たか（秒）
+    Q_INVOKABLE void watched(const QString &path, double position, double duration);
+    Q_INVOKABLE double resumeAt(const QString &path) const;
     Q_INVOKABLE void videoEnded(int id);
     Q_INVOKABLE void videoFailed(int id, const QString &reason);
     Q_INVOKABLE void musicEnded();
@@ -176,6 +180,7 @@ private:
     Preferences m_preferences;
     TaskPool m_pool;
     TrackCache m_cache;
+    WatchLog m_watched;
     FolderModel m_folder;
     QList<Tab> m_tabs;
     int m_current = 0;
