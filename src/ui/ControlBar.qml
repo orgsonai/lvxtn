@@ -19,6 +19,8 @@ Rectangle {
     property bool muted: false
     property bool shuffle: false
     property AnimatedPicture animation: null // 動く画像を見ている間だけ
+    property bool sound: false         // 音の出るものがある
+    property bool shaped: false        // イコライザーがかかっている
     property bool colorful: false      // 色を変えられるものが出ている
     property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
@@ -184,6 +186,13 @@ Rectangle {
             text: qsTr("右に回転")
             glyph: "M18.5 12a6.5 6.5 0 1 1-2.2-4.9L19 9.5M19 4.5v5h-5"
             onClicked: bar.run("image.rotateRight")
+        }
+        FlatButton {
+            visible: bar.sound && !bar.menu && bar.width > 720
+            text: qsTr("音")
+            on: bar.shaped
+            Accessible.name: qsTr("音の調整")
+            onClicked: bar.run("sound.open")
         }
         FlatButton {
             visible: bar.muted || bar.width > 520

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ColorBook.h"
+#include "Equalizer.h"
 #include "LyricMaker.h"
 #include "PhotoEditor.h"
 #include "FolderModel.h"
@@ -36,6 +37,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
+    Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
     Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
     Q_PROPERTY(PhotoEditor *photo READ photo CONSTANT)
@@ -69,6 +71,7 @@ public:
     FolderModel *folder() { return &m_folder; }
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
+    Equalizer *equalizer() { return &m_equalizer; }
     ColorBook *colors() { return &m_colors; }
     LyricMaker *lyricMaker() { return &m_lyricMaker; }
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
@@ -201,6 +204,7 @@ private:
 
     QString m_home;
     Preferences m_preferences;
+    Equalizer m_equalizer{&m_preferences};
     TaskPool m_pool;
     TrackCache m_cache;
     WatchLog m_watched;

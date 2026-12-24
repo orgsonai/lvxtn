@@ -4,6 +4,7 @@
 #include "Sections.h"
 
 #include <QObject>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 #include <QPointF>
@@ -91,6 +92,8 @@ public:
     // ファイルの一部だけを、1 曲として鳴らす。位置と長さは、その曲の頭から数える。end が 0 なら最後まで
     Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end);
     Q_INVOKABLE void setGain(double gain);
+    // 帯ごとの量（dB）。空なら切。鳴っている途中で替えても、音は途切れない
+    Q_INVOKABLE void setEqualizer(const QVariantList &gains, double headroom);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
@@ -172,6 +175,9 @@ private:
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
     void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
+    QByteArray equalizerChain(const QList<double> &gains, double headroom) const;
+    void shapeSound();
+    void refreshEqualizer();
     void updateTimes();
     void updateEnded();
     void updateVideoSize();
@@ -229,6 +235,13 @@ private:
     bool m_flipV = false;
     QByteArray m_filter;   // 今かけている反転
     double m_speed = 1;
+    QList<double> m_gains;   // イコライザー。空なら切
+    double m_headroom = 0;
+    QList<double> m_sentGains; // 部品へ送ってある値
+    double m_sentHeadroom = 0;
+    QTimer m_shaping;
+    bool m_chained = false;  // イコライザーの部品を挟んである
+    bool m_chainOld = false; // 部品の最初の値が、今の値と違う
     QVariantList m_audioTracks;
     QVariantList m_subtitles;
     int m_audioTrack = 0;

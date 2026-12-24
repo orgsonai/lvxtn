@@ -1,5 +1,6 @@
 #include "MpvPlayer.h"
 
+#include "Equalizer.h"
 #include "MediaKind.h"
 
 #include <QDebug>
@@ -38,6 +39,8 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
         m_error = tr("再生の部品（libmpv）を始められませんでした。");
         return;
     }
+    connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
+
     mpv_handle *mpv = m_core->handle();
     mpv_observe_property(mpv, 0, "pause", MPV_FORMAT_FLAG);
     mpv_observe_property(mpv, 0, "eof-reached", MPV_FORMAT_FLAG);
@@ -120,6 +123,7 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     m_sectionTarget = -1;
     stopLoop();
     m_queued = false; // 読み込むと、待っていたものは消える
+    refreshEqualizer();
     m_advancing = false;
     if (!discDevice.isEmpty()) {
         const QByteArray device = QFile::encodeName(discDevice);
@@ -149,6 +153,79 @@ void MpvPlayer::setGain(double gain)
 {
     if (m_core && m_loaded)
         mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &gain);
+}
+
+QByteArray MpvPlayer::equalizerChain(const QList<double> &gains, double headroom) const
+{
+    // 16 kHz の帯は、間引かれた音（22 kHz など）では作れない。その時だけ細かい刻みへ直してからかける
+    QByteArray chain = "@eq:lavfi=[aformat=sample_rates=44100|48000|88200|96000|176400|192000|352800|384000,volume@all="
+        + QByteArray::number(headroom, 'f', 1) + "dB";
+    const QList<double> &bands = Equalizer::bands();
+    for (qsizetype i = 0; i < bands.size(); ++i) {
+        chain += ",equalizer@b" + QByteArray::number(i) + "=f=" + QByteArray::number(bands[i]) + ":t=o:w=1:g="
+            + QByteArray::number(gains.value(i), 'f', 1);
+    }
+    return chain + "]";
+}
+
+void MpvPlayer::setEqualizer(const QVariantList &wanted, double headroom)
+{
+    QList<double> gains;
+    for (const QVariant &gain : wanted)
+        gains << gain.toDouble();
+    if (gains.isEmpty())
+        headroom = 0;
+    if (gains == m_gains && headroom == m_headroom)
+        return;
+    m_gains = gains;
+    m_headroom = headroom;
+    m_chainOld = true;
+    if (!m_loaded) {
+        refreshEqualizer();
+        return;
+    }
+    // 部品を作り直すと、鳴っている音が一瞬飛ぶ。中の値だけを替え、部品は次の曲の頭で作り直す
+    if (!m_chained) {
+        m_chained = true;
+        m_sentGains.fill(0, Equalizer::bands().size());
+        m_sentHeadroom = 0;
+        command({"af", "set", equalizerChain(m_sentGains, 0)});
+        m_shaping.start(250); // 部品は、次の音が通った時に組み上がる。値を送れるのはその後
+    } else if (!m_shaping.isActive()) {
+        m_shaping.start(20);
+    }
+}
+
+// 今の値へ少しずつ近づける。一度に大きく変えると、そこで波形に段が付いて「プチッ」と鳴る
+void MpvPlayer::shapeSound()
+{
+    m_shaping.setInterval(20);
+    bool more = false;
+    const auto approach = [this, &more](double &sent, double wanted, const QByteArray &name, const QByteArray &part) {
+        if (sent == wanted)
+            return;
+        sent += std::clamp(wanted - sent, -1.0, 1.0);
+        more = more || sent != wanted;
+        command({"af-command", "eq", name, QByteArray::number(sent, 'f', 1) + (name == "volume" ? "dB" : ""), part});
+    };
+    if (m_loaded && m_chained) {
+        approach(m_sentHeadroom, m_headroom, "volume", "volume@all");
+        for (qsizetype i = 0; i < m_sentGains.size(); ++i)
+            approach(m_sentGains[i], m_gains.value(i), "gain", "equalizer@b" + QByteArray::number(i));
+    }
+    if (!more)
+        m_shaping.stop();
+}
+
+void MpvPlayer::refreshEqualizer()
+{
+    if (!std::exchange(m_chainOld, false))
+        return;
+    m_shaping.stop();
+    m_chained = !m_gains.isEmpty();
+    m_sentGains = m_gains;
+    m_sentHeadroom = m_headroom;
+    command({"af", "set", m_chained ? equalizerChain(m_gains, m_headroom) : QByteArray()});
 }
 
 void MpvPlayer::setHardware(bool on)
@@ -613,6 +690,7 @@ void MpvPlayer::processEvents()
                 break;
             m_queued = false;
             m_part = m_nextPart;
+            refreshEqualizer();
             char *path = mpv_get_property_string(m_core->handle(), "path");
             m_advancedTo = path ? QFile::decodeName(path) : QString();
             mpv_free(path);

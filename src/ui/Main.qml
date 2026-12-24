@@ -40,6 +40,8 @@ ApplicationWindow {
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
     property ImageState look: null // 今のタブの画像か動画の見せ方
     property string makingAt: "" // 作り始めた時に画面にあったもの
+    readonly property var sound: ({ gains: core.equalizer.on ? core.equalizer.gains : [], headroom: core.equalizer.headroom })
+    onSoundChanged: music.setEqualizer(sound.gains, sound.headroom)
     readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
@@ -216,6 +218,11 @@ ApplicationWindow {
         case "video.back": movie?.seekBy(-prefs["video.step"]); break
         case "video.forward": movie?.seekBy(prefs["video.step"]); break
         case "video.tracks": side = side === "tracks" ? "" : "tracks"; break
+        case "sound.open": side = side === "sound" ? "" : "sound"; break
+        case "sound.equalizer":
+            core.equalizer.on = !core.equalizer.on
+            flash.show(core.equalizer.on ? qsTr("イコライザー: 入") : qsTr("イコライザー: 切"))
+            break
         case "color.open": side = side === "color" ? "" : "color"; break
         case "color.compare": comparing = true; break // 離すと戻る
         case "video.nextSubtitle": stepTrack("subtitle"); break
@@ -768,6 +775,7 @@ ApplicationWindow {
                             subtitleFont: window.prefs["subtitle.font"]
                             keepPitch: window.prefs["video.keepPitch"]
                             enhance: window.prefs["video.enhance"]
+                            sound: window.sound
                             subtitleScale: window.prefs["subtitle.scale"]
                             subtitlePosition: window.prefs["subtitle.position"]
                             look: tab.look
@@ -1117,6 +1125,19 @@ ApplicationWindow {
             }
         }
 
+        SoundPanel {
+            anchors.right: parent.right
+            anchors.bottom: bar.top
+            width: Math.min(380, parent.width)
+            height: screen.width >= 640 ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            visible: window.side === "sound" && !window.editing && !window.settingsShown
+            equalizer: core.equalizer
+            preferences: core.preferences
+            onClosed: {
+                window.side = ""
+                stage.forceActiveFocus()
+            }
+        }
         ColorPanel {
             id: colors
             readonly property bool beside: visible && screen.width >= 640
@@ -1265,6 +1286,8 @@ ApplicationWindow {
             look: window.editing ? null : window.look
             animation: window.editing ? null : window.animation
             colorful: window.tint !== null && !window.editing
+            sound: window.barPlayer !== null && (core.barIsVideo || core.hasMusic)
+            shaped: core.equalizer.on
             colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen
             viewingImage: core.kind === "image" && !window.editing

@@ -56,6 +56,8 @@ QList<Actions::Action> Actions::defaults()
         {text("file.previous"), text("前のファイル"), Common, {key(Qt::Key_PageUp)}},
         {text("shot.seen"), text("スクリーンショット（見たまま）"), Common, {key(Qt::Key_P)}},
         {text("shot.original"), text("スクリーンショット（元の画）"), Common, {key(Qt::Key_P, shift)}},
+        {text("sound.open"), text("音の調整を出す / 隠す"), Common, {key(Qt::Key_E, ctrl)}},
+        {text("sound.equalizer"), text("イコライザーを入れる / 切る"), Common, {}},
         {text("color.open"), text("色の調整を出す / 隠す"), Common, {key(Qt::Key_C)}},
         {text("color.compare"), text("押している間、元の色を見る"), Common, {key(Qt::Key_C, shift)}},
         {text("music.toggle"), text("音楽を再生 / 一時停止"), Common, {}},

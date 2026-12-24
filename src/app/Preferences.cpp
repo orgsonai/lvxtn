@@ -84,6 +84,8 @@ const QList<Item> &table()
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
+        {"eq.on", "", "", "", false, {}},
+        {"eq.gains", "", "", "", QString(), {}}, // 帯ごとの量。中身は Equalizer が読む
     };
     return items;
 }
