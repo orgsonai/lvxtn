@@ -13,6 +13,7 @@ Rectangle {
     required property var session
     readonly property var list: session.list
     readonly property var prefs: session.preferences.values
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal done
     signal picked(bool listing)
     signal run(string action)
@@ -43,6 +44,7 @@ Rectangle {
             Layout.rightMargin: 6
             Layout.topMargin: 2
             session: pane.session
+            placer: pane.placer
             listing: true
             onPicked: listing => pane.picked(listing)
         }

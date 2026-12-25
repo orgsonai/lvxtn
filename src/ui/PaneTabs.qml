@@ -9,9 +9,11 @@ RowLayout {
 
     required property var session
     property bool listing: false // プレイリストを出している
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal picked(bool listing)
 
     spacing: 0
+    Grip { placer: tabs.placer }
     FlatButton {
         text: qsTr("フォルダ")
         on: !tabs.listing

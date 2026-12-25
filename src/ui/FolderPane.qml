@@ -11,6 +11,7 @@ Rectangle {
     id: pane
 
     required property var session
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal done // 画面へ戻る
     function askPlace() { places.begin() }
     signal searchAsked // 曲を探したい
@@ -30,6 +31,7 @@ Rectangle {
             Layout.rightMargin: 6
             Layout.topMargin: 2
             session: pane.session
+            placer: pane.placer
             onPicked: listing => pane.picked(listing)
         }
         RowLayout {
@@ -37,6 +39,7 @@ Rectangle {
             Layout.leftMargin: 6
             Layout.rightMargin: 6
             spacing: 0
+            Grip { placer: pane.placer }
             FlatButton {
                 text: qsTr("上のフォルダへ")
                 glyph: "M12 19V6M6 12l6-6 6 6"

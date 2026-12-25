@@ -15,6 +15,7 @@ Rectangle {
     property var options: photo.saveOptions()
     readonly property string kind: photo.pickedKind || photo.tool // 選んだもの、無ければこれから置くもの
     readonly property bool hides: kind === "blur" || kind === "mosaic"
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal run(string action)
     signal done // 文字の欄などを離れて、キー操作を画面へ戻す
 
@@ -82,6 +83,7 @@ Rectangle {
 
             RowLayout {
                 spacing: 0
+                Grip { placer: panel.placer }
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("編集")

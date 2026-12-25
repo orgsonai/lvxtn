@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Lvxtn
 
-// 欄を置く所。左・右に付けるか、浮かせる。欄はこれに重ねて置き、見出しを引くと動く
+// 欄を置く所。左・右に付けるか、浮かせる。欄はこれに重ねて置き、見出しに Grip を付けると、引いて動かせる
 Item {
     id: placer
 
@@ -13,7 +13,7 @@ Item {
     property bool sheet: false     // 窓が細くて選べない時。大きさは sheetSize で、右下に出す
     property size sheetSize
     property bool movable: true
-    property real grip: Theme.target // 見出しの高さ
+    property point pointed         // 引いている所（Grip から）
     signal placed(string place, string spot)
 
     property bool moving: false
@@ -21,7 +21,7 @@ Item {
     readonly property string now: sheet ? "sheet" : moving ? "float" : place
     readonly property bool docked: now === "left" || now === "right"
     // 離すと付く側
-    readonly property string near: !moving ? "" : mover.at.x < room.x + 24 ? "left" : mover.at.x > room.x + room.width - 24 ? "right" : ""
+    readonly property string near: !moving ? "" : pointed.x < room.x + 24 ? "left" : pointed.x > room.x + room.width - 24 ? "right" : ""
 
     function kept(box: rect): rect {
         const w = Math.max(Math.min(240, room.width), Math.min(room.width, box.width))
@@ -77,34 +77,6 @@ Item {
             visible: !placer.sheet
             color: "transparent"
             border.color: Theme.line
-        }
-        Item {
-            width: parent.width
-            height: placer.grip
-            DragHandler {
-                id: mover
-                property point at: centroid.scenePosition
-                property point last
-                target: null
-                enabled: placer.movable && !placer.sheet
-                dragThreshold: 6 // 中のスクロールより先に始める
-                grabPermissions: PointerHandler.CanTakeOverFromAnything
-                onActiveChanged: {
-                    if (active) {
-                        last = centroid.scenePressPosition
-                        placer.begin()
-                    } else if (placer.moving) {
-                        placer.finish(placer.near)
-                    }
-                }
-                onAtChanged: {
-                    if (!active || !placer.moving)
-                        return
-                    const box = placer.live
-                    placer.live = placer.kept(Qt.rect(box.x + at.x - last.x, box.y + at.y - last.y, box.width, box.height))
-                    last = at
-                }
-            }
         }
         // 浮かせている時の、大きさを変える角
         Item {

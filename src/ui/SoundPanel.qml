@@ -13,6 +13,7 @@ Rectangle {
     required property var preferences
     property var outputs: []       // つながっている音の出口: [{value, label}]
     property string output: "auto" // 今使っているもの
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal closed
 
     implicitHeight: body.implicitHeight + 24
@@ -42,6 +43,7 @@ Rectangle {
             spacing: 2
 
             RowLayout {
+                Grip { placer: panel.placer }
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("音")

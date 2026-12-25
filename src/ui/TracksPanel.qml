@@ -13,6 +13,7 @@ Rectangle {
     required property MpvPlayer player
     required property var view        // VideoView
     required property var preferences
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal closed
 
     implicitHeight: body.implicitHeight + 24
@@ -70,8 +71,9 @@ Rectangle {
             columnSpacing: 12
             rowSpacing: 6
 
-            Label { text: qsTr("字幕") }
+            Label { text: qsTr("字幕"); Grip { placer: panel.placer } }
             RowLayout {
+                Grip { placer: panel.placer }
                 Choice {
                     Layout.fillWidth: true
                     Accessible.name: qsTr("字幕")

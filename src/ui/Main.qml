@@ -1414,6 +1414,7 @@ ApplicationWindow {
         FolderPane {
             id: pane
             anchors.fill: listPlace
+            placer: listPlace
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
             visible: window.paneShown && !window.searchingSongs && !window.listing
@@ -1431,6 +1432,7 @@ ApplicationWindow {
         QueuePane {
             id: queue
             anchors.fill: listPlace
+            placer: listPlace
             session: core
             visible: window.paneShown && !window.searchingSongs && window.listing
             HoverHandler { id: queueHover }
@@ -1442,6 +1444,7 @@ ApplicationWindow {
         LibraryPane {
             id: library
             anchors.fill: pane
+            placer: listPlace
             session: core
             visible: window.paneShown && window.searchingSongs
             HoverHandler { id: libraryHover }
@@ -1531,7 +1534,6 @@ ApplicationWindow {
             spot: window.prefs["panel.spot"]
             room: Qt.rect(screen.x, ceiling, screen.width, stage.floor - ceiling)
             dockWidth: 380
-            grip: Theme.target + 12
             sheet: screen.width < 640
             sheetSize: panel === editor ? Qt.size(room.width, Math.min(editor.implicitHeight, room.height * 0.55)) // 絵が見えるように半分まで
                                         : Qt.size(Math.min(380, room.width), Math.min(panel?.implicitHeight ?? 0, room.height))
@@ -1543,6 +1545,7 @@ ApplicationWindow {
         TracksPanel {
             id: tracks
             anchors.fill: panelPlace
+            placer: panelPlace
             visible: window.side === "tracks" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
             view: visible ? window.videoView() : null
@@ -1556,6 +1559,7 @@ ApplicationWindow {
         SectionsPanel {
             id: parts
             anchors.fill: panelPlace
+            placer: panelPlace
             visible: window.side === "sections" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
             view: visible ? window.videoView() : null
@@ -1571,6 +1575,7 @@ ApplicationWindow {
         SoundPanel {
             id: soundPane
             anchors.fill: panelPlace
+            placer: panelPlace
             visible: window.side === "sound" && !window.editing && !window.settingsShown
             equalizer: core.equalizer
             outputs: window.outputs
@@ -1588,6 +1593,7 @@ ApplicationWindow {
         ColorPanel {
             id: colors
             anchors.fill: panelPlace
+            placer: panelPlace
             visible: window.side === "color" && !window.editing && window.tint !== null && !window.settingsShown
             tint: window.tint
             book: core.colors
@@ -1603,6 +1609,7 @@ ApplicationWindow {
         EditPanel {
             id: editor
             anchors.fill: panelPlace
+            placer: panelPlace
             visible: window.editing && !window.settingsShown && !window.batching
             photo: core.photo
             onRun: action => window.run(action)

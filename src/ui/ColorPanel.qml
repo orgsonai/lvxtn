@@ -14,6 +14,7 @@ Rectangle {
     required property var preferences
     required property var book // ColorBook
     property bool comparing: compare.pressed
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal closed
     signal failed(string reason)
     signal profilePicked(url file) // 空なら外す
@@ -68,6 +69,7 @@ Rectangle {
             spacing: 2
 
             RowLayout {
+                Grip { placer: panel.placer }
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("色")

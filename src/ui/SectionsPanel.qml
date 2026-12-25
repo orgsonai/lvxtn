@@ -16,6 +16,7 @@ Rectangle {
     readonly property var progress: view ? book.searching[view.path] : undefined // 調べていなければ undefined
     signal picked(int index)
     signal addAsked
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     signal closed
 
     function rename(start: real, title: string) {
@@ -42,6 +43,7 @@ Rectangle {
         y: 12
         width: parent.width - 28
         height: Theme.target
+        Grip { placer: panel.placer }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("区切り")

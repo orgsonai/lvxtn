@@ -12,6 +12,7 @@ Rectangle {
     id: pane
 
     required property var session
+    property Placer placer: null // 見出しを引いて動かす、置き場所
     readonly property var library: session.library
     signal done     // 曲を鳴らした
     signal closed   // フォルダの一覧へ戻る
@@ -43,6 +44,7 @@ Rectangle {
             Layout.rightMargin: 6
             Layout.topMargin: 2
             spacing: 0
+            Grip { placer: pane.placer }
             FlatButton {
                 visible: pane.library.inside !== ""
                 text: qsTr("戻る")
