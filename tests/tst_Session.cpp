@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -69,6 +70,33 @@ private slots:
         QVERIFY(m_session->path().endsWith(QStringLiteral("b.jpg")));
         QVERIFY(asked().isEmpty());
         QVERIFY(m_session->musicPlaying());
+    }
+
+    void showsTwoPages()
+    {
+        const QString folder = at(QStringLiteral("本"));
+        QVERIFY(QDir().mkpath(folder));
+        QImage tall(4, 6, QImage::Format_RGB32);
+        tall.fill(Qt::white);
+        const auto page = [&](int number) { return folder + QStringLiteral("/%1.png").arg(number); };
+        for (int i = 1; i <= 5; ++i)
+            QVERIFY(tall.save(page(i)));
+        Session &s = *m_session;
+        s.open(page(1));
+        QCOMPARE(s.pageOf(page(1)), page(1)); // 初めは 1 枚ずつ
+        s.preferences()->set(QStringLiteral("image.spread"), QStringLiteral("spread"));
+        QCOMPARE(s.pageOf(page(1)), Spread::join(page(1), page(2)));
+        s.openNeighbor(1, true);
+        QCOMPARE(s.path(), page(3));
+        s.openNeighbor(1); // 画像でないものも含めて進む時も同じ
+        QCOMPARE(s.path(), page(5));
+        QCOMPARE(s.pageOf(page(5)), page(5));
+        s.openNeighbor(-1, true);
+        QCOMPARE(s.path(), page(3));
+        s.openNeighbor(-1, true, true); // 1 枚だけずらす
+        QCOMPARE(s.path(), page(2));
+        s.preferences()->set(QStringLiteral("image.pageWay"), QStringLiteral("left"));
+        QCOMPARE(s.pageOf(page(2)), Spread::join(page(3), page(2)));
     }
 
     void slidesGoRound()

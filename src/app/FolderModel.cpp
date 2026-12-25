@@ -1,5 +1,7 @@
 #include "FolderModel.h"
 
+#include "Book.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QUrl>
@@ -22,9 +24,20 @@ QString FolderModel::name() const
     return last.isEmpty() ? m_path : last;
 }
 
+bool FolderModel::packed() const
+{
+    return Book::isBook(m_path);
+}
+
 QList<FolderModel::Row> FolderModel::read(const QString &folder)
 {
     QList<Row> rows;
+    if (Book::isBook(folder)) {
+        const qint64 stamp = QFileInfo(folder).lastModified().toMSecsSinceEpoch();
+        for (const QString &path : Book::images(folder))
+            rows.append({path.mid(folder.size() + 1), path, MediaKind::Image, stamp});
+        return rows; // もう名前順に並んでいる
+    }
     const QFileInfoList found = QDir(folder).entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot);
     for (const QFileInfo &info : found) {
         const MediaKind kind = info.isDir() ? MediaKind::Folder : Media::kindOfName(info.fileName());
@@ -106,7 +119,7 @@ void FolderModel::show()
 QString FolderModel::neighbor(const QString &path, int step, MediaKind kind) const
 {
     const auto fits = [kind](const Row &row) {
-        return row.kind != MediaKind::Folder && (kind == MediaKind::Other || row.kind == kind);
+        return row.kind != MediaKind::Folder && row.kind != MediaKind::Book && (kind == MediaKind::Other || row.kind == kind);
     };
     qsizetype at = -1;
     for (qsizetype i = 0; i < m_shown.size(); ++i) {

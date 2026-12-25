@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-enum class MediaKind { Other, Folder, Image, Video, Audio, Playlist, Disc };
+enum class MediaKind { Other, Folder, Book, Image, Video, Audio, Playlist, Disc };
 
 namespace Media {
 

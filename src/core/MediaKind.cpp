@@ -35,6 +35,7 @@ MediaKind kindOfName(const QString &fileName)
         "mxf y4m nut dv");
     static const QSet<QString> playlists = set("m3u8 m3u cue");
     static const QSet<QString> discs = set("iso");
+    static const QSet<QString> books = set("zip cbz"); // フォルダのように開く
 
     const QString suffix = QFileInfo(fileName).suffix().toLower();
     if (images.contains(suffix))
@@ -47,6 +48,8 @@ MediaKind kindOfName(const QString &fileName)
         return MediaKind::Playlist;
     if (discs.contains(suffix))
         return MediaKind::Disc;
+    if (books.contains(suffix))
+        return MediaKind::Book;
     return MediaKind::Other;
 }
 
@@ -65,6 +68,8 @@ QString kindName(MediaKind kind)
     switch (kind) {
     case MediaKind::Folder:
         return QStringLiteral("folder");
+    case MediaKind::Book:
+        return QStringLiteral("book");
     case MediaKind::Image:
         return QStringLiteral("image");
     case MediaKind::Video:

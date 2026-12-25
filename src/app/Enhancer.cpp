@@ -1,7 +1,9 @@
 #include "Enhancer.h"
 
+#include "Book.h"
 #include "PictureCache.h"
 #include "ReadAhead.h"
+#include "Spread.h"
 #include "Wire.h"
 
 #include <QCoreApplication>
@@ -29,12 +31,13 @@ QString modelFolder()
 
 QSize sizeOf(const QString &path)
 {
-    QImageReader reader(path);
-    reader.setDecideFormatFromContent(true);
-    if (reader.supportsAnimation() && reader.imageCount() != 1)
-        return {}; // 動く画像は、そのまま出す
-    const QSize size = reader.size();
-    return reader.transformation() & QImageIOHandler::TransformationRotate90 ? size.transposed() : size;
+    if (Spread::split(path).size() == 1 && Book::of(path).isEmpty()) {
+        QImageReader reader(path);
+        reader.setDecideFormatFromContent(true);
+        if (reader.supportsAnimation() && reader.imageCount() != 1)
+            return {}; // 動く画像は、そのまま出す
+    }
+    return PictureCache::sizeOf(path);
 }
 
 } // namespace

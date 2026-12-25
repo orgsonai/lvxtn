@@ -1,26 +1,29 @@
 #include "PictureCache.h"
 
+#include "Book.h"
 #include "ReadAhead.h"
+#include "Spread.h"
 
 #include <QColorSpace>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
+#include <QPainter>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace {
 
-QImage decode(const QString &path, QString *error)
+QImage decodeOne(const QString &path, QString *error)
 {
-    QImageReader reader(path);
-    reader.setAutoTransform(true); // 撮った向きに合わせる
-    reader.setDecideFormatFromContent(true); // 拡張子が違っていても開く
-    QImage image = reader.read();
+    Book::Reader reader(path);
+    reader->setAutoTransform(true); // 撮った向きに合わせる
+    QImage image = reader->read();
     if (image.isNull()) {
-        *error = reader.errorString();
+        *error = reader->errorString();
         return {};
     }
     // 写真に入っている色の決まり（Display P3 や Adobe RGB）を、画面の標準の色に直す
@@ -28,6 +31,42 @@ QImage decode(const QString &path, QString *error)
         image.convertToColorSpace(QColorSpace(QColorSpace::SRgb));
     // GPU へそのまま渡せる形。画面の側で変えると、めくるたびに引っかかる
     return image.convertToFormat(image.hasAlphaChannel() ? QImage::Format_RGBA8888_Premultiplied : QImage::Format_RGBX8888);
+}
+
+// 2 枚を並べた時の、高い方に高さを揃えた幅
+int widthAt(const QSize &size, int height)
+{
+    return std::max(1, int(std::lround(double(size.width()) * height / size.height())));
+}
+
+QImage decode(const QString &path, QString *error)
+{
+    const QStringList parts = Spread::split(path);
+    const QImage left = decodeOne(parts.first(), error);
+    if (parts.size() == 1)
+        return left;
+    const QImage right = decodeOne(parts.at(1), error);
+    if (left.isNull() || right.isNull()) {
+        if (!left.isNull() || !right.isNull())
+            error->clear(); // 片方だけでも見せる
+        return left.isNull() ? right : left;
+    }
+    const int height = std::max(left.height(), right.height());
+    const int middle = widthAt(left.size(), height);
+    const bool clear = left.hasAlphaChannel() || right.hasAlphaChannel();
+    QImage page(middle + widthAt(right.size(), height), height,
+                clear ? QImage::Format_RGBA8888_Premultiplied : QImage::Format_RGBX8888);
+    if (page.isNull())
+        return left; // 大きすぎて置けない
+    page.fill(clear ? Qt::transparent : Qt::black);
+    QPainter painter(&page);
+    const auto fitted = [height](const QImage &image) {
+        return image.height() == height
+            ? image : image.scaled(widthAt(image.size(), height), height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    };
+    painter.drawImage(0, 0, fitted(left));
+    painter.drawImage(middle, 0, fitted(right));
+    return page;
 }
 
 } // namespace
@@ -52,9 +91,49 @@ PictureCache &PictureCache::shared()
 
 QString PictureCache::key(const QString &path)
 {
-    const QFileInfo file(path);
-    return path + QLatin1Char('\n') + QString::number(file.lastModified().toMSecsSinceEpoch()) + QLatin1Char('\n')
-        + QString::number(file.size());
+    QString all = path;
+    for (const QString &part : Spread::split(path)) {
+        const QString book = Book::of(part);
+        const QFileInfo file(book.isEmpty() ? part : book);
+        all += QLatin1Char('\n') + QString::number(file.lastModified().toMSecsSinceEpoch()) + QLatin1Char('\n')
+            + QString::number(file.size());
+    }
+    return all;
+}
+
+QSize PictureCache::sizeOf(const QString &path)
+{
+    // 見開きの組み合わせを決めるのに、めくるたびに要る
+    static QMutex lock;
+    static QHash<QString, QSize> known;
+    const QStringList parts = Spread::split(path);
+    if (parts.size() > 1) {
+        const QSize left = sizeOf(parts.at(0));
+        const QSize right = sizeOf(parts.at(1));
+        if (left.isEmpty() || right.isEmpty())
+            return left.isEmpty() ? right : left;
+        const int height = std::max(left.height(), right.height());
+        return {widthAt(left, height) + widthAt(right, height), height};
+    }
+    const QString id = key(path);
+    {
+        const QMutexLocker locker(&lock);
+        if (const auto it = known.constFind(id); it != known.cend())
+            return *it;
+    }
+    const auto measure = [&path](bool headOnly) {
+        Book::Reader reader(path, headOnly);
+        const QSize size = reader->size();
+        return reader->transformation() & QImageIOHandler::TransformationRotate90 ? size.transposed() : size;
+    };
+    QSize size = measure(true);
+    if (!size.isValid() && !Book::of(path).isEmpty())
+        size = measure(false); // 頭だけでは分からない形式
+    const QMutexLocker locker(&lock);
+    if (known.size() > 20000)
+        known.clear();
+    known.insert(id, size);
+    return size;
 }
 
 QImage PictureCache::get(const QString &path, QString *error)
@@ -106,7 +185,7 @@ void PictureCache::around(const QStringList &files, int current, int direction, 
         const QStringList near = files.mid(first, current - first + reach + 1);
         QList<qint64> sizes;
         for (const QString &path : near) {
-            const QSize size = QImageReader(path).size();
+            const QSize size = sizeOf(path);
             sizes << (size.isValid() ? qint64(size.width()) * size.height() * 4 : 0);
         }
         const ReadAhead::Plan plan = ReadAhead::plan(int(current - first), direction, sizes, {}, settings);

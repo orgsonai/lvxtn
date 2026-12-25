@@ -667,6 +667,22 @@
             <source>押している間、描き直す前を見る</source>
             <translation>Hold to see the picture before the AI</translation>
         </message>
+        <message>
+            <source>1 枚だけ次へずらす（2 枚並べている時）</source>
+            <translation>Move on by one picture (when showing two)</translation>
+        </message>
+        <message>
+            <source>1 枚だけ前へずらす（2 枚並べている時）</source>
+            <translation>Move back by one picture (when showing two)</translation>
+        </message>
+        <message>
+            <source>1 枚ずつ / 2 枚並べる / 表紙だけ 1 枚</source>
+            <translation>One at a time / Two side by side / Cover alone</translation>
+        </message>
+        <message>
+            <source>右へめくる / 左へめくる</source>
+            <translation>Read left to right / Right to left</translation>
+        </message>
     </context>
     <context>
         <name>AddToListMenu</name>
@@ -2059,6 +2075,30 @@
             <source>AI で描き直す: イラスト</source>
             <translation>AI: illustration</translation>
         </message>
+        <message>
+            <source>1 枚ずつ</source>
+            <translation>One at a time</translation>
+        </message>
+        <message>
+            <source>2 枚並べる</source>
+            <translation>Two side by side</translation>
+        </message>
+        <message>
+            <source>2 枚並べる（1 枚目は表紙）</source>
+            <translation>Two side by side (cover alone)</translation>
+        </message>
+        <message>
+            <source>右へめくる</source>
+            <translation>Left to right</translation>
+        </message>
+        <message>
+            <source>左へめくる（左の矢印キーが次）</source>
+            <translation>Right to left (left arrow is next)</translation>
+        </message>
+        <message>
+            <source>ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。</source>
+            <translation>Pictures inside a ZIP cannot be changed. Extract it and open the folder instead.</translation>
+        </message>
     </context>
     <context>
         <name>MpvPlayer</name>
@@ -3068,6 +3108,42 @@
             <source>残す</source>
             <translation>Keep it</translation>
         </message>
+        <message>
+            <source>2 枚を並べて見る</source>
+            <translation>Show two pictures side by side</translation>
+        </message>
+        <message>
+            <source>縦長の画像が続く時だけ並べます。横長の画像は 1 枚で出します。</source>
+            <translation>Only pairs up tall pictures that follow each other. Wide pictures are shown alone.</translation>
+        </message>
+        <message>
+            <source>1 枚ずつ</source>
+            <translation>One at a time</translation>
+        </message>
+        <message>
+            <source>2 枚並べる</source>
+            <translation>Two side by side</translation>
+        </message>
+        <message>
+            <source>2 枚並べる（1 枚目は表紙）</source>
+            <translation>Two side by side (cover alone)</translation>
+        </message>
+        <message>
+            <source>めくる向き</source>
+            <translation>Page direction</translation>
+        </message>
+        <message>
+            <source>「左へ」では、左の矢印キーが次になり、並べた 2 枚は右から読む順になります。</source>
+            <translation>With “Right to left”, the left arrow key goes to the next picture and pairs are read from the right.</translation>
+        </message>
+        <message>
+            <source>右へ</source>
+            <translation>Left to right</translation>
+        </message>
+        <message>
+            <source>左へ</source>
+            <translation>Right to left</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>
@@ -3180,6 +3256,10 @@
         <message>
             <source>%1 を開けませんでした（%2）</source>
             <translation>%1 could not be opened (%2)</translation>
+        </message>
+        <message>
+            <source>中に、開ける画像がありません: %1</source>
+            <translation>No pictures to open inside: %1</translation>
         </message>
     </context>
     <context>

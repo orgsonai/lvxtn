@@ -40,6 +40,15 @@ private slots:
         QVERIFY(actions.lookup(Actions::Music, Actions::fromKey(Qt::Key_Left, 0)).isEmpty());
     }
 
+    void turnsTheArrows()
+    {
+        QCOMPARE(Actions::turned(id("image.next"), id("Right")), id("image.previous"));
+        QCOMPARE(Actions::turned(id("image.previousOne"), id("Shift+Left")), id("image.nextOne"));
+        QCOMPARE(Actions::turned(id("image.next"), id("WheelDown")), id("image.next"));
+        QCOMPARE(Actions::turned(id("video.back"), id("Left")), id("video.back"));
+        QCOMPARE(Actions::turned(id("image.nextFrame"), id("Right")), id("image.nextFrame"));
+    }
+
     void defaultsDoNotCollide()
     {
         const Actions actions;

@@ -9,6 +9,7 @@ endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 OpenGL DBus ShaderTools LinguistTools Test)
 find_package(PkgConfig REQUIRED)
+find_package(ZLIB REQUIRED) # ZIP・CBZ の中を読む
 # 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
 
@@ -21,6 +22,7 @@ set(LVXTN_APP_ID com.zerotoship.lvxtn)
 qt_add_library(lvxtn_core STATIC
     src/core/Actions.cpp src/core/Actions.h
     src/core/Apng.cpp src/core/Apng.h
+    src/core/Book.cpp src/core/Book.h
     src/core/Cue.cpp src/core/Cue.h
     src/core/CubeLut.cpp src/core/CubeLut.h
     src/core/EncodePlan.cpp src/core/EncodePlan.h
@@ -36,6 +38,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/SectionSearch.cpp src/core/SectionSearch.h
     src/core/Sections.cpp src/core/Sections.h
     src/core/Shuffle.cpp src/core/Shuffle.h
+    src/core/Spread.cpp src/core/Spread.h
     src/core/UpscalePlan.cpp src/core/UpscalePlan.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/ColorBook.cpp src/app/ColorBook.h
@@ -64,7 +67,7 @@ qt_add_library(lvxtn_core STATIC
 )
 target_include_directories(lvxtn_core PUBLIC src/core src/app src/enhance)
 target_compile_definitions(lvxtn_core PRIVATE LVXTN_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/src/enhance/models")
-target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui)
+target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui PRIVATE ZLIB::ZLIB)
 
 qt_add_executable(lvxtn src/main.cpp)
 set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -124,7 +127,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

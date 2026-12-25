@@ -94,6 +94,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
     engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
+    engine.addImageProvider(QStringLiteral("inside"), new InsideProvider);
     engine.addImageProvider(QStringLiteral("better"), new BetterProvider);
     engine.addImageProvider(QStringLiteral("frame"), new FrameProvider);
     engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);

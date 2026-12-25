@@ -11,6 +11,7 @@
 #include "Preferences.h"
 #include "SectionBook.h"
 #include "Shuffle.h"
+#include "Spread.h"
 #include "SongDetails.h"
 #include "SongLibrary.h"
 #include "TaskPool.h"
@@ -21,6 +22,8 @@
 #include <QHash>
 #include <QTimer>
 #include <QUrl>
+
+#include <utility>
 
 class PlaylistModel;
 
@@ -37,6 +40,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString kind READ kind NOTIFY stageChanged)
     Q_PROPERTY(QString path READ path NOTIFY stageChanged)
     Q_PROPERTY(QString title READ title NOTIFY stageChanged)
+    Q_PROPERTY(bool packed READ packed NOTIFY stageChanged) // ZIP・CBZ の中の画像
     Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
@@ -76,6 +80,7 @@ public:
     QString kind() const;
     QString path() const { return m_tabs[m_current].path; }
     QString title() const { return titleOf(m_tabs[m_current]); }
+    bool packed() const;
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
     Preferences *preferences() { return &m_preferences; }
@@ -90,7 +95,8 @@ public:
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
     Q_INVOKABLE void makeLyrics();
     PhotoBatch *photoBatch() { return &m_photoBatch; }
-    Q_INVOKABLE QStringList images() const { return m_folder.shown(MediaKind::Image); } // 今の一覧の画像
+    // 今の一覧の画像。ZIP・CBZ の中のものは、書き出し元にできないので入れない
+    Q_INVOKABLE QStringList images() const { return m_folder.packed() ? QStringList() : m_folder.shown(MediaKind::Image); }
     PhotoEditor *photo() { return &m_photo; }
     SectionBook *sections() { return &m_sections; }
     bool hasMusic() const { return m_state.hasMusic; }
@@ -115,8 +121,10 @@ public:
     Q_INVOKABLE static bool isSubtitle(const QUrl &url);
     Q_INVOKABLE void showFolder(const QString &path);
     Q_INVOKABLE void showParentFolder();
-    // 同じフォルダの次・前。onlyImages なら画像だけ
-    Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false);
+    // 同じフォルダの次・前。onlyImages なら画像だけ。2 枚を並べている時は 2 枚ずつ進み、single なら 1 枚だけずらす
+    Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false, bool single = false);
+    // path を見ている時に、一度に出すもの。2 枚を並べる設定なら、次の画像とつないだ名前になる
+    Q_INVOKABLE QString pageOf(const QString &path) const;
 
     // スライドショー。startSlides で今の画像から始め、stepSlide で 1 枚進む。もう無ければ偽
     // 今の画像の前後を、先に読んでおく。画像を見ていなければ、読んだ分を捨てる
@@ -211,6 +219,9 @@ private:
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
     static QString titleOf(const Tab &tab);
     int rowOf(int id) const;
+    Spread spread() const;
+    // 先読みと高画質化に渡す並び。files の now 番目のまわりを、一度に出す分ごとにまとめる
+    std::pair<QStringList, int> pagesAround(const QStringList &files, int now) const;
     int besideRow(int row) const; // 隣のタブ。別の窓のものは飛ばす。無ければ -1
     Tab makeTab();
     void put(const QString &path, MediaKind kind);

@@ -138,7 +138,8 @@ Rectangle {
                     width: 44
                     height: 32
                     anchors.verticalCenter: parent.verticalCenter
-                    source: row.kind === "image" ? row.url + "#" + row.stamp // 中身が替わったら読み直す
+                    source: row.kind === "image" && pane.session.folder.packed ? "image://inside/" + encodeURIComponent(row.path)
+                            : row.kind === "image" ? row.url + "#" + row.stamp // 中身が替わったら読み直す
                             : row.kind === "video" ? "image://video/" + encodeURIComponent(row.path) : ""
                     sourceSize.width: 88
                     asynchronous: true

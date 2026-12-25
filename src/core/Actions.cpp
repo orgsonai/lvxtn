@@ -78,6 +78,10 @@ QList<Actions::Action> Actions::defaults()
 
         {text("image.next"), tr("次の画像"), Image, {key(Qt::Key_Right), fromWheel(-1, 0)}},
         {text("image.previous"), tr("前の画像"), Image, {key(Qt::Key_Left), fromWheel(1, 0)}},
+        {text("image.nextOne"), tr("1 枚だけ次へずらす（2 枚並べている時）"), Image, {key(Qt::Key_Right, shift)}},
+        {text("image.previousOne"), tr("1 枚だけ前へずらす（2 枚並べている時）"), Image, {key(Qt::Key_Left, shift)}},
+        {text("image.spread"), tr("1 枚ずつ / 2 枚並べる / 表紙だけ 1 枚"), Image, {key(Qt::Key_W)}},
+        {text("image.pageWay"), tr("右へめくる / 左へめくる"), Image, {key(Qt::Key_W, shift)}},
         {text("image.slideshow"), tr("スライドショーを始める / 止める"), Image, {key(Qt::Key_S)}},
         {text("image.zoomIn"), tr("拡大"), Image, {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
         {text("image.zoomOut"), tr("縮小"), Image, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
@@ -281,6 +285,18 @@ QString Actions::lookup(int context, const QString &input) const
             common = action.id;
     }
     return common;
+}
+
+QString Actions::turned(const QString &action, const QString &input)
+{
+    const QString last = input.section(QLatin1Char('+'), -1);
+    if (last != QLatin1String("Left") && last != QLatin1String("Right"))
+        return action; // ホイールや PageDown には、左右が無い
+    if (action.startsWith(QLatin1String("image.next")) && action != QLatin1String("image.nextFrame"))
+        return QStringLiteral("image.previous") + action.mid(10);
+    if (action.startsWith(QLatin1String("image.previous")) && action != QLatin1String("image.previousFrame"))
+        return QStringLiteral("image.next") + action.mid(14);
+    return action;
 }
 
 QStringList Actions::ids() const

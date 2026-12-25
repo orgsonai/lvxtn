@@ -118,10 +118,18 @@ ApplicationWindow {
         case "making.save": lyricPane.save(); break
         case "making.close": lyricPane.leave(); break
         case "image.batch":
+            if (core.folder.packed) {
+                core.message = qsTr("ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。")
+                break
+            }
             batching = true
             photos.begin(core.photo.record(), core.path)
             break
         case "edit.open":
+            if (core.packed) {
+                core.message = qsTr("ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。")
+                break
+            }
             if (animation)
                 core.message = qsTr("動く画像は、最初の 1 枚だけを編集します。")
             slideTab = -1
@@ -155,6 +163,23 @@ ApplicationWindow {
         case "edit.pan": break // 動かした分は drag() で渡す
         case "image.next": core.openNeighbor(1, true); break
         case "image.previous": core.openNeighbor(-1, true); break
+        case "image.nextOne": core.openNeighbor(1, true, true); break
+        case "image.previousOne": core.openNeighbor(-1, true, true); break
+        case "image.spread": {
+            if (held)
+                break
+            const kinds = ["single", "spread", "cover"]
+            const next = (kinds.indexOf(prefs[action]) + 1) % 3
+            core.preferences.set(action, kinds[next])
+            flash.show([qsTr("1 枚ずつ"), qsTr("2 枚並べる"), qsTr("2 枚並べる（1 枚目は表紙）")][next])
+            break
+        }
+        case "image.pageWay":
+            if (held)
+                break
+            core.preferences.set(action, prefs[action] === "right" ? "left" : "right")
+            flash.show(prefs[action] === "right" ? qsTr("右へめくる") : qsTr("左へめくる（左の矢印キーが次）"))
+            break
         case "play.toggle":
             if (animation && !core.hasMusic)
                 animation.playing = !animation.playing
@@ -431,7 +456,9 @@ ApplicationWindow {
     function dispatch(input: string): bool {
         if (settingsShown || batching)
             return false
-        const action = keymap.lookup(sceneNow(), input)
+        let action = keymap.lookup(sceneNow(), input)
+        if (prefs["image.pageWay"] === "left")
+            action = keymap.turned(action, input)
         if (action)
             run(action)
         return action !== ""
@@ -826,6 +853,10 @@ ApplicationWindow {
                             active: tab.kind === "image" && (tab.here || tab.apart)
                             sourceComponent: ImageView {
                                 source: tab.url
+                                page: {
+                                    window.prefs["image.spread"]; window.prefs["image.pageWay"] // 設定を変えたら、組み直す
+                                    return core.pageOf(tab.path)
+                                }
                                 look: tab.look
                                 shownBefore: tab.lookedAt
                                 tint: tab.tint

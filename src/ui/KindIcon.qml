@@ -11,6 +11,7 @@ Shape {
 
     readonly property var paths: ({
         folder: "M3 7V5h6l2 2h10v12H3z",
+        book: "M6 20a2 2 0 0 1 0-4h13V4H6a2 2 0 0 0-2 2v12M6 20h13v-4",
         image: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5",
         video: "M4 5h16v14H4zM10 9l5 3-5 3z",
         disc: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0",

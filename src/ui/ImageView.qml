@@ -7,6 +7,7 @@ Item {
     id: view
 
     property url source
+    property string page: "" // 出すもの。2 枚を並べる時は、source と次の画像をつないだ名前
     required property var look       // ImageState。タブが持つので、ほかのタブへ行っても残る
     property url shownBefore: ""    // look がどの絵のものか
     required property var tint       // ColorState
@@ -79,7 +80,7 @@ Item {
             mirrorVertically: view.look.flipV
             visible: !view.moving && !raised.visible && !fine.visible
             property bool again: false
-            readonly property string path: view.source.toString() ? decodeURIComponent(view.source.toString().replace(/^file:\/\//, "")) : ""
+            readonly property string path: view.page ? view.page : view.source.toString() ? decodeURIComponent(view.source.toString().replace(/^file:\/\//, "")) : ""
             source: view.moving || again || !path ? "" : "image://picture/" + encodeURIComponent(path)
             asynchronous: true
             retainWhileLoading: true

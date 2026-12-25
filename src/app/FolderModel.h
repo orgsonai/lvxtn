@@ -12,6 +12,7 @@ class FolderModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(QString path READ path NOTIFY pathChanged)
     Q_PROPERTY(QString name READ name NOTIFY pathChanged)
+    Q_PROPERTY(bool packed READ packed NOTIFY pathChanged) // フォルダではなく、ZIP・CBZ の中を見ている
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
@@ -22,6 +23,7 @@ public:
 
     QString path() const { return m_path; }
     QString name() const;
+    bool packed() const;
     QString filter() const { return m_filter; }
     int count() const { return int(m_shown.size()); }
 

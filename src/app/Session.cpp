@@ -1,5 +1,6 @@
 #include "Session.h"
 
+#include "Book.h"
 #include "Encoder.h"
 #include "PictureCache.h"
 #include "PlaylistModel.h"
@@ -109,12 +110,12 @@ void Session::restore(const QStringList &paths)
             const QJsonObject row = saved[i].toObject();
             Tab tab = makeTab();
             tab.folder = row.value(QLatin1String("folder")).toString();
-            if (!QFileInfo(tab.folder).isDir())
+            if (!QFileInfo(tab.folder).isDir() && !Book::isBook(tab.folder))
                 tab.folder = QDir::homePath();
             const QString path = row.value(QLatin1String("path")).toString();
             const MediaKind kind = Media::kindOfPath(path);
             // 曲は鳴らさずに戻すので、フォルダだけ残す
-            if (QFileInfo::exists(path) && kind != MediaKind::Audio && kind != MediaKind::Folder) {
+            if (Book::exists(path) && kind != MediaKind::Audio && kind != MediaKind::Folder && kind != MediaKind::Book) {
                 tab.path = path;
                 tab.kind = kind;
                 tab.hold = true;
@@ -150,12 +151,20 @@ void Session::open(const QString &path, bool inNewTab)
 {
     setMessage({});
     const QFileInfo info(path);
-    if (!info.exists()) {
+    const QString absolute = info.absoluteFilePath();
+    if (!info.exists() && !Book::exists(absolute)) {
         setMessage(tr("見つかりません: %1").arg(path));
         return;
     }
-    const QString absolute = info.absoluteFilePath();
     const MediaKind kind = Media::kindOfPath(absolute);
+    if (kind == MediaKind::Book) {
+        const QStringList inside = Book::images(absolute);
+        if (inside.isEmpty())
+            setMessage(tr("中に、開ける画像がありません: %1").arg(absolute));
+        else
+            open(inside.first(), inNewTab);
+        return;
+    }
     PlaylistModel *list = kind == MediaKind::Playlist ? playlistAt(absolute) : nullptr;
     if (kind == MediaKind::Playlist && !list) {
         setMessage(tr("読めませんでした: %1").arg(absolute));
@@ -177,7 +186,7 @@ void Session::open(const QString &path, bool inNewTab)
     }
     Tab &tab = m_tabs[m_current];
     if (!Media::isBlockDevice(absolute)) {
-        tab.folder = info.absolutePath();
+        tab.folder = Book::folderOf(absolute);
         m_folder.open(tab.folder);
     }
 
@@ -231,7 +240,7 @@ bool Session::isSubtitle(const QUrl &url)
 
 void Session::showFolder(const QString &path)
 {
-    if (!QFileInfo(path).isDir())
+    if (!QFileInfo(path).isDir() && !Book::isBook(path))
         return;
     m_tabs[m_current].folder = path;
     m_folder.open(path);
@@ -245,10 +254,68 @@ void Session::showParentFolder()
         showFolder(dir.absolutePath());
 }
 
-void Session::openNeighbor(int step, bool onlyImages)
+bool Session::packed() const
+{
+    return !Book::of(path()).isEmpty();
+}
+
+Spread Session::spread() const
+{
+    const QString kind = m_preferences.value(QStringLiteral("image.spread")).toString();
+    Spread spread;
+    spread.on = kind != QLatin1String("single");
+    spread.cover = kind == QLatin1String("cover");
+    spread.leftward = m_preferences.value(QStringLiteral("image.pageWay")).toString() == QLatin1String("left");
+    return spread;
+}
+
+QString Session::pageOf(const QString &path) const
+{
+    const Spread way = spread();
+    if (!way.on || path.isEmpty())
+        return path;
+    // 別の窓や、これから見せるタブのものは、今の一覧とは別のフォルダのことがある
+    const QString folder = Book::folderOf(path);
+    const QStringList files = m_folder.path() == folder ? m_folder.shown(MediaKind::Image) : FolderModel::files(folder, MediaKind::Image);
+    const qsizetype at = files.indexOf(path);
+    return at < 0 ? path : way.page(files, at, PictureCache::sizeOf);
+}
+
+std::pair<QStringList, int> Session::pagesAround(const QStringList &files, int now) const
+{
+    const Spread way = spread();
+    if (!way.on || now < 0)
+        return {files, now};
+    const int reach = m_preferences.value(QStringLiteral("image.ahead")).toInt();
+    QStringList pages{way.page(files, now, PictureCache::sizeOf)};
+    qsizetype at = now;
+    for (int i = 0; i < reach && (at = way.next(files, at, PictureCache::sizeOf)) >= 0; ++i)
+        pages << way.page(files, at, PictureCache::sizeOf);
+    int before = 0;
+    at = now;
+    for (; before < reach && (at = way.previous(files, at, PictureCache::sizeOf)) >= 0; ++before)
+        pages.prepend(way.page(files, at, PictureCache::sizeOf));
+    return {pages, before};
+}
+
+void Session::openNeighbor(int step, bool onlyImages, bool single)
 {
     const Tab &tab = m_tabs[m_current];
-    const QString from = tab.path.isEmpty() ? m_now.path : tab.path;
+    QString from = tab.path.isEmpty() ? m_now.path : tab.path;
+    if (const Spread way = spread(); way.on && !single && tab.kind == MediaKind::Image) {
+        const QStringList files = m_folder.shown(MediaKind::Image);
+        const qsizetype at = files.indexOf(tab.path);
+        if (step > 0 && way.pairs(files, at, PictureCache::sizeOf)) {
+            from = files[at + 1]; // もう見えている分は飛ばす
+        } else if (step < 0 && at >= 0) {
+            const QString before = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
+            // 間に動画があれば、そちらが先
+            if (const qsizetype to = way.previous(files, at, PictureCache::sizeOf); to >= 0 && before == files[at - 1]) {
+                open(files[to]);
+                return;
+            }
+        }
+    }
     const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
     if (!next.isEmpty())
         open(next);
@@ -272,7 +339,8 @@ void Session::readAhead()
     if (const int before = int(files.indexOf(m_readFrom)); before >= 0 && now >= 0 && before != now)
         m_readWay = now > before ? 1 : -1;
     m_readFrom = tab.path;
-    PictureCache::shared().around(files, now, m_readWay, m_preferences.value(QStringLiteral("image.ahead")).toInt(),
+    const auto [pages, at] = pagesAround(files, now);
+    PictureCache::shared().around(pages, at, m_readWay, m_preferences.value(QStringLiteral("image.ahead")).toInt(),
                                   PictureCache::defaultMemory());
 }
 
@@ -292,8 +360,8 @@ void Session::enhance(const QSizeF &room)
     settings.memory = PictureCache::defaultMemory() / 2; // 残りは、元の画像の先読みが使う
     const QStringList files = m_folder.shown(MediaKind::Image);
     const int now = int(files.indexOf(tab.path));
-    if (now >= 0)
-        Enhancer::shared().around(files, now, m_readWay, settings);
+    if (const auto [pages, at] = pagesAround(files, now); at >= 0)
+        Enhancer::shared().around(pages, at, m_readWay, settings);
     else
         Enhancer::shared().around({tab.path}, 0, 1, settings); // 一覧を絞り込んでいて、並びの中に無い
 }
@@ -308,7 +376,7 @@ bool Session::stepSlide()
     const QStringList all = m_folder.shown(MediaKind::Image);
     const bool mix = m_preferences.value(QStringLiteral("slideshow.order")).toString() == QLatin1String("shuffle");
     const QString now = path();
-    QString next = mix ? m_slides.step(all, 1) : m_folder.neighbor(now, 1, MediaKind::Image);
+    QString next = mix ? m_slides.step(all, 1) : all.value(spread().next(all, all.indexOf(now), PictureCache::sizeOf));
     if (next.isEmpty() && enabled("slideshow.repeat") && all.size() > 1) {
         if (mix) {
             m_slides.start(now); // 混ぜ直す。同じ絵が続かないよう、今の絵を 1 枚目にする
@@ -537,8 +605,9 @@ void Session::stepApart(int id, int step)
     const int row = rowOf(id);
     if (row < 0 || !m_tabs[row].apart || m_tabs[row].kind != MediaKind::Image)
         return;
-    const QStringList all = FolderModel::files(QFileInfo(m_tabs[row].path).absolutePath(), MediaKind::Image);
-    const qsizetype next = all.indexOf(m_tabs[row].path) + step;
+    const QStringList all = FolderModel::files(Book::folderOf(m_tabs[row].path), MediaKind::Image);
+    const qsizetype now = all.indexOf(m_tabs[row].path);
+    const qsizetype next = step > 0 ? spread().next(all, now, PictureCache::sizeOf) : spread().previous(all, now, PictureCache::sizeOf);
     if (next < 0 || next >= all.size())
         return;
     m_tabs[row].path = all[next];

@@ -16,6 +16,8 @@ public:
     ~PictureCache();
     static PictureCache &shared(); // 画面と Session が同じものを使う
 
+    // 画像の場所は、2 枚を並べたもの（Spread::join）でもよい。1 枚の絵として扱う。
+
     // 画面に出せる形（向きと色を直した後）。先に読んであればすぐ返る。読めなければ空で、理由が入る
     QImage get(const QString &path, QString *error = nullptr);
     // files の current 番目を見ている。direction の向きへ ahead 枚、反対へその半分弱を用意する
@@ -23,6 +25,7 @@ public:
     void clear();
 
     static QString key(const QString &path); // 中身が替わったら、別のものとして扱う
+    static QSize sizeOf(const QString &path); // 向きを直した後の大きさ。中身は読まない。分からなければ空
     static qint64 defaultMemory(); // 空きの 4 分の 1、最大 2 GB
 
     QStringList held() const; // 読み終わって持っているもの。テスト用

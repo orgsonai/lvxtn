@@ -26,6 +26,8 @@ public:
 
     // 場面の割り当て、無ければ共通の割り当て。どちらも無ければ空
     Q_INVOKABLE QString lookup(int context, const QString &input) const;
+    // 右から左へめくる時の、左右の矢印キーの読み替え。左が「次」になる
+    Q_INVOKABLE static QString turned(const QString &action, const QString &input);
 
     Q_INVOKABLE QStringList ids() const;
     Q_INVOKABLE QString label(const QString &id) const;

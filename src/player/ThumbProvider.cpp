@@ -1,5 +1,6 @@
 #include "ThumbProvider.h"
 
+#include "Book.h"
 #include "Thumbnailer.h"
 
 #include <QQuickTextureFactory>
@@ -59,6 +60,25 @@ QQuickImageResponse *ThumbProvider::requestImageResponse(const QString &id, cons
 {
     const QString path = QUrl::fromPercentEncoding(id.toUtf8());
     return new Response([path](const std::atomic_bool &cancelled) { return Thumbnailer::video(path, cancelled); }, &m_pool);
+}
+
+InsideProvider::~InsideProvider()
+{
+    m_pool.clear();
+    m_pool.waitForDone();
+}
+
+QQuickImageResponse *InsideProvider::requestImageResponse(const QString &id, const QSize &)
+{
+    const QString path = QUrl::fromPercentEncoding(id.toUtf8());
+    return new Response([path](const std::atomic_bool &) {
+        Book::Reader reader(path);
+        reader->setAutoTransform(true);
+        const QSize size = reader->size();
+        if (size.width() > 176 && size.height() > 176) // 形式によっては、小さく読む方がずっと速い
+            reader->setScaledSize(size.scaled(176, 176, Qt::KeepAspectRatioByExpanding));
+        return reader->read();
+    }, &m_pool);
 }
 
 FrameProvider::FrameProvider()

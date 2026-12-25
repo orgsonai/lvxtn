@@ -58,6 +58,8 @@ ApplicationWindow {
         case "image.previous": session.stepApart(tab.tabId, -1); break
         case "shot.seen": shotAsked(false); break
         case "shot.original": shotAsked(true); break
+        case "image.spread":
+        case "image.pageWay":
         case "image.ai":
         case "image.aiKind":
         case "video.ai":
@@ -72,7 +74,9 @@ ApplicationWindow {
     }
     function scene(): int { return tab?.kind === "image" ? Actions.Image : Actions.Video }
     function dispatch(input: string): bool {
-        const action = actions.lookup(scene(), input)
+        let action = actions.lookup(scene(), input)
+        if (prefs["image.pageWay"] === "left")
+            action = actions.turned(action, input)
         if (action)
             run(action)
         return action !== ""
