@@ -1,7 +1,11 @@
 #include "Enhancer.h"
+#include "Power.h"
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -29,6 +33,7 @@ class EnhancerTest : public QObject
 private slots:
     void initTestCase()
     {
+        QStandardPaths::setTestModeEnabled(true);
         for (int i = 0; i < 6; ++i) {
             QImage image(101, 50, QImage::Format_RGB32); // 行の後ろにすき間ができる幅
             image.fill(QColor(i * 40, 0, 0));
@@ -109,6 +114,85 @@ private slots:
         QCOMPARE(made.size(), QSize(240, 240));
         QCOMPARE(made.pixelColor(40, 120), QColor(0, 200, 0));
         QCOMPARE(made.pixelColor(200, 120).alpha(), 0);
+    }
+
+    void drawsWhatYouZoomInto()
+    {
+        Enhancer enhancer(QStringLiteral(FAKE), models("ok"));
+        QSignalSpy made(&enhancer, &Enhancer::closeUpMade);
+        enhancer.closeUp(m_files[2], {0, 0, 0.5, 0.5}, 4, 3); // まだ何も頼んでいない
+        enhancer.around(m_files, 2, 1, settings());
+        enhancer.wait();
+        QCOMPARE(made.count(), 0);
+        enhancer.closeUp(m_files[2], {0, 0, 0.5, 0.5}, 2.9, 2.97); // 今あるもので足りる
+        enhancer.wait();
+        QCOMPARE(made.count(), 0);
+        enhancer.closeUp(m_files[2], {0.5, 0.5, 0.5, 0.5}, 3.9, 2.97);
+        enhancer.wait();
+        QCOMPARE(made.count(), 1);
+        const QRectF part = made.first().at(2).toRectF();
+        QCOMPARE(part.right(), 1.0);
+        QCOMPARE(part.y(), 0.5);
+        const QImage piece = enhancer.image(made.first().at(1).toString().section(QLatin1Char('/'), -1).toInt());
+        QCOMPARE(piece.size(), QSize(51 * 4, 25 * 4)); // 101x50 の右下
+        QCOMPARE(piece.pixelColor(203, 99), QColor(Qt::blue)); // 角の 1 点が、角のまま
+        QCOMPARE(piece.pixelColor(100, 50), QColor(80, 0, 0));
+        QVERIFY(!enhancer.ready(m_files[2]).isEmpty()); // 全体の方も残っている
+    }
+
+    void keepsOnDisk()
+    {
+        Enhancer::dropKept();
+        Enhancer::Settings kept = settings();
+        kept.ahead = 0;
+        kept.keep = true;
+        {
+            Enhancer enhancer(QStringLiteral(FAKE), models("ok"));
+            enhancer.around(m_files, 2, 1, kept);
+            enhancer.wait();
+            QVERIFY(!enhancer.ready(m_files[2]).isEmpty());
+        }
+        QCOMPARE(QDir(Enhancer::keptFolder()).entryList(QDir::Files).size(), 1);
+        Enhancer next(QStringLiteral(FAKE), models("no-gpu")); // 作れなくても、残したものは出る
+        next.around(m_files, 2, 1, kept);
+        next.wait();
+        QVERIFY(!next.ready(m_files[2]).isEmpty());
+        Enhancer::dropKept();
+        QVERIFY(QDir(Enhancer::keptFolder()).entryList(QDir::Files).isEmpty());
+    }
+
+    void otherWindowsComeNext()
+    {
+        Enhancer enhancer(QStringLiteral(FAKE), models("ok"));
+        QSignalSpy made(&enhancer, &Enhancer::made);
+        Enhancer::Settings both = settings();
+        both.also = QStringList{m_files[5]};
+        enhancer.around(m_files, 1, 1, both);
+        enhancer.wait();
+        QCOMPARE(made.at(0).first().toString(), m_files[1]);
+        QCOMPARE(made.at(1).first().toString(), m_files[5]);
+    }
+
+    void knowsTheBattery()
+    {
+        const auto put = [this](const QString &name, const QByteArray &text) {
+            const QString path = m_dir.filePath(QStringLiteral("power/") + name);
+            QDir().mkpath(QFileInfo(path).absolutePath());
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text + '\n');
+        };
+        const QString root = m_dir.filePath(QStringLiteral("power"));
+        QVERIFY(!Power::onBattery(root));
+        put(QStringLiteral("mouse/type"), "Battery");
+        put(QStringLiteral("mouse/scope"), "Device");
+        put(QStringLiteral("mouse/status"), "Discharging");
+        QVERIFY(!Power::onBattery(root));
+        put(QStringLiteral("BAT0/type"), "Battery");
+        put(QStringLiteral("BAT0/status"), "Charging");
+        QVERIFY(!Power::onBattery(root));
+        put(QStringLiteral("BAT0/status"), "Discharging");
+        QVERIFY(Power::onBattery(root));
     }
 
     void staysQuietWithoutGpu()

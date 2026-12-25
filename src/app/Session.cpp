@@ -4,6 +4,7 @@
 #include "Encoder.h"
 #include "PictureCache.h"
 #include "PlaylistModel.h"
+#include "Power.h"
 
 #include <QDir>
 #include <QFile>
@@ -66,6 +67,16 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(&m_song, &SongDetails::namesChanged, this, &Session::playbackChanged);
     connect(&m_photoBatch, &PhotoBatch::changed, this, &Session::convertingChanged);
     connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
+
+    connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
+        if (key == QLatin1String("ai.battery"))
+            checkPower();
+        if (key == QLatin1String("image.aiKeep") && !enabled("image.aiKeep"))
+            Enhancer::dropKept(); // 残さないと決めたら、もう残っていない方が分かりやすい
+    });
+    connect(&m_power, &QTimer::timeout, this, &Session::checkPower);
+    m_power.start(30000);
+    checkPower();
 
     m_save.setSingleShot(true);
     m_save.setInterval(1000);
@@ -286,7 +297,8 @@ std::pair<QStringList, int> Session::pagesAround(const QStringList &files, int n
     const Spread way = spread();
     if (!way.on || now < 0)
         return {files, now};
-    const int reach = m_preferences.value(QStringLiteral("image.ahead")).toInt();
+    const ReadAhead::Settings settings = aheadSettings();
+    const int reach = settings.scope == ReadAhead::Scope::Memory ? 40 : settings.ahead; // 大きさを調べる手間がかかるので、ほどほどに
     QStringList pages{way.page(files, now, PictureCache::sizeOf)};
     qsizetype at = now;
     for (int i = 0; i < reach && (at = way.next(files, at, PictureCache::sizeOf)) >= 0; ++i)
@@ -340,14 +352,55 @@ void Session::readAhead()
         m_readWay = now > before ? 1 : -1;
     m_readFrom = tab.path;
     const auto [pages, at] = pagesAround(files, now);
-    PictureCache::shared().around(pages, at, m_readWay, m_preferences.value(QStringLiteral("image.ahead")).toInt(),
-                                  PictureCache::defaultMemory());
+    PictureCache::shared().around(pages, at, m_readWay, aheadSettings());
+}
+
+ReadAhead::Settings Session::aheadSettings() const
+{
+    const QString by = m_preferences.value(QStringLiteral("image.aheadBy")).toString();
+    ReadAhead::Settings settings;
+    settings.scope = by == QLatin1String("range") ? ReadAhead::Scope::Range
+        : by == QLatin1String("memory")           ? ReadAhead::Scope::Memory
+                                                  : ReadAhead::Scope::Both;
+    settings.ahead = m_preferences.value(QStringLiteral("image.ahead")).toInt();
+    settings.behind = (settings.ahead * 2 + 4) / 5;
+    const qint64 chosen = m_preferences.value(QStringLiteral("image.memory")).toLongLong() << 20;
+    settings.memory = chosen > 0 ? chosen : PictureCache::defaultMemory();
+    if (enabled("image.ai") && Enhancer::shared().installed())
+        settings.memory /= 2; // 元の画像と、描き直したもので分ける
+    return settings;
+}
+
+QString Session::pictureMemory() const
+{
+    const auto [count, bytes] = PictureCache::shared().used();
+    const auto [better, betterBytes] = Enhancer::shared().used();
+    const auto mb = [](qint64 size) { return QString::number(size >> 20); };
+    const qint64 chosen = m_preferences.value(QStringLiteral("image.memory")).toLongLong() << 20;
+    const qint64 most = chosen > 0 ? chosen : PictureCache::defaultMemory();
+    QString text = tr("上限は %1 MB（4K の画像で約 %2 枚）。今は %3 枚、%4 MB。")
+                       .arg(mb(most)).arg(most / (qint64(3840) * 2160 * 4)).arg(count).arg(mb(bytes));
+    if (better > 0)
+        text += tr("AI で描き直したものは %1 枚、%2 MB。").arg(better).arg(mb(betterBytes));
+    return text;
+}
+
+void Session::checkPower()
+{
+    const bool rests = enabled("ai.battery") && Power::onBattery();
+    if (std::exchange(m_aiRests, rests) != rests)
+        emit aiRestsChanged();
 }
 
 void Session::enhance(const QSizeF &room)
 {
     const Tab &tab = m_tabs[m_current];
-    if (room.isEmpty() || tab.kind != MediaKind::Image) {
+    QStringList apart;
+    for (const Tab &other : std::as_const(m_tabs)) {
+        if (other.apart && other.kind == MediaKind::Image)
+            apart << pageOf(other.path);
+    }
+    if (room.isEmpty() || (tab.kind != MediaKind::Image && apart.isEmpty())) {
         Enhancer::shared().clear();
         return;
     }
@@ -356,8 +409,18 @@ void Session::enhance(const QSizeF &room)
     settings.drawing = m_preferences.value(QStringLiteral("image.aiKind")).toString() == QLatin1String("drawing");
     settings.clean = clean == QLatin1String("keep") ? 0 : clean == QLatin1String("strong") ? 2 : 1;
     settings.room = room.toSize();
-    settings.ahead = m_preferences.value(QStringLiteral("image.ahead")).toInt();
-    settings.memory = PictureCache::defaultMemory() / 2; // 残りは、元の画像の先読みが使う
+    const ReadAhead::Settings ahead = aheadSettings();
+    settings.ahead = ahead.ahead;
+    settings.memory = ahead.memory;
+    settings.scope = ahead.scope;
+    settings.keep = enabled("image.aiKeep");
+    settings.also = apart;
+    if (tab.kind != MediaKind::Image) {
+        settings.ahead = 0; // 別の窓のものだけ
+        settings.scope = ReadAhead::Scope::Range;
+        Enhancer::shared().around(apart, 0, 1, settings);
+        return;
+    }
     const QStringList files = m_folder.shown(MediaKind::Image);
     const int now = int(files.indexOf(tab.path));
     if (const auto [pages, at] = pagesAround(files, now); at >= 0)

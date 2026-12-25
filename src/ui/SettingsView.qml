@@ -12,6 +12,7 @@ Rectangle {
 
     required property var preferences
     required property var actions
+    property var usage: () => "" // 先読みに使っている量。見ている間、時々聞き直す
     signal closed
 
     readonly property string keysSection: qsTr("キーとマウス")
@@ -74,6 +75,16 @@ Rectangle {
         title: qsTr("設定を読み込む")
         nameFilters: [qsTr("設定 (*.json)")]
         onAccepted: view.message = view.preferences.importFrom(selectedFile) || qsTr("読み込みました。")
+    }
+
+    Timer {
+        id: meter
+        property string text: ""
+        interval: 1000
+        repeat: true
+        running: view.visible
+        triggeredOnStart: true
+        onTriggered: text = view.usage()
     }
 
     // 下のクリックやホイールを、後ろの画面へ通さない
@@ -218,7 +229,7 @@ Rectangle {
                                 Text {
                                     width: parent.width
                                     visible: text
-                                    text: setting.item.help
+                                    text: setting.item.key === "image.memory" ? meter.text : setting.item.help
                                     color: Theme.sub
                                     font.pixelSize: Theme.smallSize
                                     wrapMode: Text.Wrap

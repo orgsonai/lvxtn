@@ -1,14 +1,18 @@
 #pragma once
 
+#include "ReadAhead.h"
+
 #include <QHash>
 #include <QImage>
 #include <QMutex>
 #include <QObject>
+#include <QRectF>
 #include <QSize>
 #include <QStringList>
 #include <QThreadPool>
 
 #include <atomic>
+#include <utility>
 
 class QProcess;
 
@@ -25,6 +29,9 @@ public:
         QSize room;           // 画像を収める所の大きさ（画面の点の数）
         int ahead = 5;
         qint64 memory = 0;
+        ReadAhead::Scope scope = ReadAhead::Scope::Both;
+        bool keep = false;      // 作ったものをディスクにも残す
+        QStringList also;       // 別の窓に出ている画像。今の画像のすぐ後に作る
         bool operator==(const Settings &) const = default;
     };
 
@@ -40,6 +47,12 @@ public:
 
     // files の current 番目を見ている。direction の向きを先に作る
     void around(const QStringList &files, int current, int direction, const Settings &settings);
+    // 拡大して見ている所だけを、もっと細かく描き直す。part は絵の中の範囲（0〜1）、scale は出している倍率、
+    // have は今出ているものの倍率。できたら closeUpMade が来る。part が空ならやめる
+    Q_INVOKABLE void closeUp(const QString &path, const QRectF &part, double scale, double have);
+    std::pair<int, qint64> used() const; // 持っている枚数とバイト
+    static QString keptFolder();
+    static void dropKept(qint64 most = 0); // ディスクに残したものを、古い順に、合わせて most バイトになるまで消す
     void clear();
     void stop(); // アプリを終える時。作りかけは捨てる
     void wait() { m_pool.waitForDone(); } // テスト用
@@ -49,6 +62,7 @@ public:
 
 signals:
     void made(const QString &path);
+    void closeUpMade(const QString &path, const QString &place, const QRectF &part);
     void failed(const QString &reason); // この機械では使えない。1 度だけ出る
 
 private:
@@ -57,9 +71,10 @@ private:
         QString path;
         QImage image;
     };
-    // 下の 5 つは、裏の 1 本のスレッドだけで動く
+    // 下の 6 つは、裏の 1 本のスレッドだけで動く
     void plan(const QStringList &near, int current, int direction, const Settings &settings, int round);
     void make(const QString &path, const QString &id, const Settings &settings, int round);
+    QImage redraw(const QImage &picture, const QSize &size, const Settings &settings); // 透け具合も付ける
     QImage enlarge(const QImage &picture, const Settings &settings);
     bool startProcess();
     void giveUp(const QString &reason);
@@ -68,6 +83,8 @@ private:
     const QString m_models;
     mutable QMutex m_lock;
     QHash<QString, Entry> m_entries;
+    Entry m_closeUp;
+    std::atomic_int m_closeRound = 0;
     QStringList m_asked; // 同じことを頼まれたら、やり直さない
     Settings m_settings;
     int m_direction = 1;

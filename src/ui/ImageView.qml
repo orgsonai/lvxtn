@@ -18,6 +18,7 @@ Item {
     // 同じ場所のファイルの中身が替わった（上書きで保存した）
     function reload() {
         better = ""
+        closePath = ""
         picture.again = true
         picture.again = false
     }
@@ -26,7 +27,40 @@ Item {
     property bool ai: false
     property bool plain: false // 見比べるために、描き直す前を出す
     property url better: ""
-    onAiChanged: findBetter()
+    onAiChanged: {
+        findBetter()
+        closer.restart()
+    }
+    onBetterChanged: closer.restart()
+    // 拡大して見ている所だけの、もっと細かいもの
+    property bool closeUps: false
+    property string closePath: ""
+    property rect closePart
+    property url closeSource: ""
+    function askCloseUp() {
+        const on = closeUps && ai && !moving && !dots && picture.status === Image.Ready && picture.width > 0
+        // 回っていても、絵の側から見た範囲になる
+        const seen = picture.mapFromItem(view, 0, 0, view.width, view.height)
+        const left = Math.max(0, seen.x / picture.width), top = Math.max(0, seen.y / picture.height)
+        const right = Math.min(1, (seen.x + seen.width) / picture.width), bottom = Math.min(1, (seen.y + seen.height) / picture.height)
+        if (!on || right <= left || bottom <= top) {
+            if (closeUps)
+                enhancer.closeUp("", Qt.rect(0, 0, 0, 0), 1, 1)
+            return
+        }
+        const have = fine.status === Image.Ready ? fine.implicitWidth / picture.implicitWidth : 1
+        enhancer.closeUp(picture.path, Qt.rect(look.flipH ? 1 - right : left, look.flipV ? 1 - bottom : top, right - left, bottom - top),
+                         look.percent / 100, have)
+    }
+    Timer {
+        id: closer
+        interval: 350 // 動かしている間は待つ
+        onTriggered: view.askCloseUp()
+    }
+    Connections {
+        target: view.look
+        function onChanged() { closer.restart() }
+    }
     function findBetter() {
         better = ai && !moving && enhancer ? enhancer.ready(picture.path) : ""
     }
@@ -35,6 +69,13 @@ Item {
         function onMade(path) {
             if (path === picture.path)
                 view.findBetter()
+        }
+        function onCloseUpMade(path, place, part) {
+            if (!view.closeUps || path !== picture.path)
+                return
+            view.closePath = path
+            view.closePart = part
+            view.closeSource = place
         }
     }
     property bool keepLook: false // 次の絵でも、拡大や向きをそのままにする
@@ -54,6 +95,7 @@ Item {
         if (!keepLook && String(shownBefore) !== String(source))
             look.reset()
         look.content = size
+        closer.restart()
         findBetter() // 先に作ってあれば、すぐ出す
         showed(source)
     }
@@ -121,6 +163,26 @@ Item {
             asynchronous: true
             cache: false
             mipmap: true
+        }
+        Item {
+            x: picture.x
+            y: picture.y
+            width: picture.width
+            height: picture.height
+            rotation: picture.rotation
+            visible: view.ai && piece.status === Image.Ready && view.closePath === picture.path && !view.plain && !view.moving && !view.dots
+            Image {
+                id: piece
+                x: (view.look.flipH ? 1 - view.closePart.x - view.closePart.width : view.closePart.x) * parent.width
+                y: (view.look.flipV ? 1 - view.closePart.y - view.closePart.height : view.closePart.y) * parent.height
+                width: view.closePart.width * parent.width
+                height: view.closePart.height * parent.height
+                mirror: picture.mirror
+                mirrorVertically: picture.mirrorVertically
+                source: view.closePath ? view.closeSource : ""
+                cache: false
+                mipmap: true
+            }
         }
         AnimatedPicture {
             id: film

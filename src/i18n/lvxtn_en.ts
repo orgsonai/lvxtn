@@ -2099,6 +2099,10 @@
             <source>ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。</source>
             <translation>Pictures inside a ZIP cannot be changed. Extract it and open the folder instead.</translation>
         </message>
+        <message>
+            <source>電池で動いているので、AI は休んでいます（設定で変えられます）</source>
+            <translation>On battery, so the AI is resting (see Settings)</translation>
+        </message>
     </context>
     <context>
         <name>MpvPlayer</name>
@@ -2681,10 +2685,6 @@
             <translation>Pictures to read ahead</translation>
         </message>
         <message>
-            <source>めくった時に、待たずに出ます。メモリの空きの 4 分の 1（最大 2 GB）まで使います。</source>
-            <translation>They appear without waiting. Uses up to a quarter of free memory (2 GB at most).</translation>
-        </message>
-        <message>
             <source>先に読まない</source>
             <translation>None</translation>
         </message>
@@ -3144,6 +3144,50 @@
             <source>左へ</source>
             <translation>Right to left</translation>
         </message>
+        <message>
+            <source>AI で描き直した画像を、ディスクにも残す</source>
+            <translation>Also keep AI pictures on disk</translation>
+        </message>
+        <message>
+            <source>次に開いた時に、すぐ出ます。最大 2 GB で、長く見ていないものから消えます。切ると全部消します。</source>
+            <translation>They appear at once next time. Up to 2 GB; the ones not viewed for longest go first. Turning this off deletes them all.</translation>
+        </message>
+        <message>
+            <source>電池で動いている時は、AI を休む</source>
+            <translation>Rest the AI while on battery</translation>
+        </message>
+        <message>
+            <source>動画の AI にも効きます。</source>
+            <translation>Also applies to the AI for videos.</translation>
+        </message>
+        <message>
+            <source>めくった時に、待たずに出ます。</source>
+            <translation>Pictures appear without waiting when you turn to them.</translation>
+        </message>
+        <message>
+            <source>先に読んでおくのに使うメモリ</source>
+            <translation>Memory for reading ahead</translation>
+        </message>
+        <message>
+            <source>おまかせ（空きの 4 分の 1）</source>
+            <translation>Automatic (a quarter of what is free)</translation>
+        </message>
+        <message>
+            <source>先に読んでおく量の決め方</source>
+            <translation>How to limit reading ahead</translation>
+        </message>
+        <message>
+            <source>枚数とメモリの、先に届いた方</source>
+            <translation>Count or memory, whichever comes first</translation>
+        </message>
+        <message>
+            <source>枚数だけ</source>
+            <translation>Count only</translation>
+        </message>
+        <message>
+            <source>メモリだけ</source>
+            <translation>Memory only</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>
@@ -3260,6 +3304,14 @@
         <message>
             <source>中に、開ける画像がありません: %1</source>
             <translation>No pictures to open inside: %1</translation>
+        </message>
+        <message>
+            <source>上限は %1 MB（4K の画像で約 %2 枚）。今は %3 枚、%4 MB。</source>
+            <translation>Limit: %1 MB (about %2 4K pictures). Now: %3 pictures, %4 MB. </translation>
+        </message>
+        <message>
+            <source>AI で描き直したものは %1 枚、%2 MB。</source>
+            <translation>AI pictures: %1, %2 MB.</translation>
         </message>
     </context>
     <context>

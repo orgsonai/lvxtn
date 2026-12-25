@@ -1,7 +1,6 @@
 #include "PictureCache.h"
 
 #include "Book.h"
-#include "ReadAhead.h"
 #include "Spread.h"
 
 #include <QColorSpace>
@@ -169,7 +168,12 @@ QImage PictureCache::get(const QString &path, QString *error)
 
 void PictureCache::around(const QStringList &files, int current, int direction, int ahead, qint64 memory)
 {
-    if (current < 0 || current >= files.size() || ahead <= 0) {
+    around(files, current, direction, {ReadAhead::Scope::Both, ahead, (ahead * 2 + 4) / 5, memory});
+}
+
+void PictureCache::around(const QStringList &files, int current, int direction, const ReadAhead::Settings &settings)
+{
+    if (current < 0 || current >= files.size() || (settings.ahead <= 0 && settings.scope != ReadAhead::Scope::Memory)) {
         clear();
         return;
     }
@@ -178,9 +182,8 @@ void PictureCache::around(const QStringList &files, int current, int direction, 
         return ++m_round;
     }();
     // 大きさを調べるのもファイルを読むので、裏で行う
-    m_pool.start([this, files, current, direction, ahead, memory, round] {
-        const ReadAhead::Settings settings{ReadAhead::Scope::Both, ahead, (ahead * 2 + 4) / 5, memory};
-        const int reach = std::max(settings.ahead, settings.behind);
+    m_pool.start([this, files, current, direction, settings, round] {
+        const int reach = settings.scope == ReadAhead::Scope::Memory ? farthest : std::max(settings.ahead, settings.behind);
         const qsizetype first = std::max(0, current - reach);
         const QStringList near = files.mid(first, current - first + reach + 1);
         QList<qint64> sizes;
@@ -228,15 +231,30 @@ void PictureCache::clear()
 qint64 PictureCache::defaultMemory()
 {
     constexpr qint64 most = qint64(2) << 30;
+    constexpr qint64 step = qint64(128) << 20;
     QFile info(QStringLiteral("/proc/meminfo"));
     if (info.open(QIODevice::ReadOnly)) {
         const QList<QByteArray> rows = info.readAll().split('\n');
         for (const QByteArray &row : rows) {
             if (row.startsWith("MemAvailable:"))
-                return std::min(most, row.mid(13).trimmed().split(' ').first().toLongLong() * 1024 / 4);
+                // 空きは刻々と変わる。大まかな刻みにして、そのたびに段取りを組み直さないようにする
+                return std::min(most, std::max(step, row.mid(13).trimmed().split(' ').first().toLongLong() * 1024 / 4 / step * step));
         }
     }
     return most / 4;
+}
+
+std::pair<int, qint64> PictureCache::used() const
+{
+    const QMutexLocker lock(&m_lock);
+    std::pair<int, qint64> all{0, 0};
+    for (const Entry &entry : m_entries) {
+        if (entry.image.isNull())
+            continue;
+        ++all.first;
+        all.second += entry.image.sizeInBytes();
+    }
+    return all;
 }
 
 QStringList PictureCache::held() const

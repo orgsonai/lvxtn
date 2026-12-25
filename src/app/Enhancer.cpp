@@ -7,9 +7,15 @@
 #include "Wire.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QProcess>
+#include <QSaveFile>
+#include <QStandardPaths>
 
 #include <algorithm>
 #include <cmath>
@@ -20,6 +26,7 @@
 namespace {
 
 constexpr qint64 kMostPixels = 4'000'000; // これより大きい画像は、1 枚に何秒もかかる
+constexpr qint64 kMostKept = qint64(2) << 30;
 
 QString modelFolder()
 {
@@ -38,6 +45,41 @@ QSize sizeOf(const QString &path)
             return {}; // 動く画像は、そのまま出す
     }
     return PictureCache::sizeOf(path);
+}
+
+QString keptFile(const QString &id, const Enhancer::Settings &settings, const QSize &size)
+{
+    const QString all = QStringLiteral("%1\n%2 %3 %4x%5").arg(id).arg(settings.drawing).arg(settings.clean).arg(size.width()).arg(size.height());
+    return Enhancer::keptFolder() + QLatin1Char('/')
+        + QString::fromLatin1(QCryptographicHash::hash(all.toUtf8(), QCryptographicHash::Sha256).toHex().first(40));
+}
+
+QImage readKept(const QString &file, const QSize &size)
+{
+    for (const char *suffix : {".jpg", ".png"}) {
+        QFile in(file + QLatin1String(suffix));
+        if (!in.exists() || !in.open(QIODevice::ReadWrite)) // 日時を書き替えるので、書ける形で開く
+            continue;
+        QImage image;
+        if (!image.loadFromData(in.readAll()) || image.size() != size)
+            continue;
+        in.setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime); // 消すのは、長く使っていないものから
+        return image.convertToFormat(image.hasAlphaChannel() ? QImage::Format_RGBA8888_Premultiplied : QImage::Format_RGBX8888);
+    }
+    return {};
+}
+
+void writeKept(const QString &file, const QImage &image)
+{
+    const bool clear = image.hasAlphaChannel();
+    if (!QDir().mkpath(Enhancer::keptFolder()))
+        return;
+    QSaveFile out(file + (clear ? QStringLiteral(".png") : QStringLiteral(".jpg")));
+    if (!out.open(QIODevice::WriteOnly))
+        return;
+    out.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    if (image.save(&out, clear ? "PNG" : "JPG", clear ? -1 : 95))
+        out.commit();
 }
 
 } // namespace
@@ -95,7 +137,32 @@ QImage Enhancer::image(int number) const
         if (entry.number == number)
             return entry.image;
     }
-    return {};
+    return m_closeUp.number == number ? m_closeUp.image : QImage();
+}
+
+std::pair<int, qint64> Enhancer::used() const
+{
+    const QMutexLocker lock(&m_lock);
+    std::pair<int, qint64> all{int(m_entries.size()), m_closeUp.image.sizeInBytes()};
+    for (const Entry &entry : m_entries)
+        all.second += entry.image.sizeInBytes();
+    return all;
+}
+
+QString Enhancer::keptFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/lvxtn/better");
+}
+
+void Enhancer::dropKept(qint64 most)
+{
+    const QFileInfoList files = QDir(keptFolder()).entryInfoList({QStringLiteral("*.jpg"), QStringLiteral("*.png")}, QDir::Files, QDir::Time);
+    qint64 total = 0;
+    for (const QFileInfo &file : files) { // 新しい順
+        total += file.size();
+        if (total > most)
+            QFile::remove(file.absoluteFilePath());
+    }
 }
 
 void Enhancer::around(const QStringList &files, int current, int direction, const Settings &settings)
@@ -105,7 +172,7 @@ void Enhancer::around(const QStringList &files, int current, int direction, cons
         return;
     }
     const int behind = (settings.ahead * 2 + 4) / 5;
-    const int reach = std::max(settings.ahead, behind);
+    const int reach = settings.scope == ReadAhead::Scope::Memory ? PictureCache::farthest : std::max(settings.ahead, behind);
     const qsizetype first = std::max(0, current - reach);
     const QStringList near = files.mid(first, current - first + reach + 1);
     // 今の画像も目印に入れる。同じ並びの中で、めくっただけの時と見分けるため
@@ -138,18 +205,27 @@ void Enhancer::plan(const QStringList &near, int current, int direction, const S
         const QSize size = target(sizeOf(path), settings);
         sizes << qint64(std::max(0, size.width())) * std::max(0, size.height()) * 4;
     }
-    const ReadAhead::Settings range{ReadAhead::Scope::Both, settings.ahead, (settings.ahead * 2 + 4) / 5, settings.memory};
+    const ReadAhead::Settings range{settings.scope, settings.ahead, (settings.ahead * 2 + 4) / 5, settings.memory};
     const ReadAhead::Plan plan = ReadAhead::plan(current, direction, sizes, {}, range);
-    QStringList wanted;
+    QStringList paths;
     for (int i : plan.wanted)
-        wanted << PictureCache::key(near[i]);
+        paths << near[i];
+    // 今の画像は、大きさが足りていて並びに入らないことがある
+    qsizetype place = !paths.isEmpty() && paths.first() == near.value(current) ? 1 : 0;
+    for (const QString &path : settings.also) {
+        if (!paths.contains(path) && !target(sizeOf(path), settings).isEmpty())
+            paths.insert(place++, path);
+    }
+    QStringList wanted;
+    for (const QString &path : std::as_const(paths))
+        wanted << PictureCache::key(path);
     const QMutexLocker lock(&m_lock);
     if (round != m_round)
         return; // もう次へめくっている
     m_entries.removeIf([&](const auto &entry) { return !wanted.contains(entry.key()); });
     for (qsizetype i = 0; i < wanted.size(); ++i) {
         if (!m_entries.contains(wanted[i]))
-            m_pool.start([this, path = near[plan.wanted[i]], id = wanted[i], settings, round] { make(path, id, settings, round); });
+            m_pool.start([this, path = paths[i], id = wanted[i], settings, round] { make(path, id, settings, round); });
     }
 }
 
@@ -157,24 +233,20 @@ void Enhancer::make(const QString &path, const QString &id, const Settings &sett
 {
     if (round != m_round || m_stopped || m_dead)
         return;
-    const QImage picture = PictureCache::shared().get(path);
-    const QSize size = target(picture.size(), settings);
-    if (size.isEmpty())
-        return;
-    QImage better = enlarge(picture, settings);
-    if (better.isNull())
-        return;
-    if (better.size() != size)
-        better = better.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    if (picture.hasAlphaChannel()) {
-        // 透けている所は AI に渡せないので、普通に大きくして重ねる
-        better = better.convertToFormat(QImage::Format_RGBA8888);
-        QImage clear = picture.convertToFormat(QImage::Format_Alpha8);
-        clear.reinterpretAsFormat(QImage::Format_Grayscale8); // 大きさを変える時に、黒い絵として扱われないように
-        better.setAlphaChannel(clear.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-        better = better.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-    } else {
-        better = better.convertToFormat(QImage::Format_RGBX8888);
+    const QString file = settings.keep ? keptFile(id, settings, target(sizeOf(path), settings)) : QString();
+    QImage better = file.isEmpty() ? QImage() : readKept(file, target(sizeOf(path), settings));
+    if (better.isNull()) {
+        const QImage picture = PictureCache::shared().get(path);
+        const QSize size = target(picture.size(), settings);
+        if (size.isEmpty())
+            return;
+        better = redraw(picture, size, settings);
+        if (better.isNull())
+            return;
+        if (!file.isEmpty()) {
+            writeKept(file, better);
+            dropKept(kMostKept);
+        }
     }
     {
         const QMutexLocker lock(&m_lock);
@@ -185,6 +257,69 @@ void Enhancer::make(const QString &path, const QString &id, const Settings &sett
         m_entries.insert(id, {++m_number, path, better});
     }
     emit made(path);
+}
+
+void Enhancer::closeUp(const QString &path, const QRectF &part, double scale, double have)
+{
+    const int round = ++m_closeRound; // 前に頼んだものは、もう要らない
+    Settings settings;
+    {
+        const QMutexLocker lock(&m_lock);
+        if (part.isEmpty() || m_closeUp.path != path)
+            m_closeUp = {};
+        if (m_asked.isEmpty())
+            return;
+        settings = m_settings;
+    }
+    const int most = settings.drawing ? Wire::drawingScale : Wire::photoScale;
+    if (part.isEmpty() || m_stopped || m_dead || have * 1.05 >= std::min(scale, double(most)))
+        return; // 今出ているもので足りている
+    m_used = true;
+    // 先に頼まれているものより前に行う
+    m_pool.start([this, path, part, scale, most, settings, round] {
+        if (round != m_closeRound || m_stopped || m_dead)
+            return;
+        const QImage picture = PictureCache::shared().get(path);
+        const QSize whole = picture.size();
+        const QRect inner = QRectF(part.x() * whole.width(), part.y() * whole.height(), part.width() * whole.width(),
+                                   part.height() * whole.height()).toAlignedRect() & picture.rect();
+        if (inner.isEmpty() || qint64(inner.width()) * inner.height() > kMostPixels)
+            return;
+        // 端は周りが見えないと絵が変わるので、少し広く描いてから切り取る
+        const QRect outer = inner.adjusted(-32, -32, 32, 32) & picture.rect();
+        const int times = scale <= most / 2.0 ? most / 2 : most;
+        const QImage wide = redraw(picture.copy(outer), outer.size() * times, settings);
+        if (wide.isNull() || round != m_closeRound)
+            return;
+        const QImage piece = wide.copy(QRect((inner.topLeft() - outer.topLeft()) * times, inner.size() * times));
+        int number = 0;
+        {
+            const QMutexLocker lock(&m_lock);
+            number = ++m_number;
+            m_closeUp = {number, path, piece};
+        }
+        emit closeUpMade(path, QStringLiteral("image://better/%1").arg(number),
+                         QRectF(double(inner.x()) / whole.width(), double(inner.y()) / whole.height(),
+                                double(inner.width()) / whole.width(), double(inner.height()) / whole.height()));
+    }, 1);
+}
+
+QImage Enhancer::redraw(const QImage &picture, const QSize &size, const Settings &settings)
+{
+    QImage better = enlarge(picture, settings);
+    if (better.isNull())
+        return {};
+    if (better.size() != size)
+        better = better.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    if (picture.hasAlphaChannel()) {
+        // 透けている所は AI に渡せないので、普通に大きくして重ねる
+        better = better.convertToFormat(QImage::Format_RGBA8888);
+        QImage clear = picture.convertToFormat(QImage::Format_Alpha8);
+        clear.reinterpretAsFormat(QImage::Format_Grayscale8); // 大きさを変える時に、黒い絵として扱われないように
+        better.setAlphaChannel(clear.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        return better.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+    }
+    return better.convertToFormat(QImage::Format_RGBX8888);
 }
 
 QImage Enhancer::enlarge(const QImage &picture, const Settings &settings)
@@ -290,8 +425,10 @@ void Enhancer::clear()
     m_pool.clear();
     const QMutexLocker lock(&m_lock);
     ++m_round;
+    ++m_closeRound;
     m_asked.clear();
     m_entries.clear();
+    m_closeUp = {};
 }
 
 void Enhancer::stop()

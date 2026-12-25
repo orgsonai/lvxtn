@@ -46,6 +46,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
+    Q_PROPERTY(bool aiRests READ aiRests NOTIFY aiRestsChanged) // 電池で動いているので、AI を休ませている
     Q_PROPERTY(Enhancer *enhancer READ enhancer CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
     Q_PROPERTY(SongLibrary *library READ library CONSTANT)
@@ -86,6 +87,9 @@ public:
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
+    bool aiRests() const { return m_aiRests; }
+    // 画像の先読みに使っている量と上限を、1 文で
+    Q_INVOKABLE QString pictureMemory() const;
     Enhancer *enhancer() { return &Enhancer::shared(); }
     ColorBook *colors() { return &m_colors; }
     SongLibrary *library() { return &m_library; }
@@ -184,6 +188,7 @@ signals:
     void playbackChanged();
     void messageChanged();
     void convertingChanged();
+    void aiRestsChanged();
 
     // 再生側への頼みごと。id はタブの番号
     void loadVideo(int id, const QString &path, bool paused);
@@ -219,6 +224,8 @@ private:
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
     static QString titleOf(const Tab &tab);
     int rowOf(int id) const;
+    ReadAhead::Settings aheadSettings() const;
+    void checkPower();
     Spread spread() const;
     // 先読みと高画質化に渡す並び。files の now 番目のまわりを、一度に出す分ごとにまとめる
     std::pair<QStringList, int> pagesAround(const QStringList &files, int now) const;
@@ -259,6 +266,8 @@ private:
     SectionBook m_sections;
     QString m_readFrom; // 前に見ていた画像。めくる向きを知るため
     int m_readWay = 1;
+    bool m_aiRests = false;
+    QTimer m_power;
     ColorBook m_colors;
     PhotoEditor m_photo;
     PhotoBatch m_photoBatch;

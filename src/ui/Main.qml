@@ -233,6 +233,7 @@ ApplicationWindow {
                 break // 押し続けた時に、入と切をくり返さない
             core.preferences.set("video.ai", !prefs["video.ai"])
             flash.show(!prefs["video.ai"] ? qsTr("AI で描き直さない")
+                       : core.aiRests ? qsTr("電池で動いているので、AI は休んでいます（設定で変えられます）")
                        : look && look.percent <= 101 ? qsTr("AI で描き直す（この大きさでは、元の絵で足りています）")
                        : prefs["video.aiKind"] === "film" ? qsTr("AI で描き直す: 実写") : qsTr("AI で描き直す: アニメ"), 2500)
             break
@@ -255,6 +256,7 @@ ApplicationWindow {
                 core.preferences.set(action, prefs[action] === "photo" ? "drawing" : "photo")
             core.preferences.set("image.ai", action === "image.aiKind" || !prefs["image.ai"])
             flash.show(!prefs["image.ai"] ? qsTr("AI で描き直さない")
+                       : core.aiRests ? qsTr("電池で動いているので、AI は休んでいます（設定で変えられます）")
                        : prefs["image.aiKind"] === "photo" ? qsTr("AI で描き直す: 写真") : qsTr("AI で描き直す: イラスト"))
             break
         }
@@ -297,13 +299,14 @@ ApplicationWindow {
 
     // 今の画像と前後を、AI で描き直しておくように頼む。同じことを何度頼んでもよい
     readonly property string aiWish: [prefs["image.ai"], prefs["image.aiKind"], prefs["image.aiClean"], prefs["image.ahead"],
+                                      prefs["image.aheadBy"], prefs["image.memory"], prefs["image.aiKeep"], prefs["image.spread"], prefs["image.pageWay"], core.aiRests,
                                       screen.width - screen.sideWidth, screen.height].join()
     onAiWishChanged: asking.restart()
     function askBetter() {
         const lying = look !== null && look.rotation % 180 !== 0
         const w = (screen.width - screen.sideWidth) * Screen.devicePixelRatio
         const h = screen.height * Screen.devicePixelRatio
-        core.enhance(!prefs["image.ai"] || core.kind !== "image" ? Qt.size(0, 0) : lying ? Qt.size(h, w) : Qt.size(w, h))
+        core.enhance(!prefs["image.ai"] || core.aiRests ? Qt.size(0, 0) : lying ? Qt.size(h, w) : Qt.size(w, h))
     }
     Timer {
         id: asking
@@ -810,7 +813,7 @@ ApplicationWindow {
                                 subtitleFont: window.prefs["subtitle.font"]
                                 keepPitch: window.prefs["video.keepPitch"]
                                 enhance: window.prefs["video.enhance"]
-                                ai: window.prefs["video.ai"] ? window.prefs["video.aiKind"] : ""
+                                ai: window.prefs["video.ai"] && !core.aiRests ? window.prefs["video.aiKind"] : ""
                                 plain: window.plain
                                 onAiLowered: spent => flash.show(spent
                                     ? qsTr("AI が間に合わないので、輪郭を整えるだけにしました")
@@ -863,7 +866,8 @@ ApplicationWindow {
                                 colored: tab.colored
                                 enhance: window.prefs["image.enhance"]
                                 enhancer: core.enhancer
-                                ai: window.prefs["image.ai"]
+                                ai: window.prefs["image.ai"] && !core.aiRests
+                                closeUps: tab.here
                                 plain: window.plain
                                 keepLook: window.prefs["image.nextView"] === "keep"
                                 onBroken: { if (tab.here) slides.again() }
@@ -875,6 +879,8 @@ ApplicationWindow {
                                         core.readAhead()
                                         window.askBetter()
                                         slides.again()
+                                    } else if (tab.apart) {
+                                        asking.restart()
                                     }
                                 }
                             }
@@ -1189,6 +1195,7 @@ ApplicationWindow {
             visible: window.settingsShown
             preferences: core.preferences
             actions: keymap
+            usage: () => core.pictureMemory()
             onClosed: window.settingsShown = false
         }
 

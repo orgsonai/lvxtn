@@ -33,6 +33,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/MediaInfo.cpp src/core/MediaInfo.h
     src/core/MediaKind.cpp src/core/MediaKind.h
     src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
+    src/core/Power.cpp src/core/Power.h
     src/core/ReadAhead.cpp src/core/ReadAhead.h
     src/core/Relocate.cpp src/core/Relocate.h
     src/core/SectionSearch.cpp src/core/SectionSearch.h
