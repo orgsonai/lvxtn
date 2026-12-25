@@ -125,6 +125,15 @@ Rectangle {
                     onPicked: value => panel.preferences.set("sound.device", value)
                 }
             }
+            CheckRow {
+                Layout.fillWidth: true
+                text: qsTr("ほかのアプリの音と混ぜずに出す")
+                checked: panel.preferences.values["sound.exclusive"]
+                onClicked: {
+                    panel.preferences.set("sound.exclusive", checked)
+                    checked = Qt.binding(() => panel.preferences.values["sound.exclusive"])
+                }
+            }
             Text {
                 Layout.fillWidth: true
                 visible: panel.output !== panel.preferences.values["sound.device"]

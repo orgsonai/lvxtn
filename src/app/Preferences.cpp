@@ -128,6 +128,8 @@ const QList<Item> &table()
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
+        {"look.screenProfile", "", "", "", QString(), {}}, // モニターの色のファイルの場所。この PC だけのものなので書き出さない
+        {"sound.exclusive", Preferences::tr("音楽"), Preferences::tr("ほかのアプリの音と混ぜずに出す"), Preferences::tr("音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。"), false, {}},
         {"sound.device", "", "", "", QStringLiteral("auto"), {}}, // 音の出口。名前は libmpv のもの。この PC だけのものなので書き出さない
         {"eq.on", "", "", "", false, {}},
         {"eq.gains", "", "", "", QString(), {}}, // 帯ごとの量。中身は Equalizer が読む

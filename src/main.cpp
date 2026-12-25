@@ -6,6 +6,7 @@
 #include "OneWindow.h"
 #include "PictureCache.h"
 #include "PictureProvider.h"
+#include "ScreenProfile.h"
 #include "Session.h"
 #include "ThumbProvider.h"
 
@@ -35,6 +36,22 @@ public:
     QImage requestImage(const QString &id, QSize *size, const QSize &) override
     {
         const QImage image = CubeLut::load(QUrl::fromPercentEncoding(id.toUtf8())).strip();
+        *size = image.size();
+        return image;
+    }
+};
+
+// モニターの色の表
+class ScreenProvider : public QQuickImageProvider
+{
+public:
+    ScreenProvider()
+        : QQuickImageProvider(QQuickImageProvider::Image)
+    {
+    }
+    QImage requestImage(const QString &id, QSize *size, const QSize &) override
+    {
+        const QImage image = ScreenProfile::strip(QUrl::fromPercentEncoding(id.toUtf8()));
         *size = image.size();
         return image;
     }
@@ -93,6 +110,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
+    engine.addImageProvider(QStringLiteral("screen"), new ScreenProvider);
     engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
     engine.addImageProvider(QStringLiteral("inside"), new InsideProvider);
     engine.addImageProvider(QStringLiteral("better"), new BetterProvider);

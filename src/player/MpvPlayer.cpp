@@ -86,7 +86,7 @@ MpvPlayer::~MpvPlayer()
 
 void MpvPlayer::checkOverlap()
 {
-    if (m_overlap <= 0 || !m_loaded || m_paused || m_duration <= 0 || m_loopEnd >= 0)
+    if (m_overlap <= 0 || m_exclusive || !m_loaded || m_paused || m_duration <= 0 || m_loopEnd >= 0)
         return;
     // 短い曲では、真ん中まで削らない
     const double length = std::min(m_overlap * m_speed, m_duration / 3);
@@ -381,6 +381,53 @@ void MpvPlayer::setAudioDevice(const QString &name)
     if (m_other) { // 曲を重ねる時の、もう片方
         const char *arguments[] = {"set", "audio-device", wanted.constData(), nullptr};
         mpv_command_async(m_other->handle(), 0, arguments);
+    }
+}
+
+void MpvPlayer::setExclusive(bool on)
+{
+    if (!m_core || on == m_exclusive)
+        return;
+    m_exclusive = on;
+    if (on) {
+        dropLeaving();
+        m_holds = true;
+        holdSound(false); // 持つものが決まるまで、みな譲る
+    }
+    for (const auto &core : {m_core, m_other}) {
+        if (!core)
+            continue;
+        mpv_set_property_string(core->handle(), "audio-exclusive", on ? "yes" : "no");
+        // 出口が取れない時に、曲ごと止めてしまわない。鳴っていないことは soundBusy で知らせる
+        mpv_set_property_string(core->handle(), "audio-fallback-to-null", on ? "yes" : "no");
+    }
+    if (!on) {
+        m_holds = false;
+        holdSound(true);
+    }
+}
+
+void MpvPlayer::holdSound(bool hold)
+{
+    if (!m_core || hold == m_holds)
+        return;
+    m_holds = hold;
+    // 出口を null にすると、位置も選んだ音声もそのままで、本物の出口だけを手放す。
+    // 次のものがすぐ取れるように、手放し終わるまで待つ（0.1 秒もかからない）
+    for (const auto &core : {m_core, m_other}) {
+        if (core)
+            mpv_set_property_string(core->handle(), "ao", hold ? "" : "null");
+    }
+    if (hold && m_exclusive) {
+        QTimer::singleShot(1500, this, [this] {
+            if (!m_exclusive || !m_holds || !m_loaded || m_paused || m_audioTrack == 0)
+                return;
+            char *now = mpv_get_property_string(m_core->handle(), "current-ao");
+            const bool silent = now && std::strcmp(now, "null") == 0;
+            mpv_free(now);
+            if (silent)
+                emit soundBusy();
+        });
     }
 }
 

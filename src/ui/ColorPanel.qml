@@ -16,6 +16,7 @@ Rectangle {
     property bool comparing: compare.pressed
     signal closed
     signal failed(string reason)
+    signal profilePicked(url file) // 空なら外す
 
     component Label: Text {
         Layout.preferredWidth: 96
@@ -31,6 +32,13 @@ Rectangle {
             if (reason)
                 panel.failed(reason)
         }
+    }
+
+    FileDialog {
+        id: pickProfile
+        title: qsTr("モニターの色のファイルを選ぶ")
+        nameFilters: [qsTr("モニターの色 (*.icc *.icm *.ICC *.ICM)"), qsTr("すべて (*)")]
+        onAccepted: panel.profilePicked(selectedFile)
     }
 
     implicitHeight: body.implicitHeight + 24
@@ -193,6 +201,37 @@ Rectangle {
                     current: panel.preferences.values["color.next"]
                     onPicked: value => panel.preferences.set("color.next", value)
                 }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                Layout.bottomMargin: 8
+                implicitHeight: 1
+                color: Theme.line
+            }
+            RowLayout {
+                id: screenColor
+                readonly property string profile: panel.preferences.values["look.screenProfile"]
+                Label { text: qsTr("モニター") }
+                FlatButton {
+                    Layout.fillWidth: true
+                    text: screenColor.profile ? screenColor.profile.split("/").pop() : qsTr("ファイルから選ぶ（.icc）")
+                    Accessible.name: qsTr("モニターの色のファイルを選ぶ")
+                    onClicked: pickProfile.open()
+                }
+                FlatButton {
+                    visible: screenColor.profile !== ""
+                    text: qsTr("モニターの色のファイルを外す")
+                    glyph: "M7 7l10 10M17 7L7 17"
+                    onClicked: panel.profilePicked("")
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("モニターを測って作ったファイルがある時に使います。デスクトップの設定でもう使っているなら、選ばないでください。二重にかかります。")
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+                wrapMode: Text.Wrap
             }
         }
     }

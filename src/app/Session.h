@@ -122,6 +122,9 @@ public:
     Q_INVOKABLE void open(const QString &path, bool newTab = false);
     // 1 つなら今のタブで、複数なら 1 つずつ別のタブで開く
     Q_INVOKABLE void openUrls(const QList<QUrl> &urls, bool newTab = false);
+    // モニターの色のファイルを使う。使えなければ message で知らせて、前のままにする。空ならやめる
+    Q_INVOKABLE void useScreenProfile(const QUrl &file);
+    Q_INVOKABLE static bool goodProfile(const QString &path);
     Q_INVOKABLE static bool isSubtitle(const QUrl &url);
     Q_INVOKABLE void showFolder(const QString &path);
     Q_INVOKABLE void showParentFolder();

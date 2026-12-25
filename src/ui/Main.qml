@@ -49,11 +49,43 @@ ApplicationWindow {
     onOverlapChanged: music.setOverlap(overlap)
     readonly property var sound: ({ gains: core.equalizer.on ? core.equalizer.gains : [], headroom: core.equalizer.headroom })
     onSoundChanged: music.setEqualizer(sound.gains, sound.headroom)
+    // モニターの色のファイル。消えたり壊れたりしていれば、使わない
+    readonly property string screenProfile: core.goodProfile(prefs["look.screenProfile"]) ? prefs["look.screenProfile"] : ""
     property var outputs: [] // つながっている音の出口
     // 選んだ出口がつながっていない時は、おまかせにする。そのまま頼むと、音が出なくなる
     readonly property string output: outputs.some(o => o.value === prefs["sound.device"]) ? prefs["sound.device"] : "auto"
     onOutputChanged: music.setAudioDevice(output)
     function readOutputs() { outputs = music.audioDevices() }
+    // 音をほかと混ぜずに出す時、出口を持てるのは 1 つだけ。鳴っているものに渡し、ほかには手放させる
+    readonly property bool exclusive: prefs["sound.exclusive"]
+    onExclusiveChanged: {
+        for (const player of players())
+            player.setExclusive(exclusive)
+        passSound()
+    }
+    function players(): var {
+        const all = [music]
+        for (let i = 0; i < views.count; ++i) {
+            const film = views.itemAt(i)?.["movie"] // qmllint disable missing-property
+            if (film)
+                all.push(film)
+        }
+        return all
+    }
+    function passSound() {
+        if (!exclusive)
+            return
+        const all = players()
+        const heard = p => p !== music && p.loaded && !p.paused && !p.ended && p.audioTracks.length > 0
+        // 動画を 2 つ並べて鳴らしている時は、今のタブのもの
+        const next = core.musicPlaying ? music : movie !== null && heard(movie) ? movie : all.find(heard) ?? null
+        for (const player of all) {
+            if (player !== next)
+                player.holdSound(false) // 先に手放させる
+        }
+        next?.holdSound(true)
+    }
+    function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。") }
     readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
@@ -580,6 +612,7 @@ ApplicationWindow {
                 lyricPane.leave()
             window.findMovie()
         }
+        onPlaybackChanged: window.passSound()
         onStageChanged: {
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
@@ -609,6 +642,7 @@ ApplicationWindow {
                 music.pause()
         }
         onFailed: reason => core.musicFailed(reason)
+        onSoundBusy: window.tellBusy()
         // 終わりが近い。次の曲を開くと、前の曲と重なって入れ替わる
         onOverlapDue: {
             if (!core.canOverlap())
@@ -791,7 +825,17 @@ ApplicationWindow {
                     anchors.fill: parent
                     anchors.rightMargin: screen.sideWidth
                     visible: here
+                    Connections {
+                        target: tab.movie
+                        function onLoadedChanged() { window.passSound() }
+                        function onPausedChanged() { window.passSound() }
+                        function onEndedChanged() { window.passSound() }
+                        function onTracksChanged() { window.passSound() }
+                        function onSoundBusy() { window.tellBusy() }
+                    }
                     onMovieChanged: {
+                        movie?.setExclusive(window.exclusive)
+                        window.passSound()
                         if (here)
                             window.findMovie()
                     }
@@ -803,6 +847,9 @@ ApplicationWindow {
                         Loader {
                             id: videoLoader
                             anchors.fill: parent
+                            // スクリーンショットは中の絵から撮るので、モニターに合わせた色は入らない
+                            layer.enabled: window.screenProfile !== ""
+                            layer.effect: ScreenLayer { profile: window.screenProfile }
                             active: tab.kind === "video"
                             sourceComponent: VideoView {
                                 id: film
@@ -853,6 +900,8 @@ ApplicationWindow {
                         Loader {
                             id: imageLoader
                             anchors.fill: parent
+                            layer.enabled: window.screenProfile !== ""
+                            layer.effect: ScreenLayer { profile: window.screenProfile }
                             active: tab.kind === "image" && (tab.here || tab.apart)
                             sourceComponent: ImageView {
                                 source: tab.url
@@ -909,6 +958,8 @@ ApplicationWindow {
                 PhotoCanvas {
                     id: canvas
                     anchors.fill: parent
+                    layer.enabled: window.screenProfile !== ""
+                    layer.effect: ScreenLayer { profile: window.screenProfile }
                     editor: core.photo
                     comparing: window.comparing || editor.comparing
                     ground: Theme.ground
@@ -1165,6 +1216,7 @@ ApplicationWindow {
             tint: window.tint
             book: core.colors
             onFailed: reason => core.message = reason
+            onProfilePicked: file => core.useScreenProfile(file)
             preferences: core.preferences
             onClosed: {
                 window.side = ""

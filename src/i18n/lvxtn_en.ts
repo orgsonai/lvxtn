@@ -819,6 +819,30 @@
             <source>次のファイル</source>
             <translation>Next file</translation>
         </message>
+        <message>
+            <source>モニターの色のファイルを選ぶ</source>
+            <translation>Choose a monitor color profile</translation>
+        </message>
+        <message>
+            <source>モニターの色 (*.icc *.icm *.ICC *.ICM)</source>
+            <translation>Monitor profile (*.icc *.icm *.ICC *.ICM)</translation>
+        </message>
+        <message>
+            <source>モニター</source>
+            <translation>Monitor</translation>
+        </message>
+        <message>
+            <source>ファイルから選ぶ（.icc）</source>
+            <translation>Choose a file (.icc)</translation>
+        </message>
+        <message>
+            <source>モニターの色のファイルを外す</source>
+            <translation>Remove the monitor profile</translation>
+        </message>
+        <message>
+            <source>モニターを測って作ったファイルがある時に使います。デスクトップの設定でもう使っているなら、選ばないでください。二重にかかります。</source>
+            <translation>For a profile made by measuring your monitor. Leave this empty if your desktop settings already use it, or it will be applied twice.</translation>
+        </message>
     </context>
     <context>
         <name>ColorState</name>
@@ -2103,6 +2127,10 @@
             <source>電池で動いているので、AI は休んでいます（設定で変えられます）</source>
             <translation>On battery, so the AI is resting (see Settings)</translation>
         </message>
+        <message>
+            <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
+            <translation>Another app is using the audio output. Turn off “Do not mix” to hear sound.</translation>
+        </message>
     </context>
     <context>
         <name>MpvPlayer</name>
@@ -3188,6 +3216,21 @@
             <source>メモリだけ</source>
             <translation>Memory only</translation>
         </message>
+        <message>
+            <source>ほかのアプリの音と混ぜずに出す</source>
+            <translation>Do not mix with sound from other apps</translation>
+        </message>
+        <message>
+            <source>音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。</source>
+            <translation>Uses the audio output for this app alone. Other apps stay silent meanwhile, and crossfading is paused. Has no effect with PulseAudio.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ScreenProfile</name>
+        <message>
+            <source>モニター用の色のファイルとして読めません: %1</source>
+            <translation>Not a usable color profile for a monitor: %1</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>
@@ -3504,6 +3547,10 @@
         <message>
             <source>前に選んだ出口が見つからないので、おまかせで鳴らしています。</source>
             <translation>The output you chose is not connected, so sound goes to the default one.</translation>
+        </message>
+        <message>
+            <source>ほかのアプリの音と混ぜずに出す</source>
+            <translation>Do not mix with sound from other apps</translation>
         </message>
     </context>
     <context>

@@ -5,6 +5,7 @@
 #include "PictureCache.h"
 #include "PlaylistModel.h"
 #include "Power.h"
+#include "ScreenProfile.h"
 
 #include <QDir>
 #include <QFile>
@@ -242,6 +243,26 @@ void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
     }
     for (qsizetype i = 0; i < paths.size(); ++i)
         open(paths[i], inNewTab || i > 0);
+}
+
+void Session::useScreenProfile(const QUrl &file)
+{
+    const QString path = file.toLocalFile();
+    if (const QString reason = path.isEmpty() ? QString() : ScreenProfile::problem(path); !reason.isEmpty()) {
+        setMessage(reason);
+        return;
+    }
+    m_preferences.set(QStringLiteral("look.screenProfile"), path);
+}
+
+bool Session::goodProfile(const QString &path)
+{
+    // 設定のどれかが変わるたびに聞かれるので、同じものは読み直さない
+    static QString known;
+    static bool good = false;
+    if (std::exchange(known, path) != path)
+        good = !path.isEmpty() && ScreenProfile::problem(path).isEmpty();
+    return good;
 }
 
 bool Session::isSubtitle(const QUrl &url)

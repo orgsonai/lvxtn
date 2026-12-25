@@ -102,6 +102,10 @@ public:
     // 選べる音の出口: [{value, label}]。調べるのに少しかかるので、要る時だけ呼ぶ
     Q_INVOKABLE QVariantList audioDevices() const;
     Q_INVOKABLE void setAudioDevice(const QString &name); // auto なら、おまかせ
+    // ほかのアプリと混ぜずに出す。出口を持てるのは一度に 1 つだけなので、鳴らす時は holdSound(true)、
+    // 譲る時は holdSound(false) を呼ぶ。持っていない間は、音を出さずに同じように進む
+    Q_INVOKABLE void setExclusive(bool on);
+    Q_INVOKABLE void holdSound(bool hold);
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     // 見えない間、読んだ動画と復号の部品を手放す。位置・字幕・区切りなどの値は残り、loaded も真のまま。
     // wake か play で、同じ所から続けられる。ディスクはメニューの途中へ戻れないので、手放さない
@@ -159,6 +163,7 @@ public:
 signals:
     // 開き終わった。音の無い動画なら hasSound は偽
     void opened(bool hasSound);
+    void soundBusy(); // 混ぜずに出したいが、出口が空いていない
     void failed(const QString &reason);
     void overlapDue();
     void upscalerTooSlow(); // コマ落ちが続いている
@@ -238,6 +243,8 @@ private:
     double m_fadeLength = 0;
     QElapsedTimer m_fadeClock; // 次の曲が開けてから数える
     QTimer m_fading;
+    bool m_exclusive = false;
+    bool m_holds = true;
     QByteArray m_audioDevice = "auto";
     QStringList m_upscaler; // 今かけているシェーダー
     QTimer m_watching;
