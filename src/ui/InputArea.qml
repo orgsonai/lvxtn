@@ -108,10 +108,11 @@ MouseArea {
             twice(mouse)
     }
     function twice(mouse) {
+        const fresh = Date.now() - clickedAt < Application.styleHints.mouseDoubleClickInterval * 1.5 // 前のクリックの分ではない
         clickedAt = 0
         click.stop()
         dragging = "" // 2 回目を押したまま少し動いても、絵を動かさない
-        if (undo)
+        if (undo && fresh)
             input(undo)
         undo = ""
         input(actions.fromMouse(mouse.button, mouse.modifiers, true))
