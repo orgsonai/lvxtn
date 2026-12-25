@@ -1,0 +1,42 @@
+# Arch Linux 用。コミット済みの内容から組み立てる。生成物をここに残さない打ち方:
+#   BUILDDIR=/tmp/lvxtn-pkg SRCDEST=/tmp/lvxtn-pkg PKGDEST=/tmp/lvxtn-pkg makepkg -f
+#   sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
+# 公開する時は、source を公開先のアドレスに替える
+pkgname=lvxtn-git
+pkgver=0.0.1.r55.g9848a0d
+pkgrel=1
+pkgdesc='動画・音楽・画像を、ひとつの窓で開く'
+arch=(x86_64 aarch64)
+license=(GPL-3.0-or-later LGPL-3.0-or-later MIT BSD-3-Clause)
+depends=(ffmpeg glibc hicolor-icon-theme libgcc libglvnd libstdc++ 'mpv>=1:0.42' ncnn
+         'qt6-base>=6.8' qt6-declarative qt6-imageformats qt6-svg qt6-wayland zlib)
+makedepends=(cmake git ninja qt6-shadertools qt6-tools)
+optdepends=('kimageformats: AVIF・HEIC・JPEG XL・RAW・PSD などの画像'
+            'libdvdcss: 暗号化された DVD'
+            'noto-fonts-cjk: 日本語の書体')
+provides=(lvxtn)
+conflicts=(lvxtn)
+options=(!debug)
+source=("lvxtn::git+file://${startdir}/../..")
+sha256sums=(SKIP)
+
+pkgver() {
+    cd lvxtn
+    printf '%s.r%s.g%s' "$(sed -n 's/^project(lvxtn VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" \
+        "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cmake -S lvxtn -B build -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build
+}
+
+check() {
+    ctest --test-dir build --output-on-failure -j4
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        lvxtn/src/shaders/mpv/LICENSE.Anime4K lvxtn/src/enhance/models/LICENSE.*
+}

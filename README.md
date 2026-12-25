@@ -50,6 +50,17 @@ sudo cmake --install build         # メニューと「このアプリで開く�
 
 動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。
 
+### Arch Linux のパッケージ
+
+コミット済みの内容から作ります。入れると、メニューと「このアプリで開く」に出ます。
+
+```sh
+cd packaging/arch
+mkdir -p /tmp/lvxtn-pkg
+BUILDDIR=/tmp/lvxtn-pkg SRCDEST=/tmp/lvxtn-pkg PKGDEST=/tmp/lvxtn-pkg makepkg -f
+sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
+```
+
 ## 同梱しているもの
 
 - 動画の AI: Anime4K（MIT）、FSRCNNX（LGPL-3.0-or-later）。`src/shaders/mpv/`
