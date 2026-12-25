@@ -619,6 +619,25 @@ private slots:
         Session::setConnector({});
     }
 
+    void foldersUpAndDown()
+    {
+        const QString top = m_session->folder()->path();
+        QVERIFY(QDir(top).mkpath(QStringLiteral("x/y")));
+        m_session->showFolder(top + QStringLiteral("/x/y"));
+        QVERIFY(!m_session->showChildFolder());
+        QVERIFY(m_session->showParentFolder());
+        QVERIFY(m_session->showParentFolder());
+        QCOMPARE(m_session->folder()->path(), top);
+        QVERIFY(m_session->showChildFolder());
+        QVERIFY(m_session->showChildFolder());
+        QCOMPARE(m_session->folder()->path(), top + QStringLiteral("/x/y"));
+        QVERIFY(!m_session->showChildFolder());
+        m_session->showParentFolder();
+        m_session->showFolder(top); // 自分で別の所へ移ったら、前の道は使わない
+        QVERIFY(!m_session->showChildFolder());
+        QVERIFY(QDir(top + QStringLiteral("/x")).removeRecursively());
+    }
+
     void songRepeats()
     {
         m_session->preferences()->set(QStringLiteral("play.repeat"), true);

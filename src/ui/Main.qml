@@ -339,6 +339,13 @@ ApplicationWindow {
             listShown = !listShown
             core.preferences.set("list.shown", listShown)
             break
+        case "folder.up":
+        case "folder.down":
+            if (!(action === "folder.up" ? core.showParentFolder() : core.showChildFolder()))
+                flash.show(action === "folder.up" ? qsTr("これより上のフォルダはありません") : qsTr("戻る先のフォルダはありません"))
+            if (!paneShown || listing || searchingSongs)
+                showList(false) // 動いた先が見えるように
+            break
         case "view.lyrics": toggleLyrics(); break
         case "library.open":
             searchingSongs = true
@@ -608,6 +615,32 @@ ApplicationWindow {
         return context
     }
 
+    // 押したままマウスと組み合わせるキーは、離した時に、組み合わせで使っていなければ、そのキーの操作をする
+    property string waitingKey: ""
+    function pressKey(event): bool {
+        const input = keymap.fromKey(event.key, event.modifiers)
+        if (!event.isAutoRepeat && input)
+            keymap.hold(event.key)
+        if (!keymap.leads(input))
+            return false
+        waitingKey = input
+        return true
+    }
+    function releaseKey(event) {
+        if (!keymap.fromKey(event.key, 0))
+            return // Ctrl などだけを離した
+        const input = keymap.heldUsed() ? "" : waitingKey
+        waitingKey = ""
+        keymap.hold(0)
+        if (input)
+            dispatch(input)
+    }
+    onActiveChanged: {
+        if (!active) { // 離したことが届かなくなる
+            waitingKey = ""
+            keymap.hold(0)
+        }
+    }
     function dispatch(input: string): bool {
         if (settingsShown || batching)
             return false
@@ -870,12 +903,14 @@ ApplicationWindow {
         focus: true
 
         Keys.onReleased: event => {
-            if (!event.isAutoRepeat)
-                window.comparing = window.plain = false
+            if (event.isAutoRepeat)
+                return
+            window.comparing = window.plain = false
+            window.releaseKey(event)
         }
         Keys.onPressed: event => {
             window.held = event.isAutoRepeat
-            event.accepted = window.dispatch(keymap.fromKey(event.key, event.modifiers))
+            event.accepted = window.pressKey(event) || window.dispatch(keymap.fromKey(event.key, event.modifiers))
             window.held = false
         }
 

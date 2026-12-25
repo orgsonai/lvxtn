@@ -443,11 +443,34 @@ void Session::showFolder(const QString &path)
     touchTab(m_current);
 }
 
-void Session::showParentFolder()
+bool Session::showParentFolder()
 {
-    QDir dir(m_folder.path());
-    if (dir.cdUp())
-        showFolder(dir.absolutePath());
+    const QString from = m_folder.path();
+    QDir dir(from);
+    if (!dir.cdUp())
+        return false;
+    showFolder(dir.absolutePath());
+    if (!m_climbed.isEmpty() && QFileInfo(m_climbed.last()).absolutePath() != from)
+        m_climbed.clear(); // 途中で、別の所へ移っていた
+    m_climbed << from;
+    return true;
+}
+
+bool Session::showChildFolder()
+{
+    const QString here = m_folder.path();
+    const QString head = here.endsWith(QLatin1Char('/')) ? here : here + QLatin1Char('/');
+    if (!m_climbed.isEmpty() && QFileInfo(m_climbed.last()).absolutePath() == here) {
+        showFolder(m_climbed.takeLast());
+        return m_folder.path() != here;
+    }
+    m_climbed.clear();
+    const QString file = path();
+    const qsizetype end = file.startsWith(head) ? file.indexOf(QLatin1Char('/'), head.size()) : -1;
+    if (end < 0)
+        return false;
+    showFolder(file.left(end));
+    return m_folder.path() != here;
 }
 
 bool Session::packed() const

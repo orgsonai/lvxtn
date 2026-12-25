@@ -24,6 +24,13 @@ public:
     Q_INVOKABLE static QString fromDrag(int button, int modifiers); // 押したまま動かす
     Q_INVOKABLE static QString fromWheel(int delta, int modifiers);
 
+    // ふつうのキーを押したままの、ホイール・クリック・ドラッグ（"Ctrl+Meta+{+WheelUp"）。
+    // 押している間のキーを覚えておくと、lookup がその組み合わせを先に探す。0 で離した
+    Q_INVOKABLE void hold(int key);
+    Q_INVOKABLE QString holding(const QString &input) const; // 押しているキーを足した名前
+    Q_INVOKABLE bool leads(const QString &input) const;      // このキーを押したままの組み合わせに、割り当てがある
+    Q_INVOKABLE bool heldUsed() const { return m_heldUsed; } // 押してから、組み合わせとして使った
+
     // 場面の割り当て、無ければ共通の割り当て。どちらも無ければ空
     Q_INVOKABLE QString lookup(int context, const QString &input) const;
     // 右から左へめくる時の、左右の矢印キーの読み替え。左が「次」になる
@@ -64,7 +71,10 @@ private:
     };
     static QList<Action> defaults();
     const Action *find(const QString &id) const;
+    QString search(int context, const QString &input) const;
     static const Action &original(const QString &id);
 
     QList<Action> m_actions;
+    QString m_held;
+    mutable bool m_heldUsed = false;
 };

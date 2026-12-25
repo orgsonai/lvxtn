@@ -152,7 +152,9 @@ public:
     Q_INVOKABLE static bool goodProfile(const QString &path);
     Q_INVOKABLE static bool isSubtitle(const QUrl &url);
     Q_INVOKABLE void showFolder(const QString &path);
-    Q_INVOKABLE void showParentFolder();
+    // 動けなければ偽。下へは、上がって来た所へ戻る。無ければ、開いているファイルのある方へ
+    Q_INVOKABLE bool showParentFolder();
+    Q_INVOKABLE bool showChildFolder();
     // 同じフォルダの次・前。onlyImages なら画像だけ。2 枚を並べている時は 2 枚ずつ進み、single なら 1 枚だけずらす
     Q_INVOKABLE void openNeighbor(int step, bool onlyImages = false, bool single = false);
     // path を見ている時に、一度に出すもの。2 枚を並べる設定なら、次の画像とつないだ名前になる
@@ -358,6 +360,7 @@ private:
     PlaylistModel *m_source = nullptr;
     PlaylistModel *m_list = nullptr;   // 今のプレイリスト
     QStringList m_places;
+    QStringList m_climbed; // 上がって来たフォルダ。最後が、いちばん近い
     int m_reaching = 0; // つなぐのを待つ間に、別のものを頼まれたら、前の分は捨てる
     bool m_own = false;
     PlaylistModel *m_listed = nullptr; // 画面の動画が、どの並びのものか

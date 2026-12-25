@@ -28,10 +28,24 @@ Item {
             if (animation)
                 animation.playing = !animation.playing
             break
+        case "color.brightness.down": stepColor("brightness", qsTr("明るさ"), -5); break
+        case "color.brightness.up": stepColor("brightness", qsTr("明るさ"), 5); break
+        case "color.contrast.down": stepColor("contrast", qsTr("コントラスト"), -5); break
+        case "color.contrast.up": stepColor("contrast", qsTr("コントラスト"), 5); break
+        case "color.gamma.down": stepColor("gamma", qsTr("暗い所"), -5); break
+        case "color.gamma.up": stepColor("gamma", qsTr("暗い所"), 5); break
+        case "color.saturation.down": stepColor("saturation", qsTr("鮮やかさ"), -5); break
+        case "color.saturation.up": stepColor("saturation", qsTr("鮮やかさ"), 5); break
+        case "color.temperature.down": stepColor("temperature", qsTr("暖かさ"), -5); break
+        case "color.temperature.up": stepColor("temperature", qsTr("暖かさ"), 5); break
+        case "color.hue.down": stepColor("hue", qsTr("色合い"), -5); break
+        case "color.hue.up": stepColor("hue", qsTr("色合い"), 5); break
         case "image.nextFrame": animation?.step(1); break
         case "image.previousFrame": animation?.step(-1); break
         case "video.jumpBack": jump(-prefs["video.jump"]); break
         case "video.jumpForward": jump(prefs["video.jump"]); break
+        case "video.fineBack": jump(-0.1); break
+        case "video.fineForward": jump(0.1); break
         case "video.zoomIn":
         case "image.zoomIn": look?.zoomBy(1.25, spot()); break
         case "video.zoomOut":
@@ -112,6 +126,14 @@ Item {
     }
 
     // 見せ方と、この動画だけに効く調整を、開いた時の状態へ戻す。設定に残るもの（音量・輪郭・AI など）は変えない
+    function stepColor(key: string, label: string, by: real) {
+        if (!tint)
+            return
+        const next = Math.max(-100, Math.min(100, Math.round(tint[key]) + by))
+        tint[key] = next
+        say(label + " " + (next > 0 ? "+" : "") + next, Theme.glance)
+    }
+
     function resetAll() {
         look?.reset()
         tint?.reset()
@@ -207,7 +229,7 @@ Item {
         jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
         jumping.restart()
         movie.seekTo(jumpTarget)
-        sayPlace()
+        sayPlace(Math.abs(percent) < 1)
     }
     function step(seconds: real) {
         if (!movie || !movie.loaded)
@@ -219,8 +241,8 @@ Item {
         jumping.restart()
         sayPlace()
     }
-    function sayPlace() {
-        acts.say(Math.round(jumpTarget / movie.duration * 100) + "%　" + Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration), Theme.glance)
+    function sayPlace(fine = false) {
+        acts.say((jumpTarget / movie.duration * 100).toFixed(fine ? 1 : 0) + "%　" + Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration), Theme.glance)
         moved()
     }
 

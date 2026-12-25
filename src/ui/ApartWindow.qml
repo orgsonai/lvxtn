@@ -128,7 +128,25 @@ ApplicationWindow {
         id: stage
         anchors.fill: parent
         focus: true
-        Keys.onPressed: event => event.accepted = window.dispatch(window.actions.fromKey(event.key, event.modifiers))
+        Keys.onPressed: event => {
+            const input = window.actions.fromKey(event.key, event.modifiers)
+            if (!event.isAutoRepeat && input)
+                window.actions.hold(event.key)
+            if (window.actions.leads(input))
+                stage.waitingKey = input
+            else
+                event.accepted = window.dispatch(input)
+        }
+        property string waitingKey: ""
+        Keys.onReleased: event => {
+            if (event.isAutoRepeat || !window.actions.fromKey(event.key, 0))
+                return
+            const input = window.actions.heldUsed() ? "" : waitingKey
+            waitingKey = ""
+            window.actions.hold(0)
+            if (input)
+                window.dispatch(input)
+        }
 
         Item {
             id: place

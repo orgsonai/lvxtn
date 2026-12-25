@@ -88,6 +88,54 @@
         <translation>Show original colors while held</translation>
     </message>
     <message>
+        <source>明るさを下げる</source>
+        <translation>Darker</translation>
+    </message>
+    <message>
+        <source>明るさを上げる</source>
+        <translation>Brighter</translation>
+    </message>
+    <message>
+        <source>コントラストを下げる</source>
+        <translation>Less contrast</translation>
+    </message>
+    <message>
+        <source>コントラストを上げる</source>
+        <translation>More contrast</translation>
+    </message>
+    <message>
+        <source>暗い所を暗くする</source>
+        <translation>Darken shadows</translation>
+    </message>
+    <message>
+        <source>暗い所を明るくする</source>
+        <translation>Lighten shadows</translation>
+    </message>
+    <message>
+        <source>鮮やかさを下げる</source>
+        <translation>Less vibrance</translation>
+    </message>
+    <message>
+        <source>鮮やかさを上げる</source>
+        <translation>More vibrance</translation>
+    </message>
+    <message>
+        <source>冷たい色にする</source>
+        <translation>Cooler</translation>
+    </message>
+    <message>
+        <source>暖かい色にする</source>
+        <translation>Warmer</translation>
+    </message>
+    <message>
+        <source>色合いを戻す側へ回す</source>
+        <translation>Shift tint back</translation>
+    </message>
+    <message>
+        <source>色合いを進む側へ回す</source>
+        <translation>Shift tint forward</translation>
+    </message>
+    <message>
         <source>音楽を再生 / 一時停止</source>
         <translation>Play / pause music</translation>
     </message>
@@ -174,6 +222,14 @@
     <message>
         <source>一覧をフォルダ / プレイリストに切り替える</source>
         <translation>Switch the list between folder and playlist</translation>
+    </message>
+    <message>
+        <source>上のフォルダへ</source>
+        <translation>Up one folder</translation>
+    </message>
+    <message>
+        <source>元のフォルダへ下りる</source>
+        <translation>Back down to the previous folder</translation>
     </message>
     <message>
         <source>歌詞を出す / 隠す</source>
@@ -414,6 +470,14 @@
     <message>
         <source>全体の割合で進む</source>
         <translation>Jump forward by a percentage</translation>
+    </message>
+    <message>
+        <source>全体の 0.1% 戻る</source>
+        <translation>Back 0.1% of the whole</translation>
+    </message>
+    <message>
+        <source>全体の 0.1% 進む</source>
+        <translation>Forward 0.1% of the whole</translation>
     </message>
     <message>
         <source>音量を上げる（動画）</source>
@@ -1855,8 +1919,12 @@
         <translation>”, “</translation>
     </message>
     <message>
-        <source>使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt と一緒でも構いません。</source>
-        <translation>Press a key, or click, scroll or drag the mouse here. You can combine it with Ctrl, Shift and Alt.</translation>
+        <source>%1 … 離すと決まります。押したままマウスを押す・回すと、組み合わせになります。</source>
+        <translation>%1 … release to assign it. Click or scroll while holding it to assign the combination.</translation>
+    </message>
+    <message>
+        <source>使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt・Win や、ほかのキーを押したままでも構いません。</source>
+        <translation>Press a key, or click, scroll or drag on this screen. You can also hold Ctrl, Shift, Alt, Win or any other key while you do it.</translation>
     </message>
     <message>
         <source>こちらに替える</source>
@@ -2116,6 +2184,14 @@
     <message>
         <source>音量 %1</source>
         <translation>Volume %1</translation>
+    </message>
+    <message>
+        <source>これより上のフォルダはありません</source>
+        <translation>There is no folder above this one</translation>
+    </message>
+    <message>
+        <source>戻る先のフォルダはありません</source>
+        <translation>There is no folder to go back down to</translation>
     </message>
     <message>
         <source>輪郭を整える</source>
@@ -2637,7 +2713,10 @@
     </message>
     <message numerus="yes">
         <source>開けない場所の %n 曲は、読み飛ばしました。</source>
-        <translation><numerusform>Skipped %n song in a location that cannot be opened.</numerusform><numerusform>Skipped %n songs in locations that cannot be opened.</numerusform></translation>
+        <translation>
+            <numerusform>Skipped %n song in a location that cannot be opened.</numerusform>
+            <numerusform>Skipped %n songs in locations that cannot be opened.</numerusform>
+        </translation>
     </message>
     <message>
         <source>「%1」として残しました。</source>
@@ -4151,6 +4230,30 @@
     <message>
         <source>繰り返す: %1 〜 %2</source>
         <translation>Repeating: %1 – %2</translation>
+    </message>
+    <message>
+        <source>明るさ</source>
+        <translation>Brightness</translation>
+    </message>
+    <message>
+        <source>コントラスト</source>
+        <translation>Contrast</translation>
+    </message>
+    <message>
+        <source>暗い所</source>
+        <translation>Shadows</translation>
+    </message>
+    <message>
+        <source>鮮やかさ</source>
+        <translation>Vibrance</translation>
+    </message>
+    <message>
+        <source>暖かさ</source>
+        <translation>Warmth</translation>
+    </message>
+    <message>
+        <source>色合い</source>
+        <translation>Tint</translation>
     </message>
     <message>
         <source>字幕のずれ %1 秒</source>

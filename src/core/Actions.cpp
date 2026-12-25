@@ -1,5 +1,6 @@
 #include "Actions.h"
 
+#include <QRegularExpression>
 #include <QKeySequence>
 #include <QSet>
 
@@ -39,6 +40,7 @@ QList<Actions::Action> Actions::defaults()
     const auto text = [](const char *s) { return QString::fromUtf8(s); };
     const int shift = int(Qt::ShiftModifier);
     const int ctrl = int(Qt::ControlModifier);
+    const int alt = int(Qt::AltModifier);
     const QString left = fromMouse(int(Qt::LeftButton), 0);
     const QString leftTwice = fromMouse(int(Qt::LeftButton), 0, true);
 
@@ -65,6 +67,18 @@ QList<Actions::Action> Actions::defaults()
         {text("sound.equalizer"), tr("イコライザーを入れる / 切る"), Common, {}},
         {text("color.open"), tr("色の調整を出す / 隠す"), Common, {key(Qt::Key_C)}},
         {text("color.compare"), tr("押している間、元の色を見る"), Common, {key(Qt::Key_C, shift)}},
+        {text("color.brightness.down"), tr("明るさを下げる"), Common, {key(Qt::Key_1)}},
+        {text("color.brightness.up"), tr("明るさを上げる"), Common, {key(Qt::Key_2)}},
+        {text("color.contrast.down"), tr("コントラストを下げる"), Common, {key(Qt::Key_3)}},
+        {text("color.contrast.up"), tr("コントラストを上げる"), Common, {key(Qt::Key_4)}},
+        {text("color.gamma.down"), tr("暗い所を暗くする"), Common, {key(Qt::Key_5)}},
+        {text("color.gamma.up"), tr("暗い所を明るくする"), Common, {key(Qt::Key_6)}},
+        {text("color.saturation.down"), tr("鮮やかさを下げる"), Common, {key(Qt::Key_7)}},
+        {text("color.saturation.up"), tr("鮮やかさを上げる"), Common, {key(Qt::Key_8)}},
+        {text("color.temperature.down"), tr("冷たい色にする"), Common, {key(Qt::Key_9)}},
+        {text("color.temperature.up"), tr("暖かい色にする"), Common, {key(Qt::Key_0)}},
+        {text("color.hue.down"), tr("色合いを戻す側へ回す"), Common, {}},
+        {text("color.hue.up"), tr("色合いを進む側へ回す"), Common, {}},
         {text("music.toggle"), tr("音楽を再生 / 一時停止"), Common, {}},
         {text("music.next"), tr("次の曲"), Common, {}},
         {text("music.previous"), tr("前の曲"), Common, {}},
@@ -87,22 +101,24 @@ QList<Actions::Action> Actions::defaults()
         {text("library.open"), tr("曲を探す"), Common, {key(Qt::Key_F, ctrl)}},
         {text("view.list"), tr("一覧を出す / 隠す"), Common, {key(Qt::Key_L)}},
         {text("list.switch"), tr("一覧をフォルダ / プレイリストに切り替える"), Common, {key(Qt::Key_L, shift)}},
+        {text("folder.up"), tr("上のフォルダへ"), Common, {key(Qt::Key_Left, alt)}},
+        {text("folder.down"), tr("元のフォルダへ下りる"), Common, {key(Qt::Key_Right, alt)}},
         {text("view.lyrics"), tr("歌詞を出す / 隠す"), Common, {key(Qt::Key_K)}},
         {text("settings.open"), tr("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("playlist.new"), tr("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
 
         {text("image.next"), tr("次の画像"), Image, {key(Qt::Key_Right), fromWheel(-1, 0)}},
         {text("image.previous"), tr("前の画像"), Image, {key(Qt::Key_Left), fromWheel(1, 0)}},
-        {text("image.nextOne"), tr("1 枚だけ次へずらす（2 枚並べている時）"), Image, {key(Qt::Key_Right, shift)}},
-        {text("image.previousOne"), tr("1 枚だけ前へずらす（2 枚並べている時）"), Image, {key(Qt::Key_Left, shift)}},
+        {text("image.nextOne"), tr("1 枚だけ次へずらす（2 枚並べている時）"), Image, {key(Qt::Key_PageDown, shift)}},
+        {text("image.previousOne"), tr("1 枚だけ前へずらす（2 枚並べている時）"), Image, {key(Qt::Key_PageUp, shift)}},
         {text("image.spread"), tr("1 枚ずつ / 2 枚並べる / 表紙だけ 1 枚"), Image, {key(Qt::Key_W)}},
         {text("image.pageWay"), tr("右へめくる / 左へめくる"), Image, {key(Qt::Key_W, shift)}},
         {text("image.slideshow"), tr("スライドショーを始める / 止める"), Image, {key(Qt::Key_S)}},
-        {text("image.zoomIn"), tr("拡大"), Image, {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("image.zoomOut"), tr("縮小"), Image, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
-        {text("image.fit"), tr("窓に合わせる"), Image, {key(Qt::Key_0)}},
-        {text("image.actual"), tr("等倍"), Image, {key(Qt::Key_1)}},
-        {text("image.centre"), tr("真ん中に戻す"), Image, {key(Qt::Key_2)}},
+        {text("image.zoomIn"), tr("拡大"), Image, {fromWheel(1, ctrl), fromWheel(1, alt), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+        {text("image.zoomOut"), tr("縮小"), Image, {fromWheel(-1, ctrl), fromWheel(-1, alt), key(Qt::Key_Minus)}},
+        {text("image.fit"), tr("窓に合わせる"), Image, {key(Qt::Key_0, ctrl)}},
+        {text("image.actual"), tr("等倍"), Image, {key(Qt::Key_1, ctrl)}},
+        {text("image.centre"), tr("真ん中に戻す"), Image, {key(Qt::Key_2, ctrl)}},
         {text("image.reset"), tr("変えたものを全部元に戻す"), Image, {key(Qt::Key_Q)}},
         {text("image.pan"), tr("見る場所を動かす"), Image, {fromDrag(int(Qt::LeftButton), 0)}},
         {text("image.enhance"), tr("輪郭を整える / そのまま"), Image, {key(Qt::Key_Q, shift)}},
@@ -111,8 +127,8 @@ QList<Actions::Action> Actions::defaults()
         {text("image.aiCompare"), tr("押している間、描き直す前を見る"), Image, {key(Qt::Key_H, ctrl)}},
         {text("image.rotateRight"), tr("右に回転"), Image, {key(Qt::Key_R)}},
         {text("image.rotateLeft"), tr("左に回転"), Image, {key(Qt::Key_R, shift)}},
-        {text("image.flipH"), tr("左右を反転"), Image, {key(Qt::Key_H, shift)}},
-        {text("image.flipV"), tr("上下を反転"), Image, {key(Qt::Key_V, shift)}},
+        {text("image.flipH"), tr("左右を反転"), Image, {key(Qt::Key_Right, shift), key(Qt::Key_Left, shift), key(Qt::Key_H, shift)}},
+        {text("image.flipV"), tr("上下を反転"), Image, {key(Qt::Key_Up, shift), key(Qt::Key_Down, shift), key(Qt::Key_V, shift)}},
         {text("image.animate"), tr("動く画像を再生 / 停止"), Image, {left}},
         {text("image.nextFrame"), tr("コマ送り（動く画像）"), Image, {key(Qt::Key_Period)}},
         {text("image.previousFrame"), tr("コマ戻し（動く画像）"), Image, {key(Qt::Key_Comma)}},
@@ -158,6 +174,8 @@ QList<Actions::Action> Actions::defaults()
         {text("video.forward"), tr("進む"), Video, {key(Qt::Key_Right)}},
         {text("video.jumpBack"), tr("全体の割合で戻る"), Video, {fromWheel(-1, 0)}},
         {text("video.jumpForward"), tr("全体の割合で進む"), Video, {fromWheel(1, 0)}},
+        {text("video.fineBack"), tr("全体の 0.1% 戻る"), Video, {fromWheel(-1, ctrl)}},
+        {text("video.fineForward"), tr("全体の 0.1% 進む"), Video, {fromWheel(1, ctrl)}},
         {text("video.volumeUp"), tr("音量を上げる（動画）"), Video, {fromWheel(1, shift)}},
         {text("video.volumeDown"), tr("音量を下げる（動画）"), Video, {fromWheel(-1, shift)}},
         {text("video.restart"), tr("最初から"), Video, {key(Qt::Key_Home)}},
@@ -168,11 +186,11 @@ QList<Actions::Action> Actions::defaults()
         {text("video.addSection"), tr("今の位置に区切りを足す"), Video, {key(Qt::Key_G, ctrl)}},
         {text("video.loopPoints"), tr("A-B を繰り返す（始め → 終わり → やめる）"), Video, {key(Qt::Key_I)}},
         {text("video.zoomIn"), tr("拡大（動画）"), Video,
-         {fromWheel(1, ctrl), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("video.zoomOut"), tr("縮小（動画）"), Video, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
-        {text("video.fit"), tr("窓に合わせる（動画）"), Video, {key(Qt::Key_0)}},
-        {text("video.actual"), tr("等倍（動画）"), Video, {key(Qt::Key_1)}},
-        {text("video.centre"), tr("真ん中に戻す（動画）"), Video, {key(Qt::Key_2)}},
+         {fromWheel(1, alt), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+        {text("video.zoomOut"), tr("縮小（動画）"), Video, {fromWheel(-1, alt), key(Qt::Key_Minus)}},
+        {text("video.fit"), tr("窓に合わせる（動画）"), Video, {key(Qt::Key_0, ctrl)}},
+        {text("video.actual"), tr("等倍（動画）"), Video, {key(Qt::Key_1, ctrl)}},
+        {text("video.centre"), tr("真ん中に戻す（動画）"), Video, {key(Qt::Key_2, ctrl)}},
         {text("video.reset"), tr("変えたものを全部元に戻す（動画）"), Video, {key(Qt::Key_Q)}},
         {text("video.pan"), tr("見る場所を動かす（動画）"), Video, {fromDrag(int(Qt::LeftButton), 0)}},
         {text("video.enhance"), tr("輪郭を整える / そのまま（動画）"), Video, {key(Qt::Key_Q, shift)}},
@@ -181,8 +199,8 @@ QList<Actions::Action> Actions::defaults()
         {text("video.aiCompare"), tr("押している間、描き直す前を見る（動画）"), Video, {key(Qt::Key_H, ctrl)}},
         {text("video.rotateRight"), tr("右に回転（動画）"), Video, {key(Qt::Key_R)}},
         {text("video.rotateLeft"), tr("左に回転（動画）"), Video, {key(Qt::Key_R, shift)}},
-        {text("video.flipH"), tr("左右を反転（動画）"), Video, {key(Qt::Key_H, shift)}},
-        {text("video.flipV"), tr("上下を反転（動画）"), Video, {key(Qt::Key_V, shift)}},
+        {text("video.flipH"), tr("左右を反転（動画）"), Video, {key(Qt::Key_Right, shift), key(Qt::Key_Left, shift), key(Qt::Key_H, shift)}},
+        {text("video.flipV"), tr("上下を反転（動画）"), Video, {key(Qt::Key_Up, shift), key(Qt::Key_Down, shift), key(Qt::Key_V, shift)}},
         {text("video.tracks"), tr("字幕と音声の設定を出す / 隠す"), Video, {key(Qt::Key_T)}},
         {text("video.nextSubtitle"), tr("次の字幕"), Video, {key(Qt::Key_V)}},
         {text("video.nextAudio"), tr("次の音声"), Video, {key(Qt::Key_B, shift)}},
@@ -290,7 +308,53 @@ QString Actions::fromWheel(int delta, int modifiers)
     return withModifiers(delta > 0 ? QStringLiteral("WheelUp") : QStringLiteral("WheelDown"), modifiers);
 }
 
+namespace {
+// マウスの部分が始まる所。キーだけなら -1
+qsizetype mousePart(const QString &input)
+{
+    static const QRegularExpression mouse(QStringLiteral("(?:^|\\+)((?:Wheel|Mouse)\\w+)$"));
+    return mouse.match(input).capturedStart(1);
+}
+} // namespace
+
+void Actions::hold(int k)
+{
+    m_held = fromKey(k, 0);
+    m_heldUsed = false;
+}
+
+QString Actions::holding(const QString &input) const
+{
+    const qsizetype at = m_held.isEmpty() ? -1 : mousePart(input);
+    return at < 0 ? input : input.left(at) + m_held + QLatin1Char('+') + input.mid(at);
+}
+
+bool Actions::leads(const QString &input) const
+{
+    if (input.isEmpty())
+        return false;
+    const QString head = input + QLatin1Char('+');
+    for (const Action &action : m_actions) {
+        for (const QString &one : action.inputs) {
+            if (one.startsWith(head) && mousePart(one) == head.size())
+                return true;
+        }
+    }
+    return false;
+}
+
 QString Actions::lookup(int context, const QString &input) const
+{
+    if (const QString both = holding(input); both != input) {
+        if (const QString action = search(context, both); !action.isEmpty()) {
+            m_heldUsed = true;
+            return action;
+        }
+    }
+    return search(context, input);
+}
+
+QString Actions::search(int context, const QString &input) const
 {
     if (input.isEmpty())
         return {};
@@ -460,10 +524,12 @@ QString Actions::describe(const QString &input)
     for (const char *modifier : {"Ctrl+", "Shift+", "Alt+", "Meta+"}) {
         const QLatin1String word(modifier);
         if (rest.size() > word.size() && rest.startsWith(word)) {
-            text += QString(word).chopped(1) + QStringLiteral(" + ");
+            text += (word == QLatin1String("Meta+") ? QStringLiteral("Win") : QString(word).chopped(1)) + QStringLiteral(" + ");
             rest.remove(0, word.size());
         }
     }
+    if (const qsizetype at = mousePart(rest); at > 1) // 押したままのキーと、マウス
+        return text + describe(rest.left(at - 1)) + QStringLiteral(" + ") + describe(rest.mid(at));
     for (const auto &[name, label] : names) {
         if (rest == name)
             return text + label;

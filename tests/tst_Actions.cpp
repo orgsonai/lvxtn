@@ -49,6 +49,30 @@ private slots:
         QCOMPARE(Actions::turned(id("image.nextFrame"), id("Right")), id("image.nextFrame"));
     }
 
+    void keysHeldWithTheMouse()
+    {
+        Actions actions;
+        const QString both = id("Ctrl+Shift+Meta+{+WheelUp");
+        QVERIFY(actions.bind(id("video.zoomIn"), both).isEmpty());
+        const int mods = int(Qt::ControlModifier | Qt::ShiftModifier | Qt::MetaModifier);
+        const QString wheel = Actions::fromWheel(120, mods);
+        QVERIFY(actions.lookup(Actions::Video, wheel).isEmpty());
+        QVERIFY(actions.leads(Actions::fromKey(Qt::Key_BraceLeft, mods)));
+        QVERIFY(!actions.leads(Actions::fromKey(Qt::Key_BraceLeft, 0)));
+        actions.hold(Qt::Key_BraceLeft);
+        QCOMPARE(actions.holding(wheel), both);
+        QVERIFY(!actions.heldUsed());
+        QCOMPARE(actions.lookup(Actions::Video, wheel), id("video.zoomIn"));
+        QVERIFY(actions.heldUsed());
+        QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward")); // 組み合わせが無ければ、いつものもの
+        QCOMPARE(actions.lookup(Actions::Video, id("Space")), id("play.toggle"));
+        QCOMPARE(Actions::describe(both), QStringLiteral("Ctrl + Shift + Win + { + ホイール上"));
+        actions.hold(Qt::Key_Plus);
+        QCOMPARE(Actions::describe(actions.holding(id("Ctrl+MouseLeft"))), QStringLiteral("Ctrl + + + 左クリック"));
+        actions.hold(0);
+        QVERIFY(actions.lookup(Actions::Video, wheel).isEmpty());
+    }
+
     void defaultsDoNotCollide()
     {
         const Actions actions;

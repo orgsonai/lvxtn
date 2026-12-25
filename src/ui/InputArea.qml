@@ -126,7 +126,7 @@ MouseArea {
     // タッチパッドや細かく回るホイールは、少しずつ何度も届く。1 目盛り分たまったら 1 回にする
     property real turned: 0
     onWheel: wheel => {
-        const delta = wheel.angleDelta.y
+        const delta = wheel.angleDelta.y || (wheel.modifiers & Qt.AltModifier ? wheel.angleDelta.x : 0) // Alt を押すと、横の回転として届くことがある
         if (turned * delta < 0)
             turned = 0
         turned += delta

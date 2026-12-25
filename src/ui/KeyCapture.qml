@@ -12,6 +12,7 @@ Rectangle {
     property string action: ""
     property string pending: ""   // ほかの操作と重なって、返事を待っているもの
     property var conflicts: []
+    property string held: ""      // 押しているキー。離すと決まる。その前にマウスを使えば、組み合わせになる
     readonly property bool shown: action !== ""
     signal finished(string action, string input)
 
@@ -19,16 +20,22 @@ Rectangle {
         action = id
         pending = ""
         conflicts = []
+        held = ""
+        actions.hold(0)
         forceActiveFocus()
     }
     function end(input: string) {
         const id = action
         action = ""
+        held = ""
+        actions.hold(0)
         finished(id, input)
     }
     function got(input: string) {
         if (!shown || pending || !input)
             return
+        input = actions.holding(input)
+        held = ""
         conflicts = actions.bind(action, input)
         if (conflicts.length > 0)
             pending = input
@@ -43,8 +50,21 @@ Rectangle {
         if (pending)
             return
         event.accepted = true
-        if (!event.isAutoRepeat)
-            got(actions.fromKey(event.key, event.modifiers))
+        const input = actions.fromKey(event.key, event.modifiers)
+        if (event.isAutoRepeat || !input)
+            return
+        held = input
+        actions.hold(event.key)
+    }
+    Keys.onReleased: event => {
+        if (pending)
+            return
+        event.accepted = true
+        if (event.isAutoRepeat || !held || !actions.fromKey(event.key, 0))
+            return
+        const input = held
+        actions.hold(0)
+        got(input)
     }
 
     MouseArea {
@@ -75,7 +95,7 @@ Rectangle {
             once.stop()
             capture.got(capture.actions.fromMouse(mouse.button, mouse.modifiers, true))
         }
-        onWheel: wheel => capture.got(capture.actions.fromWheel(wheel.angleDelta.y, wheel.modifiers))
+        onWheel: wheel => capture.got(capture.actions.fromWheel(wheel.angleDelta.y || wheel.angleDelta.x, wheel.modifiers))
         Timer {
             id: once
             property string input: ""
@@ -102,7 +122,8 @@ Rectangle {
                   ? qsTr("%1 は「%2」で使っています。こちらに替えると、そちらからは外れます。")
                         .arg(capture.actions.describe(capture.pending))
                         .arg(capture.conflicts.map(id => capture.actions.label(id)).join(qsTr("」「")))
-                  : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt と一緒でも構いません。")
+                  : capture.held ? qsTr("%1 … 離すと決まります。押したままマウスを押す・回すと、組み合わせになります。").arg(capture.actions.describe(capture.held))
+                  : qsTr("使いたいキーを押すか、この画面でマウスを押す・回す・押したまま動かす。Ctrl・Shift・Alt・Win や、ほかのキーを押したままでも構いません。")
             color: Theme.sub
             font.pixelSize: Theme.textSize
             wrapMode: Text.Wrap
