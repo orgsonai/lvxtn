@@ -315,6 +315,12 @@ qsizetype mousePart(const QString &input)
     static const QRegularExpression mouse(QStringLiteral("(?:^|\\+)((?:Wheel|Mouse)\\w+)$"));
     return mouse.match(input).capturedStart(1);
 }
+
+QString withoutWin(QString input)
+{
+    static const QRegularExpression win(QStringLiteral("^((?:Ctrl\\+|Shift\\+|Alt\\+)*)Meta\\+(?=.)"));
+    return input.replace(win, QStringLiteral("\\1"));
+}
 } // namespace
 
 void Actions::hold(int k)
@@ -340,7 +346,8 @@ bool Actions::leads(const QString &input) const
                 return true;
         }
     }
-    return false;
+    const QString plain = withoutWin(input);
+    return plain != input && search(Common, input).isEmpty() && leads(plain);
 }
 
 QString Actions::lookup(int context, const QString &input) const
@@ -351,7 +358,11 @@ QString Actions::lookup(int context, const QString &input) const
             return action;
         }
     }
-    return search(context, input);
+    if (const QString action = search(context, input); !action.isEmpty())
+        return action;
+    // Win が一緒に押されていても、残りが合っていれば動かす。Win を付けた割り当てがあれば、上で先に当たる
+    const QString plain = withoutWin(input);
+    return plain == input ? QString() : lookup(context, plain);
 }
 
 QString Actions::search(int context, const QString &input) const
