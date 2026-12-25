@@ -147,6 +147,54 @@ bool PlaylistModel::load(const QString &file)
     return true;
 }
 
+// ---- 今のプレイリスト
+
+void PlaylistModel::keepOnly(const M3u::Entry &entry)
+{
+    if (count() == (entry.path.isEmpty() ? 0 : 1) && (m_entries.isEmpty() || m_entries[0].path + m_entries[0].range() == entry.key()))
+        return;
+    beginResetModel();
+    m_entries.clear();
+    m_currentId = 0;
+    if (!entry.path.isEmpty()) {
+        m_entries << makeEntry(entry);
+        m_currentId = m_entries[0].id;
+    }
+    endResetModel();
+    setMessage({});
+    emit contentChanged();
+    emit selectionChanged();
+    emit currentChanged();
+    probe();
+}
+
+bool PlaylistModel::keepAs(const QString &name)
+{
+    const QString plain = QString(name).replace(QLatin1Char('/'), QLatin1Char('_')).trimmed();
+    if (plain.isEmpty() || m_entries.isEmpty())
+        return false;
+    const QString path = freeName(QDir(m_home), plain);
+    if (!writeText(path, M3u::write(rows(), QFileInfo(path).absolutePath()))) {
+        setMessage(tr("保存できませんでした: %1").arg(path));
+        return false;
+    }
+    setMessage(tr("「%1」として残しました。").arg(QFileInfo(path).completeBaseName()));
+    return true;
+}
+
+void PlaylistModel::removeAt(int row)
+{
+    if (row < 0 || row >= count())
+        return;
+    beginRemoveRows({}, row, row);
+    m_entries.removeAt(row);
+    endRemoveRows();
+    emit selectionChanged();
+    edited();
+    updateGains();
+    emit currentChanged();
+}
+
 // ---- 並び
 
 void PlaylistModel::add(const QList<QUrl> &urls)
@@ -162,7 +210,7 @@ void PlaylistModel::add(const QList<QUrl> &urls)
 void PlaylistModel::addPaths(const QStringList &paths)
 {
     QList<M3u::Entry> found;
-    const QStringList files = Media::collectAudio(paths);
+    const QStringList files = Media::collectAudio(paths, true);
     for (const QString &path : files) {
         const MediaKind kind = Media::kindOfName(path);
         if (kind == MediaKind::Audio || kind == MediaKind::Video) {
@@ -177,7 +225,7 @@ void PlaylistModel::addPaths(const QStringList &paths)
 void PlaylistModel::addEntries(const QList<M3u::Entry> &found)
 {
     if (found.isEmpty()) {
-        setMessage(tr("足せる曲がありませんでした。"));
+        setMessage(tr("足せる曲や動画がありませんでした。"));
         return;
     }
     beginInsertRows({}, count(), count() + int(found.size()) - 1);
@@ -648,6 +696,8 @@ void PlaylistModel::loadAlign()
 
 void PlaylistModel::saveAlign()
 {
+    if (m_loose)
+        return;
     const int row = rowOf(m_trackId);
     QSettings().setValue(QStringLiteral("align/") + QString::fromLatin1(m_file.toUtf8().toHex()),
                          QVariantMap{{QStringLiteral("on"), m_align},
@@ -661,6 +711,10 @@ void PlaylistModel::saveAlign()
 
 void PlaylistModel::edited()
 {
+    if (m_loose) {
+        emit contentChanged();
+        return;
+    }
     if (QFileInfo(m_file).absolutePath() != QDir(m_home).absolutePath() || isCue(m_file)) {
         // よその場所のファイルは書き換えず、写しを作って、そちらを変える
         QDir().mkpath(m_home);

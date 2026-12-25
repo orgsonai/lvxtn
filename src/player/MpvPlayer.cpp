@@ -601,6 +601,22 @@ bool MpvPlayer::markLoop()
     return true;
 }
 
+void MpvPlayer::loopFromHere()
+{
+    if (m_loaded)
+        setLoop(m_position, m_loopEnd - m_position >= kShortestLoop ? m_loopEnd : -1, false);
+}
+
+bool MpvPlayer::loopToHere()
+{
+    const double start = std::max(0.0, m_loopStart);
+    if (!m_loaded || m_position - start < kShortestLoop)
+        return false;
+    setLoop(start, m_position, false);
+    seekTo(start);
+    return true;
+}
+
 void MpvPlayer::stopLoop()
 {
     setLoop(-1, -1, false);

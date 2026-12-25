@@ -121,7 +121,7 @@ bool naturalLess(const QString &a, const QString &b)
     return order != 0 ? order < 0 : a < b;
 }
 
-QStringList collectAudio(const QStringList &paths)
+QStringList collectAudio(const QStringList &paths, bool videos)
 {
     QStringList result;
     for (const QString &path : paths) {
@@ -134,7 +134,8 @@ QStringList collectAudio(const QStringList &paths)
         QDirIterator it(info.absoluteFilePath(), QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QString file = it.next();
-            if (kindOfName(file) == MediaKind::Audio)
+            const MediaKind kind = kindOfName(file);
+            if (kind == MediaKind::Audio || (videos && kind == MediaKind::Video))
                 inside << file;
         }
         std::sort(inside.begin(), inside.end(), naturalLess);

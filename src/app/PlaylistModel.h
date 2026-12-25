@@ -122,6 +122,12 @@ public:
     int playableFrom(int row, int step) const; // 見つからない曲を飛ばす。無ければ -1
     double playbackGain(int row) const;
 
+    // 今のプレイリスト。ファイルを持たず、保存もしない。残す時だけ、名前を付けて置き場へ書く
+    void setLoose() { m_loose = true; }
+    void keepOnly(const M3u::Entry &entry); // これ 1 つだけにする。場所が空なら、空にする
+    Q_INVOKABLE bool keepAs(const QString &name);
+    Q_INVOKABLE void removeAt(int row);
+
     Q_INVOKABLE void add(const QList<QUrl> &urls);
     void addPaths(const QStringList &paths);
     void addEntries(const QList<M3u::Entry> &found);
@@ -181,6 +187,7 @@ private:
     Encoder *m_encoder;
     QThread *m_search = nullptr;
     QString m_file;
+    bool m_loose = false;
     QList<Entry> m_entries;
     int m_nextId = 1;
     int m_currentId = 0;

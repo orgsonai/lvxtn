@@ -16,6 +16,7 @@ ApplicationWindow {
     property bool listShown: true
     readonly property bool paneShown: (edges ? paneOut || paneHeld : listShown && barShown) && (wide || !(making || batching))
     property bool batching: false // 画像をまとめて変える画面
+    property bool listing: false        // 一覧の場所に、フォルダではなく今のプレイリストを出す
     property bool searchingSongs: false // 一覧の場所に、フォルダではなく曲探しを出す
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
@@ -30,7 +31,7 @@ ApplicationWindow {
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
                                     && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
-    readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered
+    readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered || queueHover.hovered
     // 全画面では、マウスが端に来た時だけ、その端のものを出す。離れたらすぐ消す
     readonly property bool edges: overlay && fullscreen
     property bool tabsOut: false
@@ -294,6 +295,16 @@ ApplicationWindow {
         case "music.toggle": core.toggleMusic(); break
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
+        case "play.repeat":
+            if (held)
+                break
+            core.preferences.set(action, !prefs[action])
+            flash.show(!prefs[action] ? qsTr("リピート: 切")
+                       : core.list.count > 1 ? qsTr("リピート: 入（プレイリスト全体）") : qsTr("リピート: 入"))
+            break
+        case "list.switch":
+            showList(!(listing && paneShown))
+            break
         case "music.shuffle": core.preferences.set("music.shuffle", !prefs["music.shuffle"]); break
         case "volume.mute":
             muted = !muted
@@ -404,6 +415,13 @@ ApplicationWindow {
         }
     }
 
+    function showList(on: bool) {
+        listing = on
+        searchingSongs = false
+        listShown = true
+        paneHeld = edges
+    }
+
     function runSplit(what: string) {
         if (editing || making || batching)
             return // 作りかけのものを失わないように
@@ -450,6 +468,7 @@ ApplicationWindow {
     ViewActions {
         id: acts
         movie: window.movie
+        player: window.barPlayer
         look: window.look
         tint: window.tint
         animation: window.animation
@@ -760,7 +779,7 @@ ApplicationWindow {
         position: window.sounding ? window.barPlayer.position : 0
         duration: window.sounding ? window.barPlayer.duration : 0
         volume: window.loudness / 100
-        canStep: !core.barIsVideo && core.hasMusic
+        canStep: core.listSteps || (!core.barIsVideo && core.hasMusic)
         shuffle: window.prefs["music.shuffle"]
         fullscreen: window.fullscreen
         onRun: action => window.run(action)
@@ -1381,8 +1400,9 @@ ApplicationWindow {
             anchors.fill: listPlace
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
-            visible: window.paneShown && !window.searchingSongs
+            visible: window.paneShown && !window.searchingSongs && !window.listing
             HoverHandler { id: paneHover }
+            onPicked: listing => window.showList(listing)
             onSearchAsked: window.run("library.open")
             onDone: {
                 window.paneHeld = false
@@ -1390,6 +1410,17 @@ ApplicationWindow {
                 if (!window.wide && core.kind !== "")
                     window.listShown = false
             }
+        }
+
+        QueuePane {
+            id: queue
+            anchors.fill: listPlace
+            session: core
+            visible: window.paneShown && !window.searchingSongs && window.listing
+            HoverHandler { id: queueHover }
+            onPicked: listing => window.showList(listing)
+            onRun: action => window.run(action)
+            onDone: pane.done()
         }
 
         LibraryPane {
@@ -1683,6 +1714,8 @@ ApplicationWindow {
             volume: window.loudness
             muted: window.muted
             shuffle: window.prefs["music.shuffle"]
+            steps: core.listSteps
+            repeat: window.prefs["play.repeat"]
             // 編集中は、見せ方のボタンを引っ込める。編集の欄に同じものがある
             look: window.editing ? null : window.look
             animation: window.editing ? null : window.animation

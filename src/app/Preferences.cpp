@@ -78,8 +78,8 @@ const QList<Item> &table()
         {"slideshow.repeat", Preferences::tr("画像"), Preferences::tr("最後まで来たら、最初から繰り返す"), "", true, {}},
 
         {"video.afterEnd", Preferences::tr("動画"), Preferences::tr("動画が終わったら"), "", QStringLiteral("stop"),
-         {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")},
-          {QStringLiteral("repeat"), Preferences::tr("繰り返す")}}},
+         {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")}}},
+        {"play.repeat", Preferences::tr("動画"), Preferences::tr("リピート"), Preferences::tr("最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。"), false, {}},
         {"video.resume", Preferences::tr("動画"), Preferences::tr("前に止めた所から始める"), Preferences::tr("どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。"), true, {}},
         {"video.keepInBackground", Preferences::tr("動画"), Preferences::tr("見ていないタブの動画も続ける"), Preferences::tr("切なら、タブを離れると止まり、戻ると続きから再生します。"),
          false, {}},
@@ -175,6 +175,9 @@ Preferences::Preferences(QObject *parent)
         const QVariant value = accept(item, saved.value(key));
         m_values.insert(key, value.isValid() ? value : item.initial);
     }
+    // 前の版では、動画が終わった後の選び方の 1 つだった
+    if (!saved.contains(QStringLiteral("play.repeat")) && saved.value(QStringLiteral("video.afterEnd")).toString() == QLatin1String("repeat"))
+        m_values.insert(QStringLiteral("play.repeat"), true);
     // 前の版では、続けるかどうかだけだった
     if (!saved.contains(QStringLiteral("color.next")) && saved.value(QStringLiteral("color.keep")).toBool())
         m_values.insert(QStringLiteral("color.next"), QStringLiteral("keep"));

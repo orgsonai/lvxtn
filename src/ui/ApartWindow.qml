@@ -66,6 +66,7 @@ ApplicationWindow {
         case "image.previous": session.stepApart(tab.tabId, -1); break
         case "shot.seen": shotAsked(false); break
         case "shot.original": shotAsked(true); break
+        case "play.repeat":
         case "image.spread":
         case "image.pageWay":
         case "image.ai":
@@ -176,6 +177,7 @@ ApplicationWindow {
             look: window.tab?.look ?? null
             volume: window.volume
             muted: window.muted
+            repeat: window.prefs["play.repeat"]
             fullscreen: window.fullscreen
             onRun: action => window.run(action)
             onVolumeMoved: value => window.volumeMoved(value)

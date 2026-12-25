@@ -424,10 +424,12 @@ private slots:
         const int id = m_session->currentId();
         m_session->videoLoaded(id, true);
         asked();
-        QVERIFY(preferences->set(key, QStringLiteral("repeat")));
+        const QString repeat = QStringLiteral("play.repeat");
+        QVERIFY(preferences->set(repeat, true));
         m_session->videoEnded(id);
         QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
         QVERIFY(m_session->state().videoPlaying);
+        QVERIFY(preferences->set(repeat, false));
 
         QVERIFY(preferences->set(key, QStringLiteral("next")));
         m_session->videoEnded(id);
@@ -437,6 +439,119 @@ private slots:
         m_session->videoEnded(id); // 最後の 1 本
         QVERIFY(asked().isEmpty());
         QVERIFY(m_session->state().videoEnded);
+    }
+
+    void listHoldsWhatIsPlaying()
+    {
+        const auto names = [&] {
+            QStringList all;
+            for (const PlaylistModel::Entry &entry : m_session->list()->entries())
+                all << QFileInfo(entry.path).fileName();
+            return all.join(QLatin1Char(' '));
+        };
+        QCOMPARE(names(), QString());
+        openFile(QStringLiteral("1.mp3"));
+        QCOMPARE(names(), QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        QCOMPARE(names(), QStringLiteral("v.mp4")); // 足していない間は、入れ替わる
+        QVERIFY(!m_session->listOwn());
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+
+        m_session->addUrlsToList({QUrl::fromLocalFile(at(QStringLiteral("w.mp4")))});
+        m_session->addToList({at(QStringLiteral("2.mp3"))});
+        QCOMPARE(names(), QStringLiteral("v.mp4 w.mp4 2.mp3"));
+        QVERIFY(m_session->listOwn() && m_session->listSteps());
+        QCOMPARE(m_session->list()->current(), 0);
+
+        // 動画 → 動画 → 曲 と続く。止めていた 1.mp3 には戻らない
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("load%1").arg(id)});
+        m_session->videoLoaded(id, true);
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 2.mp3")});
+        QVERIFY(m_session->state().musicPlaying);
+        QCOMPARE(m_session->list()->current(), 2);
+        m_session->musicEnded(); // 最後。フォルダの次の曲へは行かない
+        QCOMPARE(asked(), QStringList());
+        QVERIFY(!m_session->state().musicPlaying);
+
+        // リピートなら頭へ
+        m_session->preferences()->set(QStringLiteral("play.repeat"), true);
+        m_session->playListRow(2);
+        asked();
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("load%1").arg(id)});
+        QCOMPARE(m_session->list()->current(), 0);
+        QCOMPARE(m_session->count(), 1);
+
+        // 並びに無いものを開いても、並びは残る
+        openFile(QStringLiteral("a.jpg"));
+        QCOMPARE(names(), QStringLiteral("v.mp4 w.mp4 2.mp3"));
+        m_session->playListRow(1); // 画像を見ている時は、新しいタブ
+        QCOMPARE(m_session->count(), 2);
+        m_session->stepMusic(-1);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("v.mp4")));
+        QCOMPARE(m_session->count(), 2);
+
+        QVERIFY(m_session->list()->keepAs(QStringLiteral("旅")));
+        m_session->clearList();
+        QCOMPARE(names(), QStringLiteral("v.mp4"));
+        m_session->loadList(m_session->playlistHome() + QStringLiteral("/旅.m3u8"));
+        QCOMPARE(names(), QStringLiteral("v.mp4 w.mp4 2.mp3"));
+        QCOMPARE(m_session->list()->current(), 0);
+    }
+
+    void steppingFromSongToMovie()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        m_session->addToList({at(QStringLiteral("v.mp4"))});
+        asked();
+        m_session->stepMusic(1); // 鳴っている途中で、次の動画へ
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        QVERIFY(!m_session->state().musicPlaying);
+        QVERIFY(m_session->musicTitle() != QLatin1String("v"));
+        asked();
+        m_session->videoEnded(id); // 最後。飛ばした曲には戻らない
+        QVERIFY(!m_session->state().musicPlaying);
+        m_session->stepMusic(-1);
+        QVERIFY(m_session->state().musicPlaying);
+        QCOMPARE(m_session->list()->current(), 0);
+    }
+
+    void listTakesFolders()
+    {
+        m_session->addToList({m_dir->path()});
+        QCOMPARE(m_session->list()->count(), 5); // 曲 3 つと動画 2 つ。画像は入らない
+        QCOMPARE(asked(), QStringList()); // 足しただけでは鳴らない
+        m_session->list()->moveTo(4, 0);
+        m_session->playListRow(0);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("w.mp4")));
+        while (m_session->list()->count() > 1)
+            m_session->removeFromList(1);
+        m_session->preferences()->set(QStringLiteral("play.repeat"), true);
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, false);
+        asked();
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
+    }
+
+    void songRepeats()
+    {
+        m_session->preferences()->set(QStringLiteral("play.repeat"), true);
+        openFile(QStringLiteral("1.mp3"));
+        asked();
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
+        // 鳴っている曲の後ろへ足すと、そのまま続く
+        m_session->addToList({at(QStringLiteral("10.mp3"))});
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 10.mp3")});
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
     }
 
     void closingAndReopening()

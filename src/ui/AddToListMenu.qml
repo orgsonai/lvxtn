@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// 「プレイリストに足す」の中身。新しく作るか、置き場にあるものへ足す
+// 「プレイリストに足す」の中身。今のプレイリスト、残してあるもの、新しく作るもの
 Menu {
     id: menu
 
@@ -10,6 +10,10 @@ Menu {
     property var lists: []
 
     title: qsTr("プレイリストに足す")
+    MenuItem {
+        text: qsTr("今のプレイリスト")
+        onTriggered: menu.session.addToList(menu.paths)
+    }
     MenuItem {
         text: qsTr("新しいプレイリスト")
         onTriggered: menu.session.addToPlaylist("", menu.paths)
@@ -21,7 +25,7 @@ Menu {
             text: modelData.name
             onTriggered: menu.session.addToPlaylist(modelData.path, menu.paths)
         }
-        onObjectAdded: (index, object) => menu.insertItem(index + 1, object as MenuItem)
+        onObjectAdded: (index, object) => menu.insertItem(index + 2, object as MenuItem)
         onObjectRemoved: (index, object) => menu.removeItem(object as MenuItem)
     }
 }

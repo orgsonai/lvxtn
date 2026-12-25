@@ -19,6 +19,8 @@ Rectangle {
     property real volume: 100
     property bool muted: false
     property bool shuffle: false
+    property bool steps: false  // 動画を、並びの前後へ動かせる
+    property bool repeat: false
     property AnimatedPicture animation: null // 動く画像を見ている間だけ
     property bool sound: false         // 音の出るものがある
     property bool shaped: false        // イコライザーがかかっている
@@ -65,9 +67,9 @@ Rectangle {
         Row {
             visible: !bar.apart || bar.isVideo
             FlatButton {
-                visible: !bar.isVideo && bar.width > 420
+                visible: (!bar.isVideo || bar.steps) && bar.width > 420
                 enabled: bar.ready
-                text: qsTr("前の曲")
+                text: bar.isVideo ? qsTr("前の動画") : qsTr("前の曲")
                 glyph: "M18 5v14L8 12zM6 5h1.6v14H6z"
                 glyphFilled: true
                 onClicked: bar.run("music.previous")
@@ -80,21 +82,30 @@ Rectangle {
                 onClicked: bar.run("play.toggle")
             }
             FlatButton {
-                visible: !bar.isVideo && bar.width > 420
+                visible: (!bar.isVideo || bar.steps) && bar.width > 420
                 enabled: bar.ready
-                text: qsTr("次の曲")
+                text: bar.isVideo ? qsTr("次の動画") : qsTr("次の曲")
                 glyph: "M6 5v14l10-7zM16.4 5H18v14h-1.6z"
                 glyphFilled: true
                 onClicked: bar.run("music.next")
             }
             FlatButton {
-                visible: !bar.isVideo && bar.width > 520
+                visible: (!bar.isVideo || bar.steps) && bar.width > 520
                 text: qsTr("シャッフル")
                 glyph: "M4 7h3.5l9 10H20M17 14l3 3-3 3M4 17h3.5l2.6-2.9M13.6 10.2L16.5 7H20M17 4l3 3-3 3"
                 on: bar.shuffle
                 Accessible.role: Accessible.CheckBox
                 Accessible.checked: bar.shuffle
                 onClicked: bar.run("music.shuffle")
+            }
+            FlatButton {
+                visible: bar.width > 520
+                text: qsTr("リピート")
+                glyph: "M5 11V9.5A2.5 2.5 0 0 1 7.500 7H19M16 4l3 3-3 3M19 13v1.5A2.500 2.500 0 0 1 16.500 17H5M8 14l-3 3 3 3"
+                on: bar.repeat
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: bar.repeat
+                onClicked: bar.run("play.repeat")
             }
         }
         Text {
@@ -138,9 +149,9 @@ Rectangle {
             onClicked: bar.run("video.sections")
         }
         FlatButton {
-            visible: bar.isVideo && bar.ready && bar.player.loopStart >= 0
+            visible: bar.ready && bar.player.loopStart >= 0
             text: !visible ? "" : bar.player.loopEnd < 0 ? qsTr("終わりを決める") : qsTr("繰り返しをやめる")
-            onClicked: bar.run(bar.player.loopEnd < 0 ? "video.loopPoints" : "video.stopLoop")
+            onClicked: bar.run(bar.player.loopEnd < 0 ? "loop.end" : "loop.clear")
         }
         FlatButton {
             visible: bar.isVideo && bar.ready && bar.player.speed !== 1
@@ -260,8 +271,8 @@ Rectangle {
         current: bar.ready && !bar.menu ? bar.player.position : 0
         Accessible.name: qsTr("再生位置")
         marks: enabled && bar.isVideo ? bar.player.sections : []
-        loopFrom: enabled && bar.isVideo ? bar.player.loopStart : -1
-        loopTo: enabled && bar.isVideo ? bar.player.loopEnd : -1
+        loopFrom: enabled ? bar.player.loopStart : -1
+        loopTo: enabled ? bar.player.loopEnd : -1
         onChosen: value => bar.player.seekTo(value)
     }
     // 指している所の絵と時刻。区切りを指していれば、その名前も

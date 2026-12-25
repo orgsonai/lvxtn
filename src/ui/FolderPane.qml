@@ -13,6 +13,7 @@ Rectangle {
     required property var session
     signal done // 画面へ戻る
     signal searchAsked // 曲を探したい
+    signal picked(bool listing) // プレイリストへ切り替えたい
 
     implicitWidth: 280
     color: Theme.surface
@@ -22,11 +23,18 @@ Rectangle {
         anchors.rightMargin: 1
         spacing: 0
 
-        RowLayout {
+        PaneTabs {
             Layout.fillWidth: true
             Layout.leftMargin: 6
             Layout.rightMargin: 6
             Layout.topMargin: 2
+            session: pane.session
+            onPicked: listing => pane.picked(listing)
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
             spacing: 0
             FlatButton {
                 text: qsTr("上のフォルダへ")
@@ -45,10 +53,6 @@ Rectangle {
                 text: qsTr("曲を探す")
                 glyph: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l5 5"
                 onClicked: pane.searchAsked()
-            }
-            FlatButton {
-                text: qsTr("プレイリスト")
-                onClicked: pane.session.showFolder(pane.session.playlistHome)
             }
         }
         Field {
@@ -111,6 +115,19 @@ Rectangle {
                 Accessible.name: name
 
                 HoverHandler { id: hover }
+                // 引いて、プレイリストや並べた画面へ落とせる。ZIP・CBZ の中のものは、ファイルではないので引けない
+                Drag.active: carry.active
+                Drag.dragType: Drag.Automatic
+                Drag.supportedActions: Qt.CopyAction
+                Drag.mimeData: { "text/uri-list": String(row.url) + "\r\n" }
+                DragHandler {
+                    id: carry
+                    target: null
+                    enabled: !pane.session.folder.packed
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad // 指で触る画面では、送る動きと重なる
+                    dragThreshold: 6
+                    grabPermissions: PointerHandler.CanTakeOverFromAnything
+                }
                 function openIn(newTab: bool) {
                     pane.session.open(path, newTab)
                     pane.done()

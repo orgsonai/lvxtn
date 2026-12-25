@@ -95,6 +95,7 @@ qt_add_qml_module(lvxtn
         src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
+        src/ui/PaneTabs.qml src/ui/QueuePane.qml
         src/ui/Theme.qml
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)

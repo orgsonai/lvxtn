@@ -24,6 +24,6 @@ bool isDvdFolder(const QString &path);
 bool naturalLess(const QString &a, const QString &b);
 
 // フォルダなら中の音楽を（奥まで）名前順に、ファイルならそのまま返す
-QStringList collectAudio(const QStringList &paths);
+QStringList collectAudio(const QStringList &paths, bool videos = false);
 
 } // namespace Media

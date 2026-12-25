@@ -50,6 +50,9 @@ class Session : public QAbstractListModel
     Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
+    Q_PROPERTY(PlaylistModel *list READ list CONSTANT)      // 今のプレイリスト
+    Q_PROPERTY(bool listOwn READ listOwn NOTIFY playbackChanged)   // 自分で足した並びになっている
+    Q_PROPERTY(bool listSteps READ listSteps NOTIFY playbackChanged) // 今の動画から、並びの前後へ動ける
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
     Q_PROPERTY(bool aiRests READ aiRests NOTIFY aiRestsChanged) // 電池で動いているので、AI を休ませている
@@ -93,6 +96,9 @@ public:
     bool packed() const;
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
+    PlaylistModel *list() const { return m_list; }
+    bool listOwn() const { return m_own; }
+    bool listSteps() const;
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
@@ -181,6 +187,14 @@ public:
     // 置き場にあるプレイリスト: [{name, path}]
     Q_INVOKABLE QVariantList playlists() const;
     Q_INVOKABLE void playRow(int row);
+
+    // 今のプレイリスト。何も足していなければ、再生中のものだけが入っている
+    Q_INVOKABLE void addToList(const QStringList &songs);
+    Q_INVOKABLE void addUrlsToList(const QList<QUrl> &urls);
+    Q_INVOKABLE void loadList(const QString &file); // 残したプレイリストに入れ替えて、頭から再生する
+    Q_INVOKABLE void playListRow(int row);
+    Q_INVOKABLE void removeFromList(int row);
+    Q_INVOKABLE void clearList();
 
     // 帯に出ているものを再生・一時停止
     Q_INVOKABLE void toggle();
@@ -277,13 +291,19 @@ private:
     void openSong(const M3u::Entry &song, const QList<M3u::Entry> &all);
     qsizetype queued(const QString &key) const; // 曲の列の何番目か。無ければ -1
     void addSongs(PlaylistModel *list, const QStringList &songs);
-    bool playFromSource(int row, int step, bool byUser);
-    QStringList shuffleKeys() const;
-    int rowOfKey(const QString &key) const;
+    QStringList shuffleKeys(const PlaylistModel *list) const;
+    static int rowOfKey(const PlaylistModel *list, const QString &key);
+    int nextInList(PlaylistModel *list, int step); // リピートなら端で折り返す。無ければ -1
+    bool playFromList(PlaylistModel *list, int row, int step, bool byUser);
+    void showListed(PlaylistModel *list, int row); // 並びの動画を画面に出す
+    void openedOutside(const QString &path, MediaKind kind); // 並びからではなく、直に開いた
+    void followList();
+    void ownList();
+    static bool isMovie(const PlaylistModel *list, int row);
+    void watchList(PlaylistModel *list);
     bool goesOn() const; // 曲が終わったら、次の曲へ進む
     void queueNext();
     bool m_overlaps = false;
-    bool playShuffled(int step, bool byUser);
     QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser);
     double currentGain() const;
@@ -320,6 +340,12 @@ private:
 
     // 鳴らす順番。プレイリストからならその並び、フォルダからなら曲の一覧
     PlaylistModel *m_source = nullptr;
+    PlaylistModel *m_list = nullptr;   // 今のプレイリスト
+    bool m_own = false;
+    PlaylistModel *m_listed = nullptr; // 画面の動画が、どの並びのものか
+    int m_listTab = 0;                 // その動画のタブ
+    bool m_listing = false;            // 並びから開いている途中
+    bool m_leavesMusic = false;        // 並びの中で曲から動画へ移った。終わっても、その曲には戻らない
     QList<M3u::Entry> m_queue;
     M3u::Entry m_now; // 鳴っている曲
     Shuffle m_shuffle;

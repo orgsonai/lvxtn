@@ -7,6 +7,7 @@ Item {
     id: acts
 
     property MpvPlayer movie: null
+    property MpvPlayer player: movie // 帯に出ているもの。音楽のこともある
     property ImageState look: null
     property ColorState tint: null
     property AnimatedPicture animation: null
@@ -82,6 +83,22 @@ Item {
                 say(added < 0 ? qsTr("すぐ近くに、もう区切りがあります")
                                      : qsTr("区切りを足しました: %1").arg(Theme.clock(movie.sections[added].start)))
             }
+            break
+        case "loop.start":
+            if (player?.loaded) {
+                player.loopFromHere()
+                say(player.loopEnd < 0 ? qsTr("ここから: %1。] を押すと、そこまでを繰り返します").arg(Theme.clock(player.loopStart))
+                                       : qsTr("繰り返す: %1 〜 %2").arg(Theme.clock(player.loopStart)).arg(Theme.clock(player.loopEnd)), 3000)
+            }
+            break
+        case "loop.end":
+            if (player?.loaded)
+                say(player.loopToHere() ? qsTr("繰り返す: %1 〜 %2").arg(Theme.clock(player.loopStart)).arg(Theme.clock(player.loopEnd))
+                                        : qsTr("始めに近すぎます。もう少し先で押してください"))
+            break
+        case "loop.clear":
+            player?.stopLoop()
+            say(qsTr("繰り返す所を消しました"))
             break
         case "video.loopSection": loopSection(); break
         case "video.loopPoints": loopPoints(); break
@@ -172,7 +189,7 @@ Item {
             return
         const all = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
         const now = movie.speed
-        const next = step > 0 ? all.find(s => s > now + 0.001) : all.findLast(s => s < now - 0.001)
+        const next = step > 0 ? all.find(s => s > now + 0.001) : all.filter(s => s < now - 0.001).pop()
         if (next === undefined)
             return
         movie.speed = next

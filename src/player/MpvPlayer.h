@@ -130,6 +130,9 @@ public:
     Q_INVOKABLE bool loopSection();
     // 今の位置を、1 回目は始め、2 回目は終わりにする。近すぎて繰り返せなければ偽
     Q_INVOKABLE bool markLoop();
+    // 繰り返す所の始めと終わりを、別々に今の位置で決める。始めが無ければ頭から
+    Q_INVOKABLE void loopFromHere();
+    Q_INVOKABLE bool loopToHere(); // 始めに近すぎる時は偽
     Q_INVOKABLE void stopLoop();
     // up / down / left / right / select / menu / prev
     Q_INVOKABLE void discCommand(const QString &action);

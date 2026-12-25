@@ -16,6 +16,22 @@
         <translation>Play / Pause</translation>
     </message>
     <message>
+        <source>リピートを入れる / 切る</source>
+        <translation>Turn repeat on / off</translation>
+    </message>
+    <message>
+        <source>ここから繰り返す</source>
+        <translation>Loop from here</translation>
+    </message>
+    <message>
+        <source>ここまでを繰り返す</source>
+        <translation>Loop up to here</translation>
+    </message>
+    <message>
+        <source>繰り返す所を消す</source>
+        <translation>Clear the loop points</translation>
+    </message>
+    <message>
         <source>音量を上げる</source>
         <translation>Volume up</translation>
     </message>
@@ -108,12 +124,52 @@
         <translation>Previous tab</translation>
     </message>
     <message>
+        <source>右のタブと左右に並べる</source>
+        <translation>Split side by side with the next tab</translation>
+    </message>
+    <message>
+        <source>右のタブと上下に並べる</source>
+        <translation>Split above and below with the next tab</translation>
+    </message>
+    <message>
+        <source>並べ方の左右と上下を入れ替える</source>
+        <translation>Switch the split between sideways and stacked</translation>
+    </message>
+    <message>
+        <source>今のタブを分割から外す</source>
+        <translation>Take this tab out of the split</translation>
+    </message>
+    <message>
+        <source>分割を全部やめる</source>
+        <translation>End the split</translation>
+    </message>
+    <message>
+        <source>左の画面へ移る</source>
+        <translation>Go to the pane on the left</translation>
+    </message>
+    <message>
+        <source>右の画面へ移る</source>
+        <translation>Go to the pane on the right</translation>
+    </message>
+    <message>
+        <source>上の画面へ移る</source>
+        <translation>Go to the pane above</translation>
+    </message>
+    <message>
+        <source>下の画面へ移る</source>
+        <translation>Go to the pane below</translation>
+    </message>
+    <message>
         <source>曲を探す</source>
         <translation>Find songs</translation>
     </message>
     <message>
         <source>一覧を出す / 隠す</source>
         <translation>Show / hide list</translation>
+    </message>
+    <message>
+        <source>一覧をフォルダ / プレイリストに切り替える</source>
+        <translation>Switch the list between folder and playlist</translation>
     </message>
     <message>
         <source>歌詞を出す / 隠す</source>
@@ -158,6 +214,10 @@
     <message>
         <source>真ん中に戻す</source>
         <translation>Back to center</translation>
+    </message>
+    <message>
+        <source>変えたものを全部元に戻す</source>
+        <translation>Reset everything you changed</translation>
     </message>
     <message>
         <source>見る場所を動かす</source>
@@ -406,6 +466,10 @@
     <message>
         <source>真ん中に戻す（動画）</source>
         <translation>Back to center (video)</translation>
+    </message>
+    <message>
+        <source>変えたものを全部元に戻す（動画）</source>
+        <translation>Reset everything you changed (video)</translation>
     </message>
     <message>
         <source>見る場所を動かす（動画）</source>
@@ -699,6 +763,10 @@
         <translation>Add to playlist</translation>
     </message>
     <message>
+        <source>今のプレイリスト</source>
+        <translation>Current playlist</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>New playlist</translation>
     </message>
@@ -873,6 +941,10 @@
         <translation>Previous song</translation>
     </message>
     <message>
+        <source>前の動画</source>
+        <translation>Previous video</translation>
+    </message>
+    <message>
         <source>一時停止</source>
         <translation>Pause</translation>
     </message>
@@ -885,8 +957,16 @@
         <translation>Next song</translation>
     </message>
     <message>
+        <source>次の動画</source>
+        <translation>Next video</translation>
+    </message>
+    <message>
         <source>シャッフル</source>
         <translation>Shuffle</translation>
+    </message>
+    <message>
+        <source>リピート</source>
+        <translation>Repeat</translation>
     </message>
     <message>
         <source>メニュー</source>
@@ -1717,10 +1797,6 @@
         <translation>Find songs</translation>
     </message>
     <message>
-        <source>プレイリスト</source>
-        <translation>Playlist</translation>
-    </message>
-    <message>
         <source>絞り込み</source>
         <translation>Filter</translation>
     </message>
@@ -1975,6 +2051,18 @@
         <translation>Only the first frame of an animated picture is edited.</translation>
     </message>
     <message>
+        <source>リピート: 切</source>
+        <translation>Repeat: off</translation>
+    </message>
+    <message>
+        <source>リピート: 入（プレイリスト全体）</source>
+        <translation>Repeat: on (whole playlist)</translation>
+    </message>
+    <message>
+        <source>リピート: 入</source>
+        <translation>Repeat: on</translation>
+    </message>
+    <message>
         <source>消音</source>
         <translation>Mute</translation>
     </message>
@@ -2055,8 +2143,20 @@
         <translation> (%1 to start over)</translation>
     </message>
     <message>
+        <source>ここに落とすか、押してから一覧で選びます</source>
+        <translation>Drop something here, or click and choose from the list</translation>
+    </message>
+    <message>
         <source>画像を読んでいます</source>
         <translation>Reading the picture</translation>
+    </message>
+    <message>
+        <source>離すと、別の窓になります</source>
+        <translation>Release to open in its own window</translation>
+    </message>
+    <message>
+        <source>離すと、ここに並べます</source>
+        <translation>Release to place it here</translation>
     </message>
     <message>
         <source>離すと開きます</source>
@@ -2180,6 +2280,21 @@
     <message>
         <source>映像を描く準備に失敗しました: %1</source>
         <translation>Could not prepare video display: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PaneTabs</name>
+    <message>
+        <source>フォルダ</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>プレイリスト %1</source>
+        <translation>Playlist %1</translation>
+    </message>
+    <message>
+        <source>プレイリスト</source>
+        <translation>Playlist</translation>
     </message>
 </context>
 <context>
@@ -2410,10 +2525,6 @@
             <numerusform>Songs on the network were skipped: %n</numerusform>
         </translation>
     </message>
-    <message>
-        <source>足せる曲がありませんでした。</source>
-        <translation>There were no songs to add.</translation>
-    </message>
     <message numerus="yes">
         <source>重なっている %n 曲を選びました。</source>
         <translation>
@@ -2468,6 +2579,14 @@
     <message>
         <source>保存できませんでした: %1</source>
         <translation>Could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>「%1」として残しました。</source>
+        <translation>Saved as &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>足せる曲や動画がありませんでした。</source>
+        <translation>There were no songs or videos to add.</translation>
     </message>
     <message>
         <source>書き出しました: %1</source>
@@ -2838,10 +2957,6 @@
     <message>
         <source>同じフォルダの次の動画へ</source>
         <translation>Next video in the folder</translation>
-    </message>
-    <message>
-        <source>繰り返す</source>
-        <translation>Repeat</translation>
     </message>
     <message>
         <source>前に止めた所から始める</source>
@@ -3264,6 +3379,14 @@
         <translation>Memory only</translation>
     </message>
     <message>
+        <source>リピート</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。</source>
+        <translation>Goes back to the start at the end. With a playlist, the whole list repeats.</translation>
+    </message>
+    <message>
         <source>タブを覚えておき、次に開いた時に戻す</source>
         <translation>Remember tabs and bring them back next time</translation>
     </message>
@@ -3278,6 +3401,69 @@
     <message>
         <source>音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。</source>
         <translation>Uses the audio output for this app alone. Other apps stay silent meanwhile, and crossfading is paused. Has no effect with PulseAudio.</translation>
+    </message>
+</context>
+<context>
+    <name>QueuePane</name>
+    <message>
+        <source>足す動画と曲を選ぶ</source>
+        <translation>Choose videos and songs to add</translation>
+    </message>
+    <message>
+        <source>足すフォルダを選ぶ</source>
+        <translation>Choose a folder to add</translation>
+    </message>
+    <message>
+        <source>足す</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>残す</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>空にする</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <source>名前を付けて Enter</source>
+        <translation>Name it and press Enter</translation>
+    </message>
+    <message>
+        <source>プレイリストの名前</source>
+        <translation>Playlist name</translation>
+    </message>
+    <message>
+        <source>外す</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>動画・曲・フォルダをここに落とすと、続けて再生する並びになります。</source>
+        <translation>Drop videos, songs or folders here to play them one after another.</translation>
+    </message>
+    <message>
+        <source>リピート</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>Shuffle</translation>
+    </message>
+    <message>
+        <source>動画と曲を足す</source>
+        <translation>Add videos and songs</translation>
+    </message>
+    <message>
+        <source>フォルダを足す</source>
+        <translation>Add folder</translation>
+    </message>
+    <message>
+        <source>残したもののフォルダを見る</source>
+        <translation>Show the folder of saved playlists</translation>
     </message>
 </context>
 <context>
@@ -3378,6 +3564,10 @@
     <message>
         <source>別の窓にできるのは、動画と画像のタブです。</source>
         <translation>Only video and picture tabs can have their own window.</translation>
+    </message>
+    <message>
+        <source>並べられるのは 8 つまでです。</source>
+        <translation>Up to 8 panes can be shown.</translation>
     </message>
     <message>
         <source>プレイリスト</source>
@@ -3615,8 +3805,28 @@
         <translation>Close</translation>
     </message>
     <message>
-        <source>離すと、別の窓になります</source>
-        <translation>Release to open in its own window</translation>
+        <source>離すと、この 2 つを並べて見ます</source>
+        <translation>Release to view these two together</translation>
+    </message>
+    <message>
+        <source>右のタブと左右に並べる</source>
+        <translation>Split side by side with the next tab</translation>
+    </message>
+    <message>
+        <source>右のタブと上下に並べる</source>
+        <translation>Split above and below with the next tab</translation>
+    </message>
+    <message>
+        <source>左右と上下を入れ替える</source>
+        <translation>Switch sideways / stacked</translation>
+    </message>
+    <message>
+        <source>分割から外す</source>
+        <translation>Take out of the split</translation>
+    </message>
+    <message>
+        <source>分割を全部やめる</source>
+        <translation>End the split</translation>
     </message>
     <message>
         <source>別の窓にする</source>
@@ -3776,8 +3986,20 @@
         <translation>Chapter added: %1</translation>
     </message>
     <message>
+        <source>ここから: %1。] を押すと、そこまでを繰り返します</source>
+        <translation>From %1. Press ] to loop up to that point</translation>
+    </message>
+    <message>
+        <source>繰り返す所を消しました</source>
+        <translation>Loop points cleared</translation>
+    </message>
+    <message>
         <source>繰り返しをやめました</source>
         <translation>Stopped repeating</translation>
+    </message>
+    <message>
+        <source>全部元に戻しました</source>
+        <translation>Everything reset</translation>
     </message>
     <message>
         <source>縦横比 %1</source>
