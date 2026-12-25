@@ -708,6 +708,8 @@ ApplicationWindow {
                                 subtitleFont: window.prefs["subtitle.font"]
                                 keepPitch: window.prefs["video.keepPitch"]
                                 enhance: window.prefs["video.enhance"]
+                                deband: window.prefs["video.deband"]
+                                toneMapping: window.prefs["video.toneMapping"]
                                 sound: window.sound
                                 subtitleScale: window.prefs["subtitle.scale"]
                                 subtitlePosition: window.prefs["subtitle.position"]

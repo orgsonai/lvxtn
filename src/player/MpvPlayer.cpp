@@ -799,6 +799,20 @@ void MpvPlayer::setEnhance(bool on)
     command({"set", "scale-antiring", on ? "0.8" : "0"}); // 輪郭の外に、にじんだ線が出ないように
 }
 
+void MpvPlayer::setDeband(const QString &strength)
+{
+    const bool strong = strength == QLatin1String("strong");
+    // 弱い方は libmpv の最初の値。強い方は、広い段もならすように回数としきい値を上げる
+    command({"set", "deband-iterations", strong ? "3" : "1"});
+    command({"set", "deband-threshold", strong ? "64" : "48"});
+    command({"set", "deband", strong || strength == QLatin1String("soft") ? "yes" : "no"});
+}
+
+void MpvPlayer::setToneMapping(const QString &method)
+{
+    command({"set", "tone-mapping", method.toUtf8()});
+}
+
 void MpvPlayer::setKeepPitch(bool keep)
 {
     command({"set", "audio-pitch-correction", keep ? "yes" : "no"});

@@ -2825,6 +2825,50 @@
             <source>lvxtn の設定ファイルではありません: %1</source>
             <translation>This is not an lvxtn settings file: %1</translation>
         </message>
+        <message>
+            <source>縞模様を目立たなくする</source>
+            <translation>Reduce colour banding</translation>
+        </message>
+        <message>
+            <source>空や暗い場面に出る、色の段をならします。GPU の仕事が増えます。</source>
+            <translation>Smooths the visible steps of colour in skies and dark scenes. Uses more of the GPU.</translation>
+        </message>
+        <message>
+            <source>しない</source>
+            <translation>Off</translation>
+        </message>
+        <message>
+            <source>弱く</source>
+            <translation>Light</translation>
+        </message>
+        <message>
+            <source>強く</source>
+            <translation>Strong</translation>
+        </message>
+        <message>
+            <source>HDR の動画の明るい所</source>
+            <translation>Bright areas in HDR videos</translation>
+        </message>
+        <message>
+            <source>HDR の動画を、ふつうの画面の明るさに直す方法です。「明るさを保つ」では、明るすぎる所が白くつぶれます。</source>
+            <translation>How HDR videos are fitted to a standard screen. With "Keep brightness", the brightest areas turn plain white.</translation>
+        </message>
+        <message>
+            <source>おまかせ</source>
+            <translation>Automatic</translation>
+        </message>
+        <message>
+            <source>模様を残す</source>
+            <translation>Keep detail</translation>
+        </message>
+        <message>
+            <source>色合いを保つ</source>
+            <translation>Keep colours</translation>
+        </message>
+        <message>
+            <source>明るさを保つ</source>
+            <translation>Keep brightness</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>

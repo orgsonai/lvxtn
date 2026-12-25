@@ -144,6 +144,8 @@ public:
     Q_INVOKABLE double exactPosition() const;
     Q_INVOKABLE void setKeepPitch(bool keep);
     Q_INVOKABLE void setEnhance(bool on); // 大きくする時に、輪郭を整える
+    Q_INVOKABLE void setDeband(const QString &strength); // 色の段をならす強さ。off / soft / strong
+    Q_INVOKABLE void setToneMapping(const QString &method); // HDR をふつうの明るさに直す方法。名前は libmpv のもの
     Q_INVOKABLE void setSubtitleEncoding(const QString &encoding); // 空なら自動
     Q_INVOKABLE void stepFrame(int direction); // 止まっている時に使う
     // 字幕も回転も無い、元の絵のまま保存する。終わると snapped が来る
