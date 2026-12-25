@@ -70,6 +70,7 @@ const QList<Item> &table()
         {"video.step", Preferences::tr("動画"), Preferences::tr("戻る・進む の長さ"), "", 5, {{3, Preferences::tr("3 秒")}, {5, Preferences::tr("5 秒")}, {10, Preferences::tr("10 秒")}, {30, Preferences::tr("30 秒")}}},
         {"video.jump", Preferences::tr("動画"), Preferences::tr("ホイール 1 回で動く量"), Preferences::tr("動画全体の長さに対する割合です。"), 2,
          {{1, "1%"}, {2, "2%"}, {5, "5%"}, {10, "10%"}}},
+        {"video.peek", Preferences::tr("動画"), Preferences::tr("再生位置の線で指した所の絵を出す"), Preferences::tr("指すたびに、動画の中のその場所を読みます。"), true, {}},
         {"video.keepPitch", Preferences::tr("動画"), Preferences::tr("速さを変えても、声の高さを変えない"), Preferences::tr("切なら、テープの早回しのように高さも変わります。"), true, {}},
         {"video.hardware", Preferences::tr("動画"), Preferences::tr("GPU で再生する"), Preferences::tr("軽くなります。絵が乱れる時は切ってください。"), true, {}},
         {"video.enhance", Preferences::tr("動画"), Preferences::tr("小さい動画を大きく見る時に、輪郭を整える"), Preferences::tr("GPU の仕事が増えます。動きが引っかかる時は切ってください。"), false, {}},

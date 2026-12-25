@@ -138,6 +138,7 @@ ApplicationWindow {
             apart: true
             player: window.movie
             isVideo: window.movie !== null
+            peekPath: window.movie !== null && window.prefs["video.peek"] ? window.tab.path : ""
             title: window.tab?.title ?? ""
             animation: window.animation
             look: window.tab?.look ?? null

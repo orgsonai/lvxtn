@@ -50,6 +50,25 @@ private slots:
         QVERIFY(qRed(Thumbnailer::video(path, go).pixel(10, 10)) > 200);
     }
 
+    void showsTheAskedMoment()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg が無い");
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("赤と青 100%.mkv"));
+        QCOMPARE(QProcess::execute(QStringLiteral("ffmpeg"),
+            {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"),
+             QStringLiteral("color=red:s=64x32:r=5:d=2[a];color=blue:s=64x32:r=5:d=2[b];[a][b]concat"),
+             QStringLiteral("-c:v"), QStringLiteral("ffv1"), path}), 0);
+        const std::atomic_bool go = false;
+        const QImage early = Thumbnailer::frame(path, 1, go);
+        QCOMPARE(early.size(), QSize(256, 128));
+        QVERIFY(qRed(early.pixel(10, 10)) > 200);
+        QVERIFY(qBlue(Thumbnailer::frame(path, 3, go).pixel(10, 10)) > 200);
+        QVERIFY(Thumbnailer::frame(path, 60, go).isNull()); // 動画より後ろ
+        QVERIFY(!QFile::exists(Thumbnailer::cacheFile(path)));
+    }
+
     void givesUpQuietly()
     {
         QTemporaryDir dir;

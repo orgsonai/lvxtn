@@ -61,6 +61,23 @@ QString Thumbnailer::cacheFile(const QString &path)
     return fileIn("large", path);
 }
 
+QImage Thumbnailer::frame(const QString &path, double at, const std::atomic_bool &cancelled)
+{
+    const auto png = run(QStringLiteral("ffmpeg"),
+                         {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-nostdin"),
+                          QStringLiteral("-ss"), QString::number(std::max(0.0, at), 'f', 2),
+                          QStringLiteral("-i"), QStringLiteral("file:") + path,
+                          QStringLiteral("-map"), QStringLiteral("0:v:0"), QStringLiteral("-frames:v"), QStringLiteral("1"),
+                          QStringLiteral("-vf"), QStringLiteral("scale=256:256:force_original_aspect_ratio=decrease"),
+                          QStringLiteral("-f"), QStringLiteral("image2pipe"), QStringLiteral("-c:v"), QStringLiteral("png"),
+                          QStringLiteral("-")},
+                         cancelled);
+    QImage image;
+    if (!png || !image.loadFromData(*png, "PNG"))
+        return {};
+    return image;
+}
+
 QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled)
 {
     const QFileInfo info(path);
@@ -82,16 +99,8 @@ QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled
         return {};
     // 頭は真っ黒なことが多いので、1 割進んだ所を使う
     const double at = std::max(0.0, length->trimmed().toDouble() * 0.1);
-    const auto png = run(QStringLiteral("ffmpeg"),
-                         {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-nostdin"),
-                          QStringLiteral("-ss"), QString::number(at, 'f', 2), QStringLiteral("-i"), file,
-                          QStringLiteral("-map"), QStringLiteral("0:v:0"), QStringLiteral("-frames:v"), QStringLiteral("1"),
-                          QStringLiteral("-vf"), QStringLiteral("scale=256:256:force_original_aspect_ratio=decrease"),
-                          QStringLiteral("-f"), QStringLiteral("image2pipe"), QStringLiteral("-c:v"), QStringLiteral("png"),
-                          QStringLiteral("-")},
-                         cancelled);
-    QImage image;
-    if (!png || !image.loadFromData(*png, "PNG"))
+    QImage image = frame(path, at, cancelled);
+    if (image.isNull())
         return {};
 
     // 決まり: 持ち主だけが読める所に、元の場所と日時を書いて置く

@@ -13,6 +13,7 @@ Rectangle {
     required property MpvPlayer player // 動画か音楽。何も無ければ null
     property string title: ""
     property bool isVideo: false
+    property string peekPath: ""       // 指した所の絵を出す動画。空なら時刻だけ
     property string musicTitle: ""     // 動画を操作している間の、もう 1 つの音楽
     property bool musicPlaying: false
     property real volume: 100
@@ -240,21 +241,56 @@ Rectangle {
         loopTo: enabled && bar.isVideo ? bar.player.loopEnd : -1
         onChosen: value => bar.player.seekTo(value)
     }
-    // 指している区切りの名前
+    // 指している所の絵と時刻。区切りを指していれば、その名前も
     Rectangle {
+        id: peek
         readonly property var mark: seek.marks[seek.pointed] ?? null
-        visible: mark !== null
-        x: mark ? Math.max(4, Math.min(bar.width - width - 4, seek.markX(mark.start) - width / 2)) : 0
+        readonly property real at: mark ? mark.start : seek.aim
+        readonly property bool pictured: bar.peekPath !== "" && !bar.player?.disc && still.width > 0
+        // 少し動かすたびに読み直さないように、線を 240 に分けた所の絵を使う。区切りは、その頭の絵にする
+        readonly property real step: Math.max(1, seek.to / 240)
+        readonly property real wanted: !visible || !pictured ? -1 : mark ? mark.start + 0.05 : Math.floor(at / step) * step
+        property real asked: -1
+        onWantedChanged: {
+            if (wanted < 0)
+                asked = -1
+            else if (!asking.running)
+                asking.start()
+        }
+        Timer {
+            id: asking
+            interval: 120
+            onTriggered: peek.asked = peek.wanted
+        }
+        visible: bar.isVideo && seek.enabled && seek.aim >= 0
+        x: Math.max(4, Math.min(bar.width - width - 4, seek.markX(at) - width / 2))
         y: seek.y - height - 4
-        width: markName.width + 20
-        height: markName.height + 12
+        width: Math.max(markName.width, pictured ? still.width : 0) + 20
+        height: markName.height + 12 + (pictured ? still.height + 6 : 0)
         color: Theme.surface
         border.color: Theme.line
+        Image {
+            id: still
+            // 絵が届く前から場所を取り、出た時に大きさが変わらないようにする
+            readonly property size film: bar.player?.videoSize ?? Qt.size(0, 0)
+            readonly property real fit: film.width > 0 && film.height > 0 ? Math.min(200 / film.width, 150 / film.height) : 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 6
+            width: Math.round(film.width * fit)
+            height: Math.round(film.height * fit)
+            visible: peek.pictured
+            source: peek.asked >= 0 ? "image://frame/" + peek.asked.toFixed(2) + "/" + encodeURIComponent(bar.peekPath) : ""
+            asynchronous: true
+            retainWhileLoading: true
+            smooth: true
+        }
         Text {
             id: markName
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 6
             width: Math.min(implicitWidth, bar.width - 28)
-            text: parent.mark ? Theme.clock(parent.mark.start) + "　" + parent.mark.title : ""
+            text: Theme.clock(peek.at) + (peek.mark ? "　" + peek.mark.title : "")
             textFormat: Text.PlainText
             color: Theme.ink
             font.pixelSize: Theme.smallSize

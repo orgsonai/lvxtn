@@ -10,4 +10,6 @@
 namespace Thumbnailer {
 QString cacheFile(const QString &path); // 長い辺 256 の絵の置き場所
 QImage video(const QString &path, const std::atomic_bool &cancelled);
+// at 秒の所の絵。その場で見るだけなので、置き場には残さない
+QImage frame(const QString &path, double at, const std::atomic_bool &cancelled);
 }

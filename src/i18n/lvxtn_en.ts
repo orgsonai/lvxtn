@@ -2897,6 +2897,14 @@
             <source>次の動画の速さ</source>
             <translation>Speed of the next video</translation>
         </message>
+        <message>
+            <source>再生位置の線で指した所の絵を出す</source>
+            <translation>Show a picture of the point under the mouse on the seek line</translation>
+        </message>
+        <message>
+            <source>指すたびに、動画の中のその場所を読みます。</source>
+            <translation>Reads that part of the video each time you point at it.</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>

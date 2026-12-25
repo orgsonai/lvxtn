@@ -13,6 +13,9 @@ Slider {
     property real loopTo: -1
     // 指している印の番号。無ければ -1
     readonly property int pointed: hover.hovered && !pressed ? markAt(hover.point.position.x) : -1
+    // 指しているか、引いている所の値。無ければ -1
+    readonly property real aim: pressed ? value
+        : hover.hovered && width > 0 ? Math.max(0, Math.min(to, hover.point.position.x / width * to)) : -1
     signal chosen(real value)      // 押すか動かすかして、ここへ行くと決まった
 
     function markX(start: real): real { return start / to * width }

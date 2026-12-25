@@ -1182,6 +1182,7 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             player: window.barPlayer
             isVideo: core.barIsVideo
+            peekPath: core.barIsVideo && window.prefs["video.peek"] ? core.path : ""
             title: core.barIsVideo ? core.title : core.musicTitle
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying
