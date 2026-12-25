@@ -97,6 +97,7 @@ const QList<Item> &table()
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
+        {"sound.device", "", "", "", QStringLiteral("auto"), {}}, // 音の出口。名前は libmpv のもの。この PC だけのものなので書き出さない
         {"eq.on", "", "", "", false, {}},
         {"eq.gains", "", "", "", QString(), {}}, // 帯ごとの量。中身は Equalizer が読む
     };

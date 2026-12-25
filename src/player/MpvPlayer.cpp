@@ -111,6 +111,7 @@ void MpvPlayer::swapCores()
     m_fadeLength = std::max(0.1, left);
     m_fadeClock.invalidate();
     if (fresh) {
+        command({"set", "audio-device", m_audioDevice});
         observe();
     } else {
         // 休んでいた間の知らせは、もう古い
@@ -328,6 +329,55 @@ void MpvPlayer::refreshEqualizer()
     m_sentGains = m_gains;
     m_sentHeadroom = m_headroom;
     command({"af", "set", m_chained ? equalizerChain(m_gains, m_headroom) : QByteArray()});
+}
+
+QVariantList MpvPlayer::audioDevices() const
+{
+    QVariantList devices;
+    mpv_node list;
+    if (!m_core || mpv_get_property(m_core->handle(), "audio-device-list", MPV_FORMAT_NODE, &list) < 0)
+        return devices;
+    QString family;
+    for (int i = 0; list.format == MPV_FORMAT_NODE_ARRAY && i < list.u.list->num; ++i) {
+        const mpv_node &device = list.u.list->values[i];
+        if (device.format != MPV_FORMAT_NODE_MAP)
+            continue;
+        QString name;
+        QString label;
+        for (int k = 0; k < device.u.list->num; ++k) {
+            const mpv_node &value = device.u.list->values[k];
+            if (value.format != MPV_FORMAT_STRING)
+                continue;
+            const char *key = device.u.list->keys[k];
+            if (std::strcmp(key, "name") == 0)
+                name = QString::fromUtf8(value.u.string);
+            else if (std::strcmp(key, "description") == 0)
+                label = QString::fromUtf8(value.u.string);
+        }
+        if (name.isEmpty() || name == QLatin1String("auto"))
+            continue;
+        // 同じスピーカーが、音の仕組み（pipewire・alsa など）ごとに並ぶ。libmpv が先に使うものだけにする
+        const QString kind = name.section(QLatin1Char('/'), 0, 0);
+        if (family.isEmpty())
+            family = kind;
+        if (kind == family)
+            devices << QVariantMap{{QStringLiteral("value"), name}, {QStringLiteral("label"), label.isEmpty() ? name : label}};
+    }
+    mpv_free_node_contents(&list);
+    return devices;
+}
+
+void MpvPlayer::setAudioDevice(const QString &name)
+{
+    const QByteArray wanted = name.toUtf8();
+    if (!m_core || wanted == m_audioDevice)
+        return;
+    m_audioDevice = wanted;
+    command({"set", "audio-device", wanted});
+    if (m_other) { // 曲を重ねる時の、もう片方
+        const char *arguments[] = {"set", "audio-device", wanted.constData(), nullptr};
+        mpv_command_async(m_other->handle(), 0, arguments);
+    }
 }
 
 void MpvPlayer::setHardware(bool on)

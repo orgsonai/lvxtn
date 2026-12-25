@@ -3162,6 +3162,18 @@
             <source>数字を押すと 0 に戻ります。</source>
             <translation>Press a number to return it to 0.</translation>
         </message>
+        <message>
+            <source>音の出口</source>
+            <translation>Output</translation>
+        </message>
+        <message>
+            <source>おまかせ</source>
+            <translation>Automatic</translation>
+        </message>
+        <message>
+            <source>前に選んだ出口が見つからないので、おまかせで鳴らしています。</source>
+            <translation>The output you chose is not connected, so sound goes to the default one.</translation>
+        </message>
     </context>
     <context>
         <name>TabStrip</name>

@@ -11,6 +11,8 @@ Rectangle {
 
     required property var equalizer // Equalizer
     required property var preferences
+    property var outputs: []       // つながっている音の出口: [{value, label}]
+    property string output: "auto" // 今使っているもの
     signal closed
 
     implicitHeight: body.implicitHeight + 24
@@ -97,6 +99,36 @@ Rectangle {
                 text: panel.equalizer.headroom < 0
                       ? qsTr("音が割れないように、全体を %1 dB 下げています。").arg((-panel.equalizer.headroom).toFixed(1))
                       : qsTr("数字を押すと 0 に戻ります。")
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+                wrapMode: Text.Wrap
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 10
+                Layout.bottomMargin: 10
+                implicitHeight: 1
+                color: Theme.line
+            }
+            RowLayout {
+                spacing: 8
+                Text {
+                    text: qsTr("音の出口")
+                    color: Theme.sub
+                    font.pixelSize: Theme.smallSize
+                }
+                Choice {
+                    Layout.fillWidth: true
+                    Accessible.name: qsTr("音の出口")
+                    options: [{ value: "auto", label: qsTr("おまかせ") }].concat(panel.outputs)
+                    current: panel.output
+                    onPicked: value => panel.preferences.set("sound.device", value)
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: panel.output !== panel.preferences.values["sound.device"]
+                text: qsTr("前に選んだ出口が見つからないので、おまかせで鳴らしています。")
                 color: Theme.sub
                 font.pixelSize: Theme.smallSize
                 wrapMode: Text.Wrap

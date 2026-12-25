@@ -47,6 +47,11 @@ ApplicationWindow {
     onOverlapChanged: music.setOverlap(overlap)
     readonly property var sound: ({ gains: core.equalizer.on ? core.equalizer.gains : [], headroom: core.equalizer.headroom })
     onSoundChanged: music.setEqualizer(sound.gains, sound.headroom)
+    property var outputs: [] // つながっている音の出口
+    // 選んだ出口がつながっていない時は、おまかせにする。そのまま頼むと、音が出なくなる
+    readonly property string output: outputs.some(o => o.value === prefs["sound.device"]) ? prefs["sound.device"] : "auto"
+    onOutputChanged: music.setAudioDevice(output)
+    function readOutputs() { outputs = music.audioDevices() }
     readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
@@ -415,6 +420,8 @@ ApplicationWindow {
         volume = prefs["volume"]
         listShown = prefs["list.shown"]
         keymap.applyChanges(core.preferences.bindings())
+        if (prefs["sound.device"] !== "auto")
+            readOutputs()
         core.restore(startPaths)
         findMovie()
     }
@@ -711,6 +718,7 @@ ApplicationWindow {
                                 deband: window.prefs["video.deband"]
                                 toneMapping: window.prefs["video.toneMapping"]
                                 sound: window.sound
+                                audioDevice: window.output
                                 subtitleScale: window.prefs["subtitle.scale"]
                                 subtitlePosition: window.prefs["subtitle.position"]
                                 look: tab.look
@@ -1008,6 +1016,12 @@ ApplicationWindow {
             height: screen.width >= 640 ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
             visible: window.side === "sound" && !window.editing && !window.settingsShown
             equalizer: core.equalizer
+            outputs: window.outputs
+            output: window.output
+            onVisibleChanged: {
+                if (visible)
+                    window.readOutputs() // 後からつないだものも出す
+            }
             preferences: core.preferences
             onClosed: {
                 window.side = ""

@@ -68,6 +68,8 @@ Item {
     property bool keepPitch: true
     property var sound: ({ gains: [], headroom: 0 }) // イコライザー。gains が空なら切
     onSoundChanged: movie.setEqualizer(sound.gains, sound.headroom)
+    property string audioDevice: "auto"
+    onAudioDeviceChanged: movie.setAudioDevice(audioDevice)
     onKeepPitchChanged: movie.setKeepPitch(keepPitch)
     property bool enhance: false
     onEnhanceChanged: movie.setEnhance(enhance)

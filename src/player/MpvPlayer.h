@@ -99,6 +99,9 @@ public:
     Q_INVOKABLE void overlapNext(bool on) { m_overlapNext = on; }
     // 帯ごとの量（dB）。空なら切。鳴っている途中で替えても、音は途切れない
     Q_INVOKABLE void setEqualizer(const QVariantList &gains, double headroom);
+    // 選べる音の出口: [{value, label}]。調べるのに少しかかるので、要る時だけ呼ぶ
+    Q_INVOKABLE QVariantList audioDevices() const;
+    Q_INVOKABLE void setAudioDevice(const QString &name); // auto なら、おまかせ
     Q_INVOKABLE void setHardware(bool on); // GPU で再生する
     // 見えない間、読んだ動画と復号の部品を手放す。位置・字幕・区切りなどの値は残り、loaded も真のまま。
     // wake か play で、同じ所から続けられる。ディスクはメニューの途中へ戻れないので、手放さない
@@ -231,6 +234,7 @@ private:
     double m_fadeLength = 0;
     QElapsedTimer m_fadeClock; // 次の曲が開けてから数える
     QTimer m_fading;
+    QByteArray m_audioDevice = "auto";
     bool m_rendererReady = false;
     // 描く準備ができる前に頼まれたもの
     QString m_pending;
