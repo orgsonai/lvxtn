@@ -686,6 +686,9 @@ ApplicationWindow {
                         }
                     }
                     property url lookedAt: ""
+                    // 前の動画で使っていた値
+                    property string aspect: ""
+                    property real speed: 1
                     readonly property PlaylistView songs: playlistLoader.item as PlaylistView
                     readonly property VideoView video: videoLoader.item as VideoView
                     readonly property Item picture: imageLoader.item
@@ -708,6 +711,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             active: tab.kind === "video"
                             sourceComponent: VideoView {
+                                id: film
                                 session: core
                                 tabId: tab.tabId
                                 volume: window.loudness
@@ -729,9 +733,20 @@ ApplicationWindow {
                                     flash.show(qsTr("前に止めた %1 から").arg(Theme.clock(seconds))
                                         + (keys.length > 0 ? qsTr("（%1 で最初から）").arg(keymap.describe(keys[0])) : ""), 4000)
                                 }
+                                onAspectChanged: tab.aspect = aspect
+                                Connections {
+                                    target: film.player
+                                    function onSpeedChanged() { tab.speed = film.player.speed }
+                                }
                                 onStarted: {
                                     tab.nextFile()
-                                    tab.look.reset()
+                                    // 続ける時は、画像をはさんで部品が作り直されていても同じになるように、タブの値を渡し直す
+                                    film.aspect = window.prefs["video.nextAspect"] === "keep" ? tab.aspect : ""
+                                    film.player.speed = window.prefs["video.nextSpeed"] === "keep" ? tab.speed : 1
+                                    if (window.prefs["video.nextView"] === "keep")
+                                        film.showLook()
+                                    else
+                                        tab.look.reset()
                                     tab.lookedAt = ""
                                 }
                             }
@@ -747,6 +762,7 @@ ApplicationWindow {
                                 tint: tab.tint
                                 colored: tab.colored
                                 enhance: window.prefs["image.enhance"]
+                                keepLook: window.prefs["image.nextView"] === "keep"
                                 onBroken: { if (tab.here) slides.again() }
                                 onShowed: source => {
                                     if (String(tab.lookedAt) !== String(source))

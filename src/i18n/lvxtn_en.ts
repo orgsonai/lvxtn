@@ -2869,6 +2869,34 @@
             <source>明るさを保つ</source>
             <translation>Keep brightness</translation>
         </message>
+        <message>
+            <source>次の画像の拡大と向き</source>
+            <translation>Zoom and rotation of the next picture</translation>
+        </message>
+        <message>
+            <source>同じタブで次の画像へめくった時に、拡大・位置・回転・反転をどうするか。</source>
+            <translation>What happens to zoom, position, rotation and flips when you move to the next picture in the same tab.</translation>
+        </message>
+        <message>
+            <source>続ける</source>
+            <translation>Keep</translation>
+        </message>
+        <message>
+            <source>次の動画の拡大と向き</source>
+            <translation>Zoom and rotation of the next video</translation>
+        </message>
+        <message>
+            <source>同じタブで次の動画を開いた時に、拡大・位置・回転・反転をどうするか。</source>
+            <translation>What happens to zoom, position, rotation and flips when you open the next video in the same tab.</translation>
+        </message>
+        <message>
+            <source>次の動画の縦横比</source>
+            <translation>Aspect ratio of the next video</translation>
+        </message>
+        <message>
+            <source>次の動画の速さ</source>
+            <translation>Speed of the next video</translation>
+        </message>
     </context>
     <context>
         <name>SectionBook</name>

@@ -19,6 +19,7 @@ Item {
         picture.again = true
         picture.again = false
     }
+    property bool keepLook: false // 次の絵でも、拡大や向きをそのままにする
     signal showed(url source)
     signal broken
 
@@ -32,7 +33,7 @@ Item {
         film.source = moving ? source : ""
     }
     function arrived(size) {
-        if (String(shownBefore) !== String(source))
+        if (!keepLook && String(shownBefore) !== String(source))
             look.reset()
         look.content = size
         showed(source)

@@ -94,9 +94,10 @@ Item {
     }
     Connections {
         target: view.look
-        function onChanged() {
-            movie.setLook(view.look.zoom, view.look.panPart, view.look.rotation, view.look.flipH, view.look.flipV)
-        }
+        function onChanged() { view.showLook() }
+    }
+    function showLook() {
+        movie.setLook(look.zoom, look.panPart, look.rotation, look.flipH, look.flipV)
     }
     onHardwareChanged: movie.setHardware(hardware)
     Component.onCompleted: movie.setHardware(hardware)
@@ -108,10 +109,8 @@ Item {
 
     MpvPlayer {
         id: movie
-        // 次の動画では、見せ方と速さを最初に戻す
+        // 見せ方と速さを最初に戻すか続けるかは、タブが started で決める
         onOpened: hasSound => {
-            view.aspect = ""
-            movie.speed = 1
             movie.setSubtitleDelay(0)
             movie.setAudioDelay(0)
             view.started()
