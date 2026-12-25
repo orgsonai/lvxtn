@@ -11,6 +11,7 @@
 #include "Preferences.h"
 #include "SectionBook.h"
 #include "Shuffle.h"
+#include "SplitTree.h"
 #include "Spread.h"
 #include "SongDetails.h"
 #include "SongLibrary.h"
@@ -23,6 +24,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <map>
 #include <utility>
 
 class PlaylistModel;
@@ -36,6 +38,10 @@ class Session : public QAbstractListModel
     Q_PROPERTY(int current READ current WRITE activate NOTIFY currentChanged)
     Q_PROPERTY(int currentId READ currentId NOTIFY currentChanged)
     Q_PROPERTY(int stripCount READ stripCount NOTIFY currentChanged) // 別の窓にあるものを除いたタブの数
+    // 画面の分割。今のタブと一緒に出ている組の番号。分けていなければ 0
+    Q_PROPERTY(int split READ split NOTIFY splitChanged)
+    Q_PROPERTY(QRectF area READ area NOTIFY splitChanged) // 今のタブの所。全体を 1 とする
+    Q_PROPERTY(QVariantList splitLines READ splitLines NOTIFY splitChanged) // 境目: [{area, down, part}]
     // 今のタブに出ているもの: "" / image / video / disc / audio / playlist / other
     Q_PROPERTY(QString kind READ kind NOTIFY stageChanged)
     Q_PROPERTY(QString path READ path NOTIFY stageChanged)
@@ -68,7 +74,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString playlistHome READ playlistHome CONSTANT)
 
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole, ApartRole };
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole, ApartRole, SplitRole, AreaRole };
 
     // dataDir はプレイリストと曲の記録の置き場。空ならいつもの場所
     explicit Session(QObject *parent = nullptr, const QString &dataDir = {});
@@ -78,6 +84,9 @@ public:
     int stripCount() const;
     int current() const { return m_current; }
     int currentId() const { return m_tabs[m_current].id; }
+    int split() const { return m_tabs[m_current].split; }
+    QRectF area() const { return areaOf(m_tabs[m_current]); }
+    QVariantList splitLines() const;
     QString kind() const;
     QString path() const { return m_tabs[m_current].path; }
     QString title() const { return titleOf(m_tabs[m_current]); }
@@ -145,6 +154,7 @@ public:
     Q_INVOKABLE void close(int index);
     Q_INVOKABLE void reopen();
     Q_INVOKABLE void activate(int index);
+    Q_INVOKABLE void activateId(int id) { activate(rowOf(id)); }
     Q_INVOKABLE void activateNext(int step);
     Q_INVOKABLE void moveTab(int from, int to);
 
@@ -154,6 +164,16 @@ public:
     Q_INVOKABLE void closeApart(int id) { close(rowOf(id)); }
     Q_INVOKABLE void toggleApart(int id); // 別の窓の動画を再生・一時停止
     Q_INVOKABLE void stepApart(int id, int step); // 別の窓の画像を、同じフォルダの前後へ
+
+    // 画面の分割。タブとしては残り、同じ組のものが一緒に見える。side は SplitTree::Side
+    // id のタブを、target のタブの side の側へ並べる。target が 0 なら、となりのタブ。無ければ空のタブを作る
+    Q_INVOKABLE void splitTabs(int id, int target, int side);
+    Q_INVOKABLE void splitNext(bool down); // 今のタブと、右のタブ
+    Q_INVOKABLE void splitTurn();
+    Q_INVOKABLE void splitLeave();
+    Q_INVOKABLE void splitEnd();
+    Q_INVOKABLE void focusToward(int side);
+    Q_INVOKABLE void setSplitPart(int line, double part);
 
     // songs は曲の名前（M3u::Entry::key）か、曲・フォルダの場所
     Q_INVOKABLE void newPlaylist(const QStringList &songs = {});
@@ -187,6 +207,7 @@ public:
 
 signals:
     void currentChanged();
+    void splitChanged();
     void stageChanged();
     void playbackChanged();
     void messageChanged();
@@ -222,6 +243,7 @@ private:
         int seen = 0;          // 見た順。大きいほど最近
         bool resting = false;  // メモリを空けてある
         bool apart = false;    // 別の窓に出ている
+        int split = 0;         // 一緒に並べている組。m_splits の番号
     };
     static bool isVideo(const Tab &tab);
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
@@ -236,7 +258,16 @@ private:
     Tab makeTab();
     void put(const QString &path, MediaKind kind);
     void apply(const PlaybackPolicy::Event &event, int leaving, int entering);
-    void leaveCurrent();
+    void leaveCurrent(const Tab &entering);
+    static bool together(const Tab &a, const Tab &b) { return a.split != 0 && a.split == b.split; }
+    QRectF areaOf(const Tab &tab) const;
+    int loneRow(int row) const; // となりの、どの組にも入っていないタブ。右を先に探す。無ければ -1
+    void takeOut(int id);
+    void regroup(); // 組の形が変わった
+    int addEmpty(int row); // row の次に空のタブを足す
+    bool full(int split);  // もう並べられない。message で知らせる
+    void reveal(int id);
+    void conceal(int id);
     PlaybackPolicy::Event arrival(const Tab &tab, bool closing) const;
     void arrive(bool closing, int leaving);
     void touchTab(int row);
@@ -282,6 +313,9 @@ private:
     int m_nextId = 1;
     int m_seen = 0;
     QList<Tab> m_closed;
+    std::map<int, SplitTree> m_splits;
+    int m_nextSplit = 1;
+    QList<int> m_shown; // 今のタブと一緒に見えているタブの番号
     PlaybackPolicy::State m_state;
 
     // 鳴らす順番。プレイリストからならその並び、フォルダからなら曲の一覧

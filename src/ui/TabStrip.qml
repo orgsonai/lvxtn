@@ -31,6 +31,8 @@ Rectangle {
             id: tab
 
             required property int index
+            required property int tabId
+            required property int split
             required property string title
             required property bool sounding
             required property bool apart
@@ -62,29 +64,66 @@ Rectangle {
             DragHandler {
                 id: drag
                 target: null
-                // 列から下へ引き出して離すと、別の窓になる
-                property bool out: false
+                property int over: 0 // 重ねているタブ
+                onOverChanged: strip.overId = over
                 onActiveChanged: {
                     if (active) {
-                        out = false
-                        strip.session.activate(tab.index)
-                    } else if (out) {
-                        out = strip.pulling = false
-                        strip.run("tab.detach")
+                        strip.carriedKind = tab.kind
+                        strip.carried = tab.tabId
+                        return
                     }
+                    const id = strip.carried
+                    const target = over
+                    over = 0
+                    strip.carried = 0
+                    if (strip.pulling) {
+                        strip.landed(id)
+                        strip.pulling = false
+                        return
+                    }
+                    if (target !== 0)
+                        strip.session.splitTabs(id, target, 1)
+                    strip.session.activateId(id)
                 }
                 onCentroidChanged: {
                     if (!active)
                         return
-                    out = (tab.kind === "video" || tab.kind === "image") && centroid.position.y > tab.height * 2
-                    strip.pulling = out
-                    if (out)
+                    strip.pulling = centroid.position.y > tab.height * 1.5
+                    if (strip.pulling) {
+                        over = 0
+                        strip.carriedAt(centroid.scenePosition)
                         return
-                    const point = tab.mapToItem(list.contentItem, centroid.position.x, 1)
-                    const to = list.indexAt(point.x, 1)
-                    if (to >= 0 && to !== tab.index)
+                    }
+                    const x = tab.mapToItem(list.contentItem, centroid.position.x, 1).x
+                    const to = list.indexAt(x, 1)
+                    const other = to >= 0 && to !== tab.index ? list.itemAtIndex(to) : null
+                    if (!other) {
+                        over = 0
+                        return
+                    }
+                    // 真ん中に重ねると並べる。通り過ぎると、順番が入れ替わる
+                    const part = (x - other.x) / other.width
+                    over = part > 0.25 && part < 0.75 ? other["tabId"] : 0 // qmllint disable missing-property
+                    if (over === 0 && (to > tab.index ? part >= 0.75 : part <= 0.25))
                         strip.session.moveTab(tab.index, to)
                 }
+            }
+
+            // 一緒に見えているタブの印
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 2
+                visible: tab.split !== 0
+                color: tab.here ? Theme.ink : tab.split === strip.session.split ? Theme.sub : Theme.line
+            }
+            Rectangle {
+                anchors.fill: parent
+                z: 1
+                visible: strip.overId === tab.tabId
+                color: Qt.alpha(Theme.ink, 0.2)
+                border.width: 2
+                border.color: Theme.ink
             }
 
             Text {
@@ -118,11 +157,18 @@ Rectangle {
         }
     }
 
-    property bool pulling: false // タブを引き出している
+    // 引いているタブ
+    property int carried: 0
+    property string carriedKind: ""
+    property bool pulling: false // 列の外まで引き出している
+    property int overId: 0       // 重ねている相手
+    signal carriedAt(point at)   // 窓の中での位置
+    signal landed(int id)
     Rectangle {
-        visible: strip.pulling && list.currentItem !== null
+        visible: strip.overId !== 0
         y: strip.height + 8
         x: 16
+        z: 1
         width: pullText.width + 24
         height: pullText.height + 16
         color: Theme.surface
@@ -130,13 +176,33 @@ Rectangle {
         Text {
             id: pullText
             anchors.centerIn: parent
-            text: qsTr("離すと、別の窓になります")
+            text: qsTr("離すと、この 2 つを並べて見ます")
             color: Theme.ink
             font.pixelSize: Theme.textSize
         }
     }
     Menu {
         id: menu
+        MenuItem { text: qsTr("右のタブと左右に並べる"); onTriggered: strip.run("split.right") }
+        MenuItem { text: qsTr("右のタブと上下に並べる"); onTriggered: strip.run("split.down") }
+        MenuItem {
+            text: qsTr("左右と上下を入れ替える")
+            visible: strip.session.split !== 0
+            height: visible ? implicitHeight : 0
+            onTriggered: strip.run("split.turn")
+        }
+        MenuItem {
+            text: qsTr("分割から外す")
+            visible: strip.session.split !== 0
+            height: visible ? implicitHeight : 0
+            onTriggered: strip.run("split.leave")
+        }
+        MenuItem {
+            text: qsTr("分割を全部やめる")
+            visible: strip.session.split !== 0
+            height: visible ? implicitHeight : 0
+            onTriggered: strip.run("split.end")
+        }
         MenuItem {
             text: qsTr("別の窓にする")
             visible: ["video", "image"].includes(strip.session.kind)

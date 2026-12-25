@@ -8,6 +8,7 @@ Item {
 
     property MpvPlayer movie: null
     property ImageState look: null
+    property ColorState tint: null
     property AnimatedPicture animation: null
     property VideoView view: null
     required property var prefs
@@ -48,6 +49,8 @@ Item {
         case "image.flipV": look?.flip(false); break
         case "video.centre":
         case "image.centre": look?.recentre(); break
+        case "video.reset":
+        case "image.reset": resetAll(); break
         case "video.pan":
         case "image.pan": break // 動かした分は drag() で渡す
         case "video.back": step(-prefs["video.step"]); break
@@ -89,6 +92,21 @@ Item {
         default: return false
         }
         return true
+    }
+
+    // 見せ方と、この動画だけに効く調整を、開いた時の状態へ戻す。設定に残るもの（音量・輪郭・AI など）は変えない
+    function resetAll() {
+        look?.reset()
+        tint?.reset()
+        if (view)
+            view.aspect = ""
+        if (movie) {
+            movie.speed = 1
+            movie.setSubtitleDelay(0)
+            movie.setAudioDelay(0)
+            movie.stopLoop()
+        }
+        say(qsTr("全部元に戻しました"))
     }
 
     function stepAspect() {

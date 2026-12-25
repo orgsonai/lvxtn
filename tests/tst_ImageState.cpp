@@ -41,24 +41,24 @@ private slots:
         QCOMPARE(s.percent(), 3200.0);
     }
 
-    void movesOnlyWhenLarger()
+    void movesAndComesBack()
     {
         ImageState s;
         s.setView({800, 600});
         s.setContent({800, 600});
         s.panBy({50, 50});
-        QVERIFY(s.fitted()); // 全部見えている間は動かない
+        QCOMPARE(s.centre(), QPointF(450, 350)); // 窓に合わせた大きさでも動く
+        QVERIFY(!s.fitted());
+        s.recentre();
+        QVERIFY(s.fitted());
         s.zoomBy(1.25, {0, 0});
         s.panBy({30, 0});
-        QVERIFY(!s.centred());
         s.recentre();
         QVERIFY(s.centred());
         QCOMPARE(s.zoom(), 1.25); // 大きさはそのまま
         s.panBy({30, 0});
-        s.zoomBy(0.8, {0, 0});
-        QVERIFY(s.fitted()); // 戻せば、真ん中に帰る
-        s.zoomBy(0.5, {0, 0});
-        QVERIFY(s.centred());
+        s.fit();
+        QVERIFY(s.fitted());
     }
 
     void zoomKeepsThePoint()

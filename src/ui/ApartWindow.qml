@@ -105,6 +105,7 @@ ApplicationWindow {
         id: acts
         movie: window.movie
         look: window.tab?.look ?? null
+        tint: window.tab?.tint ?? null
         animation: window.animation
         view: window.tab?.video ?? null
         prefs: window.prefs

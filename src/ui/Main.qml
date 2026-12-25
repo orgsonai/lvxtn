@@ -37,7 +37,7 @@ ApplicationWindow {
     property bool barOut: false
     property bool paneOut: false
     property bool paneHeld: false // 全画面で、キーやボタンで一覧を出した
-    readonly property bool tabsShown: edges ? tabsOut : barShown
+    readonly property bool tabsShown: tabs.carried !== 0 || (edges ? tabsOut : barShown)
     // 浮かせた一覧は、全画面では近い方の端から出す
     readonly property string paneSide: {
         const spot = prefs["list.spot"].split(",").map(Number)
@@ -112,18 +112,50 @@ ApplicationWindow {
         }
         return all
     }
+    // 画面を分けて動画を並べている時、音を出すタブ。最後に選んだ、動いている動画
+    property int heardId: 0
+    property bool rolling: false // 並べた動画のどれかが動いている
+    function listen() {
+        let now = 0, kept = 0, first = 0, any = false
+        for (let i = 0; i < views.count; ++i) {
+            const view = views.itemAt(i)
+            const film = view?.["shown"] ? view["movie"] : null // qmllint disable missing-property
+            if (!film || !film.loaded || film.paused || film.ended)
+                continue
+            any = true
+            if (film.audioTracks.length === 0)
+                continue
+            const id = view["tabId"] // qmllint disable missing-property
+            if (i === core.current)
+                now = id
+            if (id === heardId)
+                kept = id
+            first = first || id
+        }
+        heardId = now || kept || first
+        rolling = any
+    }
     function passSound() {
+        listen()
         if (!exclusive)
             return
         const all = players()
         const heard = p => p !== music && p.loaded && !p.paused && !p.ended && p.audioTracks.length > 0
         // 動画を 2 つ並べて鳴らしている時は、今のタブのもの
-        const next = core.musicPlaying ? music : movie !== null && heard(movie) ? movie : all.find(heard) ?? null
+        const next = core.musicPlaying ? music : movie !== null && heard(movie) ? movie
+                     : all.find(p => heard(p) && p === heardMovie()) ?? all.find(heard) ?? null
         for (const player of all) {
             if (player !== next)
                 player.holdSound(false) // 先に手放させる
         }
         next?.holdSound(true)
+    }
+    function heardMovie(): MpvPlayer {
+        for (let i = 0; i < views.count; ++i) {
+            if (views.itemAt(i)?.["tabId"] === heardId) // qmllint disable missing-property
+                return views.itemAt(i)["movie"] // qmllint disable missing-property
+        }
+        return null
     }
     function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。") }
     readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
@@ -155,6 +187,10 @@ ApplicationWindow {
     // 操作の名前から、することを選ぶ。キーやボタンの名前はここに出てこない
     function run(action: string) {
         const list = core.playlist
+        if (action.startsWith("split.")) {
+            runSplit(action.slice(6))
+            return
+        }
         switch (action) {
         case "file.open": fileDialog.open(); break
         case "file.openDisc": core.open("/dev/sr0"); break
@@ -368,15 +404,31 @@ ApplicationWindow {
         }
     }
 
+    function runSplit(what: string) {
+        if (editing || making || batching)
+            return // 作りかけのものを失わないように
+        switch (what) {
+        case "right": core.splitNext(false); break
+        case "down": core.splitNext(true); break
+        case "turn": core.splitTurn(); break
+        case "leave": core.splitLeave(); break
+        case "end": core.splitEnd(); break
+        case "toLeft": core.focusToward(0); break
+        case "toRight": core.focusToward(1); break
+        case "toUp": core.focusToward(2); break
+        case "toDown": core.focusToward(3); break
+        }
+    }
+
     // 今の画像と前後を、AI で描き直しておくように頼む。同じことを何度頼んでもよい
     readonly property string aiWish: [prefs["image.ai"], prefs["image.aiKind"], prefs["image.aiClean"], prefs["image.ahead"],
                                       prefs["image.aheadBy"], prefs["image.memory"], prefs["image.aiKeep"], prefs["image.spread"], prefs["image.pageWay"], core.aiRests,
-                                      screen.width - screen.sideWidth, screen.height].join()
+                                      screen.here.width, screen.here.height].join()
     onAiWishChanged: betterTimer.restart()
     function askBetter() {
         const lying = look !== null && look.rotation % 180 !== 0
-        const w = (screen.width - screen.sideWidth) * Screen.devicePixelRatio
-        const h = screen.height * Screen.devicePixelRatio
+        const w = screen.here.width * Screen.devicePixelRatio
+        const h = screen.here.height * Screen.devicePixelRatio
         core.enhance(!prefs["image.ai"] || core.aiRests ? Qt.size(0, 0) : lying ? Qt.size(h, w) : Qt.size(w, h))
     }
     Timer {
@@ -399,6 +451,7 @@ ApplicationWindow {
         id: acts
         movie: window.movie
         look: window.look
+        tint: window.tint
         animation: window.animation
         view: window.movie ? window.videoView() : null
         prefs: window.prefs
@@ -459,7 +512,7 @@ ApplicationWindow {
     }
     Awake {
         active: window.sliding || (window.movie !== null && window.movie.loaded && core.barIsVideo
-                                   && !window.movie.paused && !window.movie.ended)
+                                   && !window.movie.paused && !window.movie.ended) || window.rolling
     }
 
     // 動画を見ている時に字幕を落としたら、開かずに足す
@@ -576,6 +629,7 @@ ApplicationWindow {
         movie = view ? view["movie"] : null // qmllint disable missing-property
         tint = view && (core.kind === "image" || core.barIsVideo || (movie !== null)) ? view["tint"] : null // qmllint disable missing-property
         look = view && core.kind !== "playlist" && core.kind !== "audio" && core.kind !== "" ? view["look"] : null // qmllint disable missing-property
+        listen()
     }
 
     Component.onCompleted: {
@@ -655,6 +709,7 @@ ApplicationWindow {
             window.findMovie()
         }
         onPlaybackChanged: window.passSound()
+        onSplitChanged: window.passSound()
         onStageChanged: {
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
@@ -803,6 +858,19 @@ ApplicationWindow {
             readonly property real sideWidth: panelPlace.beside ? panelPlace.width : songView.beside ? songView.width : 0
             readonly property real leftSide: panelPlace.beside && panelPlace.now === "left" ? panelPlace.width : 0
             readonly property real rightSide: sideWidth - leftSide
+            // 分けた所の、画面での場所。area は全体を 1 とした割合
+            function spread(area: rect): rect {
+                const w = width - sideWidth
+                const x = Math.round(area.x * w), y = Math.round(area.y * height)
+                return Qt.rect(leftSide + x, y, Math.round((area.x + area.width) * w) - x,
+                               Math.round((area.y + area.height) * height) - y)
+            }
+            // 分けている時は、選んでいる印の枠の分だけ内側にする。映像に重ねない
+            function place(area: rect, split: bool): rect {
+                const all = spread(area)
+                return split ? Qt.rect(all.x + 2, all.y + 2, all.width - 4, all.height - 4) : all
+            }
+            readonly property rect here: place(core.area, core.split !== 0) // 今のタブの所
 
             Repeater {
                 id: views
@@ -818,6 +886,8 @@ ApplicationWindow {
                     required property var playlist
                     required property string title
                     required property bool apart
+                    required property int split
+                    required property rect area
                     property ApartWindow outside: null // 切り離している間の窓
                     onApartChanged: {
                         videoLoader.item?.["player"].changeScreen() // qmllint disable missing-property
@@ -869,10 +939,14 @@ ApplicationWindow {
                     readonly property Item picture: imageLoader.item
                     readonly property bool here: index === core.current
 
-                    anchors.fill: parent
-                    anchors.leftMargin: screen.leftSide
-                    anchors.rightMargin: screen.rightSide
-                    visible: here
+                    readonly property bool shown: here || (split !== 0 && split === core.split)
+
+                    readonly property rect box: screen.place(area, split !== 0)
+                    x: box.x
+                    y: box.y
+                    width: box.width
+                    height: box.height
+                    visible: shown
                     Connections {
                         target: tab.movie
                         function onLoadedChanged() { window.passSound() }
@@ -903,7 +977,7 @@ ApplicationWindow {
                                 id: film
                                 session: core
                                 tabId: tab.tabId
-                                volume: window.loudness
+                                volume: tab.split === 0 || !tab.shown || window.heardId === 0 || window.heardId === tab.tabId ? window.loudness : 0
                                 hardware: window.prefs["video.hardware"]
                                 subtitleFont: window.prefs["subtitle.font"]
                                 keepPitch: window.prefs["video.keepPitch"]
@@ -950,7 +1024,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             layer.enabled: window.screenProfile !== ""
                             layer.effect: ScreenLayer { profile: window.screenProfile }
-                            active: tab.kind === "image" && (tab.here || tab.apart)
+                            active: tab.kind === "image" && (tab.shown || tab.apart)
                             sourceComponent: ImageView {
                                 source: tab.url
                                 page: {
@@ -976,7 +1050,7 @@ ApplicationWindow {
                                         core.readAhead()
                                         window.askBetter()
                                         slides.again()
-                                    } else if (tab.apart) {
+                                    } else if (tab.apart || tab.shown) {
                                         betterTimer.restart()
                                     }
                                 }
@@ -993,15 +1067,58 @@ ApplicationWindow {
                             }
                         }
                     }
+
+                    // 並べているが、選んでいない画面。押すと選ぶ。ホイールは、指している画面に効く
+                    Text {
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 32)
+                        visible: !tab.here && (tab.kind === "" || tab.kind === "audio")
+                        text: qsTr("ここに落とすか、押してから一覧で選びます")
+                        color: Theme.sub
+                        font.pixelSize: Theme.textSize
+                        wrapMode: Text.Wrap
+                    }
+                    InputArea {
+                        anchors.fill: parent
+                        z: 2
+                        visible: (!tab.here || pressed) && !window.editing && !window.making && !window.batching
+                        cursorShape: pointer.cursorShape
+                        actions: keymap
+                        scene: window.sceneNow
+                        onPressing: {
+                            core.activate(tab.index)
+                            stage.forceActiveFocus()
+                        }
+                        // 選ぶだけのクリックで、動画を止めたりしない
+                        onInput: name => {
+                            if (name.includes("MouseLeft"))
+                                return
+                            core.activate(tab.index)
+                            window.dispatch(name)
+                        }
+                        onDragged: (action, distance) => window.drag(action, distance)
+                        onPositionChanged: idle.restart()
+                    }
+                    DropArea {
+                        anchors.fill: parent
+                        z: 2
+                        enabled: tab.shown && !tab.here
+                        onDropped: event => {
+                            if (event.hasUrls) {
+                                core.activate(tab.index)
+                                window.dropped(event.urls)
+                            }
+                        }
+                    }
                 }
             }
 
             // 編集中の画像。上のマウスの受け皿を通して操作する
             Rectangle {
-                anchors.fill: parent
-                anchors.leftMargin: screen.leftSide
-                anchors.rightMargin: screen.rightSide
-                anchors.bottomMargin: editor.visible && panelPlace.sheet ? editor.height : 0
+                x: screen.here.x
+                y: screen.here.y
+                width: screen.here.width
+                height: screen.here.height - (editor.visible && panelPlace.sheet ? editor.height : 0)
                 visible: window.editing
                 color: Theme.ground
                 PhotoCanvas {
@@ -1024,9 +1141,10 @@ ApplicationWindow {
 
             InputArea {
                 id: pointer
-                anchors.fill: parent
-                anchors.leftMargin: screen.leftSide
-                anchors.rightMargin: screen.rightSide
+                x: screen.here.x
+                y: screen.here.y
+                width: screen.here.width
+                height: screen.here.height
                 visible: core.kind !== "playlist"
                 cursorShape: window.editing ? canvasCursor : window.barShown || (window.edges && idle.running) ? Qt.ArrowCursor : Qt.BlankCursor
                 property int canvasCursor: Qt.ArrowCursor
@@ -1056,20 +1174,93 @@ ApplicationWindow {
                 }
             }
 
+            // 選んでいる画面の印と、境目
+            Rectangle {
+                visible: core.split !== 0 && window.barShown
+                x: screen.here.x - 2
+                y: screen.here.y - 2
+                width: screen.here.width + 4
+                height: screen.here.height + 4
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.sub
+            }
+            Repeater {
+                model: core.splitLines.length
+                delegate: MouseArea {
+                    id: line
+                    required property int index
+                    readonly property var split: core.splitLines[index] ?? ({ area: Qt.rect(0, 0, 1, 1), down: false, part: 0.5 })
+                    readonly property rect all: screen.spread(split.area)
+                    x: split.down ? all.x : all.x + all.width * split.part - 4
+                    y: split.down ? all.y + all.height * split.part - 4 : all.y
+                    width: split.down ? all.width : 8
+                    height: split.down ? 8 : all.height
+                    enabled: !window.editing
+                    hoverEnabled: true
+                    preventStealing: true
+                    cursorShape: split.down ? Qt.SplitVCursor : Qt.SplitHCursor
+                    onPositionChanged: mouse => {
+                        idle.restart()
+                        if (!pressed)
+                            return
+                        const at = mapToItem(screen, mouse.x, mouse.y)
+                        core.setSplitPart(index, split.down ? (at.y - all.y) / all.height : (at.x - all.x) / all.width)
+                    }
+                    onDoubleClicked: core.setSplitPart(index, 0.5)
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: line.split.down ? parent.width : 2
+                        height: line.split.down ? 2 : parent.height
+                        visible: line.containsMouse || line.pressed
+                        color: Theme.ink
+                    }
+                }
+            }
+
+            // タブを引いて来た時の、離すと入る所
+            Rectangle {
+                id: landing
+                visible: tabs.aim !== null
+                readonly property rect box: tabs.aim?.box ?? Qt.rect(0, 0, 0, 0)
+                x: box.x
+                y: box.y
+                width: box.width
+                height: box.height
+                color: tabs.aim?.apart ? "transparent" : Qt.alpha(Theme.ink, 0.2)
+                border.width: 2
+                border.color: Theme.ink
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: landingText.implicitWidth + 24
+                    height: landingText.implicitHeight + 16
+                    color: Theme.surface
+                    border.color: Theme.line
+                    Text {
+                        id: landingText
+                        anchors.centerIn: parent
+                        text: tabs.aim?.apart ? qsTr("離すと、別の窓になります") : qsTr("離すと、ここに並べます")
+                        color: Theme.ink
+                        font.pixelSize: Theme.textSize
+                    }
+                }
+            }
+
             Flash {
                 id: flash
                 z: 1 // 歌詞作りの上にも出す
-                x: 16 + screen.leftSide
-                room: screen.width - screen.sideWidth
+                x: 16 + screen.here.x
+                y: 16 + screen.here.y
+                room: screen.here.width
             }
 
             SongView {
                 id: songView
                 readonly property bool beside: visible && !large && screen.width >= 640
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: large || screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
+                x: large ? screen.here.x : screen.width - width
+                y: large ? screen.here.y : 0
+                width: large ? screen.here.width : screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
+                height: large ? screen.here.height : parent.height
                 visible: window.lyricsShown && !colors.visible && !editor.visible
                 large: window.songAlone
                 song: core.song
@@ -1086,7 +1277,10 @@ ApplicationWindow {
 
             DropArea {
                 id: drop
-                anchors.fill: parent
+                x: screen.here.x
+                y: screen.here.y
+                width: screen.here.width
+                height: screen.here.height
                 enabled: core.kind !== "playlist"
                 onDropped: event => {
                     if (event.hasUrls)
@@ -1123,8 +1317,9 @@ ApplicationWindow {
 
             // 画面に出すものが無い時
             Column {
-                anchors.centerIn: parent
-                width: Math.min(500, parent.width - 48)
+                x: screen.here.x + (screen.here.width - width) / 2
+                y: screen.here.y + (screen.here.height - height) / 2
+                width: Math.min(500, screen.here.width - 48)
                 visible: (core.kind === "" || core.kind === "audio") && !window.songAlone && !window.making
                 spacing: 20
 
@@ -1220,6 +1415,60 @@ ApplicationWindow {
             visible: window.tabsShown
             HoverHandler { id: tabsHover }
             onRun: action => window.run(action)
+            // 引いているタブが、画面のどこを指しているか。端なら並べ、真ん中と窓の外なら別の窓
+            property var aim: null
+            onPullingChanged: {
+                if (!pulling)
+                    aim = null
+            }
+            onCarriedAt: at => {
+                aim = null
+                if (window.editing || window.making || window.batching || window.settingsShown)
+                    return
+                const p = screen.mapFromItem(null, at.x, at.y)
+                const canLeave = ["video", "image"].includes(carriedKind)
+                const whole = Qt.rect(screen.leftSide, 0, screen.width - screen.sideWidth, screen.height)
+                for (let i = 0; i < views.count; ++i) {
+                    const view = views.itemAt(i)
+                    if (!view?.["shown"]) // qmllint disable missing-property
+                        continue
+                    const box = screen.spread(view["area"]) // qmllint disable missing-property
+                    const u = (p.x - box.x) / box.width, v = (p.y - box.y) / box.height
+                    if (u < 0 || u > 1 || v < 0 || v > 1)
+                        continue
+                    const near = [u, 1 - u, v, 1 - v]
+                    const side = near.indexOf(Math.min(...near))
+                    const id = view["tabId"] // qmllint disable missing-property
+                    if (near[side] > 0.3 || (id === carried && core.split !== 0)) {
+                        if (canLeave)
+                            aim = { apart: true, box: whole }
+                        return
+                    }
+                    // 見ているタブを自分の上に置いた時は、となりのタブを相手にする
+                    aim = { apart: false, target: id === carried ? 0 : id, side: side,
+                        box: side === 0 ? Qt.rect(box.x, box.y, box.width / 2, box.height)
+                           : side === 1 ? Qt.rect(box.x + box.width / 2, box.y, box.width / 2, box.height)
+                           : side === 2 ? Qt.rect(box.x, box.y, box.width, box.height / 2)
+                                        : Qt.rect(box.x, box.y + box.height / 2, box.width, box.height / 2) }
+                    return
+                }
+                const outside = p.x < 0 || p.x > screen.width || at.y > stage.height
+                if (canLeave && outside && (at.x < 0 || at.x > stage.width || at.y > stage.height))
+                    aim = { apart: true, box: whole }
+            }
+            onLanded: id => {
+                const to = aim
+                aim = null
+                if (to === null)
+                    return
+                if (to.apart) {
+                    core.activateId(id)
+                    window.run("tab.detach")
+                } else {
+                    core.splitTabs(id, to.target, to.side)
+                    core.activateId(id)
+                }
+            }
         }
 
         // 色・字幕・音・編集などの欄を置く所。どれも 1 つずつ出る

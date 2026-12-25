@@ -52,8 +52,8 @@ public:
     Q_INVOKABLE void zoomBy(double factor, QPointF point);
     Q_INVOKABLE void fit();
     Q_INVOKABLE void actual(QPointF point);
-    Q_INVOKABLE void panBy(QPointF distance); // 窓に合わせた時より大きくしている間だけ動く
-    Q_INVOKABLE void recentre();              // 大きさはそのままで、真ん中へ
+    Q_INVOKABLE void panBy(QPointF distance);
+    Q_INVOKABLE void recentre(); // 大きさはそのままで、真ん中へ
     Q_INVOKABLE void rotate(int degrees);
     Q_INVOKABLE void flip(bool horizontal); // 見えている向きでの左右・上下
     Q_INVOKABLE void reset();

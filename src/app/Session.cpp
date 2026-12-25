@@ -108,7 +108,10 @@ void Session::save()
         tabs.append(QJsonObject{{QStringLiteral("path"), tab.playlist ? tab.playlist->file() : tab.path},
                                 {QStringLiteral("folder"), tab.folder}});
     }
-    const QJsonObject all{{QStringLiteral("tabs"), tabs}, {QStringLiteral("current"), m_current}};
+    QJsonArray splits;
+    for (const auto &[number, tree] : m_splits)
+        splits.append(tree.toJson([this](int id) { return rowOf(id); }));
+    const QJsonObject all{{QStringLiteral("tabs"), tabs}, {QStringLiteral("current"), m_current}, {QStringLiteral("splits"), splits}};
     QSettings().setValue(QStringLiteral("session"),
                          QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact)));
 }
@@ -152,6 +155,21 @@ void Session::restore(const QStringList &paths)
             beginResetModel();
             m_tabs = tabs;
             m_current = wanted;
+            const QJsonArray splits = all.value(QLatin1String("splits")).toArray();
+            for (const QJsonValue &row : splits) {
+                const int number = m_nextSplit++;
+                const SplitTree tree = SplitTree::fromJson(row, [&](int at) {
+                    if (at < 0 || at >= count() || m_tabs[at].split != 0)
+                        return 0;
+                    m_tabs[at].split = number;
+                    return m_tabs[at].id;
+                });
+                const QList<int> ids = tree.tabs();
+                if (ids.size() > 1)
+                    m_splits.emplace(number, tree);
+                else if (!ids.isEmpty())
+                    m_tabs[rowOf(ids.first())].split = 0;
+            }
             endResetModel();
             emit currentChanged();
             arrive(true, 0);
@@ -424,7 +442,7 @@ void Session::enhance(const QSizeF &room)
     const Tab &tab = m_tabs[m_current];
     QStringList apart;
     for (const Tab &other : std::as_const(m_tabs)) {
-        if (other.apart && other.kind == MediaKind::Image)
+        if ((other.apart || (other.id != tab.id && together(other, tab))) && other.kind == MediaKind::Image)
             apart << pageOf(other.path);
     }
     if (room.isEmpty() || (tab.kind != MediaKind::Image && apart.isEmpty())) {
@@ -534,7 +552,7 @@ QString Session::kind() const
 }
 
 // 今のタブの再生の様子を、タブの側に書き残す
-void Session::leaveCurrent()
+void Session::leaveCurrent(const Tab &entering)
 {
     Tab &tab = m_tabs[m_current];
     if (!isVideo(tab) || !tab.loaded)
@@ -542,7 +560,7 @@ void Session::leaveCurrent()
     tab.hasSound = m_state.videoHasSound;
     tab.playing = m_state.videoPlaying;
     tab.ended = m_state.videoEnded;
-    tab.inBackground = tab.apart ? !tab.ended : tab.playing && enabled("video.keepInBackground");
+    tab.inBackground = tab.apart || together(tab, entering) ? !tab.ended : tab.playing && enabled("video.keepInBackground");
 }
 
 Event Session::arrival(const Tab &tab, bool closing) const
@@ -568,9 +586,30 @@ void Session::arrive(bool closing, int leaving)
     m_tabs[m_current].seen = ++m_seen;
     m_tabs[m_current].resting = false; // 見えると、画面の側が起こす
     Event event = arrival(now, closing);
-    if (const int from = rowOf(leaving); from >= 0)
-        event.apart = m_tabs[from].apart;
+    if (const int from = rowOf(leaving); from >= 0) {
+        const bool stays = together(m_tabs[from], now);
+        event.apart = m_tabs[from].apart || stays;
+        if (stays && isVideo(m_tabs[from]) && !m_tabs[from].loaded) {
+            event.apart = false; // 読み込みの途中。前の動画はもう無い。数えるのは、読み込んでから
+            event.closing = true;
+        }
+    }
+    // 一緒に出すもの、今のタブ、隠すもの、の順。間で音楽が一瞬だけ鳴るのを防ぐ
+    const QList<int> before = std::exchange(m_shown, {});
+    for (const Tab &tab : std::as_const(m_tabs)) {
+        if (tab.id != now.id && together(tab, now))
+            m_shown << tab.id;
+    }
+    for (int id : std::as_const(m_shown)) {
+        if (!before.contains(id) && id != leaving)
+            reveal(id);
+    }
     apply(event, leaving, now.id);
+    for (int id : before) {
+        if (!m_shown.contains(id) && id != now.id)
+            conceal(id);
+    }
+    emit splitChanged();
     m_folder.open(now.folder);
     changedStage();
     if (isVideo(now) && !now.loaded)
@@ -584,7 +623,7 @@ void Session::restTabs()
     QList<Tab *> hidden;
     for (int row = 0; row < m_tabs.size(); ++row) {
         Tab &tab = m_tabs[row];
-        if (row != m_current && !tab.apart && tab.kind == MediaKind::Video && tab.loaded && !tab.inBackground)
+        if (row != m_current && !tab.apart && !m_shown.contains(tab.id) && tab.kind == MediaKind::Video && tab.loaded && !tab.inBackground)
             hidden << &tab;
     }
     std::sort(hidden.begin(), hidden.end(), [](const Tab *a, const Tab *b) { return a->seen > b->seen; });
@@ -601,7 +640,7 @@ void Session::activate(int index)
 {
     if (index < 0 || index >= count() || index == m_current || m_tabs[index].apart)
         return;
-    leaveCurrent();
+    leaveCurrent(m_tabs[index]);
     const int leaving = currentId();
     m_current = index;
     emit currentChanged();
@@ -652,9 +691,12 @@ void Session::detach()
         m_tabs.insert(m_current + 1, empty);
         endInsertRows();
     }
+    const int partner = now.split ? rowOf(m_splits.at(now.split).next(now.id)) : -1;
+    takeOut(now.id);
     m_tabs[m_current].apart = true;
-    activate(besideRow(m_current));
+    activate(partner >= 0 ? partner : besideRow(m_current));
     touchTab(rowOf(now.id)); // ここで画面が移る
+    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole});
 }
 
 void Session::attach(int id)
@@ -704,11 +746,239 @@ void Session::stepApart(int id, int step)
     touchTab(row);
 }
 
+// ---- 画面の分割
+
+QRectF Session::areaOf(const Tab &tab) const
+{
+    const auto found = m_splits.find(tab.split);
+    return found == m_splits.end() ? QRectF(0, 0, 1, 1) : found->second.area(tab.id);
+}
+
+QVariantList Session::splitLines() const
+{
+    QVariantList all;
+    if (const auto found = m_splits.find(split()); found != m_splits.end()) {
+        for (const SplitTree::Line &line : found->second.lines()) {
+            all << QVariantMap{{QStringLiteral("area"), line.area},
+                               {QStringLiteral("down"), line.down},
+                               {QStringLiteral("part"), line.part}};
+        }
+    }
+    return all;
+}
+
+int Session::loneRow(int row) const
+{
+    const auto lone = [this](int i) { return !m_tabs[i].apart && m_tabs[i].split == 0; };
+    for (int i = row + 1; i < count(); ++i) {
+        if (lone(i))
+            return i;
+    }
+    for (int i = row - 1; i >= 0; --i) {
+        if (lone(i))
+            return i;
+    }
+    return -1;
+}
+
+// 組から外す。残りが 1 つなら、組もなくなる
+void Session::takeOut(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0 || m_tabs[row].split == 0)
+        return;
+    const auto found = m_splits.find(std::exchange(m_tabs[row].split, 0));
+    found->second.remove(id);
+    if (const QList<int> rest = found->second.tabs(); rest.size() < 2) {
+        for (int last : rest)
+            m_tabs[rowOf(last)].split = 0;
+        m_splits.erase(found);
+    }
+}
+
+// 見えるようになった。離れる前に動いていた動画は、続きから動かす
+void Session::reveal(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    Tab &tab = m_tabs[row];
+    tab.resting = false;
+    if (!isVideo(tab))
+        return;
+    if (!tab.loaded) {
+        if (tab.hold) // 前回のタブで、まだ一度も出していない
+            emit loadVideo(id, tab.path, true);
+        return;
+    }
+    if (tab.inBackground || !tab.playing)
+        return;
+    tab.inBackground = true;
+    Event event;
+    event.kind = Event::PlayApart;
+    event.hasSound = tab.hasSound;
+    apply(event, id, id);
+    emit playVideo(id);
+}
+
+void Session::conceal(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0 || m_tabs[row].apart)
+        return;
+    Tab &tab = m_tabs[row];
+    if (!tab.inBackground || (tab.playing && enabled("video.keepInBackground")))
+        return;
+    tab.inBackground = false;
+    if (tab.playing)
+        emit pauseVideo(id);
+    if (tab.hasSound) {
+        Event event;
+        event.kind = Event::BackgroundVideoEnded;
+        apply(event, id, id);
+    }
+}
+
+void Session::regroup()
+{
+    const QList<int> before = std::exchange(m_shown, {});
+    const Tab now = m_tabs[m_current];
+    for (const Tab &tab : std::as_const(m_tabs)) {
+        if (tab.id != now.id && together(tab, now))
+            m_shown << tab.id;
+    }
+    for (int id : std::as_const(m_shown)) {
+        if (!before.contains(id))
+            reveal(id);
+    }
+    for (int id : before) {
+        if (!m_shown.contains(id) && id != now.id)
+            conceal(id);
+    }
+    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole, SoundRole});
+    emit splitChanged();
+    restTabs();
+    m_save.start();
+}
+
+int Session::addEmpty(int row)
+{
+    Tab empty = makeTab();
+    empty.folder = m_tabs[row].folder;
+    beginInsertRows({}, row + 1, row + 1);
+    m_tabs.insert(row + 1, empty);
+    if (m_current > row)
+        ++m_current;
+    endInsertRows();
+    return row + 1;
+}
+
+bool Session::full(int split)
+{
+    const auto found = m_splits.find(split);
+    if (found == m_splits.end() || found->second.tabs().size() < 8)
+        return false;
+    setMessage(tr("並べられるのは 8 つまでです。"));
+    return true;
+}
+
+void Session::splitTabs(int id, int target, int side)
+{
+    const int row = rowOf(id);
+    if (row < 0 || m_tabs[row].apart || id == target || side < SplitTree::Left || side > SplitTree::Below)
+        return;
+    if (target == 0) {
+        int other = loneRow(row);
+        if (other < 0)
+            other = addEmpty(row);
+        target = m_tabs[other].id;
+    }
+    const int to = rowOf(target);
+    if (to < 0 || m_tabs[to].apart)
+        return;
+    if (!together(m_tabs[row], m_tabs[to]) && full(m_tabs[to].split))
+        return;
+    takeOut(id);
+    if (m_tabs[to].split == 0) {
+        m_tabs[to].split = m_nextSplit++;
+        m_splits.emplace(m_tabs[to].split, SplitTree(target));
+    }
+    m_tabs[rowOf(id)].split = m_tabs[to].split;
+    m_splits.at(m_tabs[to].split).put(target, id, SplitTree::Side(side));
+    // タブの列でも、となりに並べる
+    const int from = rowOf(id);
+    const bool after = side == SplitTree::Right || side == SplitTree::Below;
+    moveTab(from, from < to ? (after ? to : to - 1) : (after ? to + 1 : to));
+    regroup();
+}
+
+void Session::splitNext(bool down)
+{
+    if (full(split()))
+        return;
+    const int id = currentId();
+    const SplitTree::Side side = down ? SplitTree::Below : SplitTree::Right;
+    if (const int row = loneRow(m_current); row >= 0) {
+        splitTabs(m_tabs[row].id, id, side);
+        return;
+    }
+    // 並べる相手がいない。空の画面を足して、そこへ開けるようにする
+    const int added = m_tabs[addEmpty(m_current)].id;
+    splitTabs(added, id, side);
+    activate(rowOf(added));
+}
+
+void Session::splitTurn()
+{
+    if (const auto found = m_splits.find(split()); found != m_splits.end() && found->second.turn(currentId()))
+        regroup();
+}
+
+void Session::splitLeave()
+{
+    if (split() == 0)
+        return;
+    takeOut(currentId());
+    regroup();
+}
+
+void Session::splitEnd()
+{
+    const int number = split();
+    if (number == 0)
+        return;
+    for (Tab &tab : m_tabs) {
+        if (tab.split == number)
+            tab.split = 0;
+    }
+    m_splits.erase(number);
+    regroup();
+}
+
+void Session::focusToward(int side)
+{
+    if (const auto found = m_splits.find(split()); found != m_splits.end())
+        activate(rowOf(found->second.toward(currentId(), SplitTree::Side(side))));
+}
+
+void Session::setSplitPart(int line, double part)
+{
+    const auto found = m_splits.find(split());
+    if (found == m_splits.end())
+        return;
+    found->second.setPart(line, part);
+    emit dataChanged(index(0), index(count() - 1), {AreaRole});
+    emit splitChanged();
+    m_save.start();
+}
+
 void Session::newTab()
 {
     Tab tab = makeTab();
     tab.folder = m_tabs[m_current].folder;
-    const int row = m_current + 1;
+    int row = m_current + 1;
+    while (row < count() && together(m_tabs[row], m_tabs[m_current]))
+        ++row; // 並べている組の間には入れない
     beginInsertRows({}, row, row);
     m_tabs.insert(row, tab);
     endInsertRows();
@@ -725,6 +995,8 @@ void Session::close(int index)
         if (m_closed.size() > 20)
             m_closed.removeFirst();
     }
+    const int partner = gone.split ? m_splits.at(gone.split).next(gone.id) : 0;
+    takeOut(gone.id);
 
     if (gone.inBackground && gone.hasSound) {
         Event event;
@@ -742,14 +1014,18 @@ void Session::close(int index)
         endInsertRows();
     }
     const bool wasCurrent = index == m_current;
-    const int nextId = wasCurrent ? m_tabs[besideRow(index)].id : currentId();
+    const int nextId = wasCurrent ? partner ? partner : m_tabs[besideRow(index)].id : currentId();
     beginRemoveRows({}, index, index);
     m_tabs.removeAt(index);
     m_current = rowOf(nextId);
     endRemoveRows();
     emit currentChanged();
+    if (gone.split) // 残ったものが見えたままになるように、今のタブが決まってから知らせる
+        emit dataChanged(this->index(0), this->index(count() - 1), {SplitRole, AreaRole});
     if (wasCurrent)
         arrive(true, 0);
+    else
+        regroup();
     m_save.start();
 }
 
@@ -1184,6 +1460,18 @@ void Session::videoLoaded(int id, bool hasSound)
     tab.hasSound = hasSound;
     tab.ended = false;
     const bool hold = std::exchange(tab.hold, false);
+    if (row != m_current && m_shown.contains(id)) {
+        // となりの画面のもの。再生は、もう始まっている
+        tab.playing = !hold;
+        if (!hold) {
+            Event event;
+            event.kind = Event::PlayApart;
+            event.hasSound = hasSound;
+            tab.inBackground = true;
+            apply(event, id, id);
+        }
+        return;
+    }
     if (row != m_current && !tab.apart) {
         // 読み込んでいる間に、ほかのタブへ移っていた
         tab.playing = !hold;
@@ -1355,6 +1643,10 @@ QVariant Session::data(const QModelIndex &index, int role) const
         return tab.inBackground && tab.hasSound;
     case ApartRole:
         return tab.apart;
+    case SplitRole:
+        return tab.split;
+    case AreaRole:
+        return areaOf(tab);
     default:
         return {};
     }
@@ -1363,5 +1655,6 @@ QVariant Session::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> Session::roleNames() const
 {
     return {{IdRole, "tabId"},   {TitleRole, "title"},       {KindRole, "kind"},      {PathRole, "path"},
-            {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}, {ApartRole, "apart"}};
+            {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}, {ApartRole, "apart"},
+            {SplitRole, "split"}, {AreaRole, "area"}};
 }

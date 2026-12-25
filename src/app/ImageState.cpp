@@ -78,8 +78,6 @@ void ImageState::apply(ViewTransform next)
 {
     if (std::abs(next.zoom - 1) < 1e-6)
         next.zoom = 1; // 拡大と縮小をくり返した時の、計算の端数
-    if (next.zoom <= 1)
-        next.pan = {}; // 全部見えているので、ずらす意味が無い
     m_transform = next;
     if (const double fit = fitScale(); fit > 0) {
         const QSizeF shown = next.rotation % 180 ? m_content.transposed() : m_content;
@@ -123,8 +121,6 @@ void ImageState::actual(QPointF point)
 
 void ImageState::panBy(QPointF distance)
 {
-    if (m_transform.zoom <= 1)
-        return;
     ViewTransform next = m_transform;
     next.pan += distance;
     apply(next);

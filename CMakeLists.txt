@@ -42,6 +42,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/Spread.cpp src/core/Spread.h
     src/core/UpscalePlan.cpp src/core/UpscalePlan.h
+    src/core/SplitTree.cpp src/core/SplitTree.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/ColorBook.cpp src/app/ColorBook.h
     src/app/ColorState.cpp src/app/ColorState.h
@@ -129,7 +130,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

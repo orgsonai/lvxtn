@@ -276,6 +276,126 @@ private slots:
         QVERIFY(m_session->path().endsWith(QStringLiteral("v.mp4")));
     }
 
+    void splitKeepsBothPlaying()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        const int v = m_session->currentId();
+        m_session->videoLoaded(v, true);
+        openFile(QStringLiteral("w.mp4"), true);
+        const int w = m_session->currentId();
+        m_session->videoLoaded(w, true);
+        asked();
+        m_session->splitNext(false); // 右には無いので、左のタブ
+        QCOMPARE(m_session->currentId(), w);
+        QVERIFY(m_session->split() != 0);
+        QCOMPARE(m_session->area(), QRectF(0, 0, 0.5, 1));
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(v)}); // 離れた時に動いていた
+        QCOMPARE(m_session->state().backgroundSounds, 1);
+
+        m_session->focusToward(1);
+        QCOMPARE(m_session->currentId(), v);
+        QCOMPARE(asked(), QStringList()); // 選び替えても、どちらも止めない
+        QCOMPARE(m_session->state().backgroundSounds, 1);
+        m_session->toggle();
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause%1").arg(v)});
+
+        // 組の外へ移ると両方止まり、音楽が戻る
+        openFile(QStringLiteral("a.jpg"), true);
+        QCOMPARE(m_session->split(), 0);
+        QCOMPARE(asked(), (QStringList{QStringLiteral("pause%1").arg(w), QStringLiteral("resume")}));
+        QCOMPARE(m_session->state().backgroundSounds, 0);
+        // 戻ると、動いていた方だけが動く
+        m_session->activateId(v);
+        QCOMPARE(asked(), (QStringList{QStringLiteral("pause"), QStringLiteral("play%1").arg(w)}));
+
+        m_session->close(m_session->current());
+        QCOMPARE(m_session->currentId(), w); // 残った方が全体になる
+        QCOMPARE(m_session->split(), 0);
+        QCOMPARE(m_session->area(), QRectF(0, 0, 1, 1));
+        QCOMPARE(asked(), QStringList());
+        QVERIFY(m_session->state().videoPlaying);
+        QCOMPARE(m_session->state().backgroundSounds, 0);
+    }
+
+    void splitAgainInsideASplit()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        const int a = m_session->currentId();
+        m_session->splitNext(true); // 相手がいないので、空の画面が出る
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->path(), QString());
+        QCOMPARE(m_session->area(), QRectF(0, 0.5, 1, 0.5));
+        openFile(QStringLiteral("b.jpg"));
+        m_session->splitNext(false);
+        QCOMPARE(m_session->area(), QRectF(0.5, 0.5, 0.5, 0.5));
+        QCOMPARE(m_session->splitLines().size(), 2);
+        m_session->splitTurn();
+        QCOMPARE(m_session->area(), QRectF(0, 0.75, 1, 0.25));
+        m_session->newTab(); // 組の間には入らない
+        QCOMPARE(m_session->current(), 3);
+        QCOMPARE(m_session->split(), 0);
+        const int alone = m_session->currentId();
+        m_session->splitTabs(alone, a, 0);
+        QCOMPARE(m_session->current(), 0);
+        QCOMPARE(m_session->area(), QRectF(0, 0, 0.5, 0.5));
+        m_session->splitLeave();
+        QCOMPARE(m_session->currentId(), alone);
+        QCOMPARE(m_session->split(), 0);
+        m_session->activateId(a);
+        QCOMPARE(m_session->splitLines().size(), 2);
+        m_session->splitEnd();
+        QCOMPARE(m_session->split(), 0);
+        QCOMPARE(m_session->count(), 4);
+        while (m_session->count() < 10)
+            m_session->newTab();
+        for (int i = 0; i < 9; ++i)
+            m_session->splitNext(false);
+        QCOMPARE(m_session->splitLines().size(), 7); // 8 つまで
+        QVERIFY(!m_session->message().isEmpty());
+    }
+
+    void splitLoadsWhileAway()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("a.jpg"));
+        const int a = m_session->currentId();
+        m_session->splitNext(false);
+        openFile(QStringLiteral("v.mp4"));
+        const int v = m_session->currentId();
+        m_session->activateId(a); // 読み込みが終わる前に、となりを選んだ
+        asked();
+        m_session->videoLoaded(v, true);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause")});
+        QCOMPARE(m_session->state().backgroundSounds, 1);
+        m_session->activateId(v);
+        m_session->detach(); // 別の窓へ。残りは 1 つの画面に戻る
+        QCOMPARE(m_session->currentId(), a);
+        QCOMPARE(m_session->split(), 0);
+        QCOMPARE(asked(), QStringList());
+        m_session->closeApart(v);
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+    }
+
+    void splitComesBack()
+    {
+        m_session->preferences()->set(QStringLiteral("tabs.restore"), true);
+        m_session->restore({});
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("v.mp4"), true);
+        m_session->videoLoaded(m_session->currentId(), true);
+        openFile(QStringLiteral("b.jpg"), true);
+        m_session->activate(0);
+        m_session->splitNext(true);
+        m_session->save();
+        start();
+        asked();
+        m_session->restore({});
+        QCOMPARE(m_session->count(), 3);
+        QCOMPARE(m_session->area(), QRectF(0, 0, 1, 0.5));
+        QCOMPARE(asked().size(), 1); // 見えている動画は、止めた状態で読む
+    }
+
     void apartPictureTurnsPages()
     {
         m_session->detach(); // 空のタブ
