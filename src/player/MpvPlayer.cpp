@@ -2,10 +2,14 @@
 
 #include "Equalizer.h"
 #include "MediaKind.h"
+#include "UpscalePlan.h"
 
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
+#include <QStandardPaths>
 
 #include <mpv/client.h>
 
@@ -32,6 +36,27 @@ QByteArray fileOptions(double gain, double start, double end)
         options += ",end=" + QByteArray::number(end, 'f', 3);
     return options;
 }
+
+constexpr int kWatchTime = 3000; // ミリ秒
+
+// libmpv はシェーダーをファイルからしか読まないので、アプリの中のものを一時置き場へ出す。出せなければ空
+QString shaderFile(const QString &name)
+{
+    QFile in(QStringLiteral(":/mpv/") + name);
+    if (!in.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray text = in.readAll();
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/lvxtn/shaders");
+    const QString path = folder + QLatin1Char('/') + name;
+    QFile there(path);
+    if (there.open(QIODevice::ReadOnly) && there.readAll() == text)
+        return path;
+    QDir().mkpath(folder);
+    QSaveFile out(path);
+    if (!out.open(QIODevice::WriteOnly) || out.write(text) != text.size() || !out.commit())
+        return {};
+    return path;
+}
 }
 
 MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
@@ -45,6 +70,7 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     }
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
     connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
+    connect(&m_watching, &QTimer::timeout, this, &MpvPlayer::watchSpeed);
     observe();
 }
 
@@ -849,6 +875,52 @@ void MpvPlayer::setEnhance(bool on)
     command({"set", "scale-antiring", on ? "0.8" : "0"}); // 輪郭の外に、にじんだ線が出ないように
 }
 
+void MpvPlayer::setUpscaler(const QString &kind, int level)
+{
+    QStringList files;
+    const QStringList names = UpscalePlan::shaders(kind, level);
+    for (const QString &name : names)
+        files << shaderFile(name);
+    if (files.contains(QString())) {
+        qWarning("シェーダーを一時置き場に出せませんでした");
+        files.clear(); // 片方だけかけても、正しい絵にならない
+    }
+    if (files == m_upscaler)
+        return;
+    m_upscaler = files;
+    command({"change-list", "glsl-shaders", "clr", ""});
+    for (const QString &file : std::as_const(files))
+        command({"change-list", "glsl-shaders", "append", QFile::encodeName(file)});
+    m_dropped = -1;
+    m_slowTimes = 0;
+    if (files.isEmpty())
+        m_watching.stop();
+    else
+        m_watching.start(kWatchTime);
+}
+
+// 1 度だけなら、ほかのアプリや読み込みのせいかもしれない。続けて 2 度なら、この機械には重い
+void MpvPlayer::watchSpeed()
+{
+    int64_t dropped = 0;
+    if (!m_core || !m_loaded || m_paused || m_ended || m_rest != Rest::No
+        || mpv_get_property(m_core->handle(), "frame-drop-count", MPV_FORMAT_INT64, &dropped) < 0) {
+        m_dropped = -1;
+        m_slowTimes = 0;
+        return;
+    }
+    const qint64 before = std::exchange(m_dropped, qint64(dropped));
+    if (before < 0 || dropped < before)
+        return;
+    double fps = 0;
+    mpv_get_property(m_core->handle(), "container-fps", MPV_FORMAT_DOUBLE, &fps);
+    m_slowTimes = UpscalePlan::tooSlow(dropped - before, fps, m_speed, kWatchTime / 1000.0) ? m_slowTimes + 1 : 0;
+    if (m_slowTimes < 2)
+        return;
+    m_slowTimes = 0;
+    emit upscalerTooSlow();
+}
+
 void MpvPlayer::setDeband(const QString &strength)
 {
     const bool strong = strength == QLatin1String("strong");
@@ -1000,6 +1072,8 @@ void MpvPlayer::processEvents()
         }
         case MPV_EVENT_PLAYBACK_RESTART: // 飛び終わった
             m_sectionTarget = -1;
+            m_dropped = -1; // 飛んだ直後のコマ落ちは数えない
+            m_slowTimes = 0;
             break;
         case MPV_EVENT_PROPERTY_CHANGE:
             onProperty(*static_cast<const mpv_event_property *>(event->data));

@@ -147,6 +147,8 @@ public:
     Q_INVOKABLE double exactPosition() const;
     Q_INVOKABLE void setKeepPitch(bool keep);
     Q_INVOKABLE void setEnhance(bool on); // 大きくする時に、輪郭を整える
+    // AI で細かく描き直す。kind は film か anime、空ならしない。level は UpscalePlan のもの
+    Q_INVOKABLE void setUpscaler(const QString &kind, int level);
     Q_INVOKABLE void setDeband(const QString &strength); // 色の段をならす強さ。off / soft / strong
     Q_INVOKABLE void setToneMapping(const QString &method); // HDR をふつうの明るさに直す方法。名前は libmpv のもの
     Q_INVOKABLE void setSubtitleEncoding(const QString &encoding); // 空なら自動
@@ -159,6 +161,7 @@ signals:
     void opened(bool hasSound);
     void failed(const QString &reason);
     void overlapDue();
+    void upscalerTooSlow(); // コマ落ちが続いている
     // 先に渡しておいた次のものへ、自分で進んだ
     void advanced();
     void loadedChanged();
@@ -191,6 +194,7 @@ private:
     void command(const QList<QByteArray> &arguments);
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
+    void watchSpeed();
     void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
     QByteArray equalizerChain(const QList<double> &gains, double headroom) const;
     void shapeSound();
@@ -235,6 +239,10 @@ private:
     QElapsedTimer m_fadeClock; // 次の曲が開けてから数える
     QTimer m_fading;
     QByteArray m_audioDevice = "auto";
+    QStringList m_upscaler; // 今かけているシェーダー
+    QTimer m_watching;
+    qint64 m_dropped = -1;  // 前に見た時の、落ちたコマの数。-1 なら、次に見た時から数え始める
+    int m_slowTimes = 0;
     bool m_rendererReady = false;
     // 描く準備ができる前に頼まれたもの
     QString m_pending;

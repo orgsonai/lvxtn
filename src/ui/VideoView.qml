@@ -72,7 +72,18 @@ Item {
     onAudioDeviceChanged: movie.setAudioDevice(audioDevice)
     onKeepPitchChanged: movie.setKeepPitch(keepPitch)
     property bool enhance: false
-    onEnhanceChanged: movie.setEnhance(enhance)
+    // AI で細かく描き直す: film / anime / 空ならしない。画面に出す大きさより小さい動画だけにかける
+    property string ai: ""
+    property bool plain: false // 見比べるために、かける前の絵を出す
+    property int aiLevel: 0    // 間に合わないたびに 1 つ上がり、軽いものになる
+    readonly property bool aiSpent: ai !== "" && aiLevel >= 2 // 一番軽い AI でも間に合わなかった
+    readonly property string aiNow: !plain && !aiSpent && look.percent > 101 ? ai : ""
+    signal aiLowered(bool spent)
+    onAiChanged: aiLevel = 0
+    onAiNowChanged: movie.setUpscaler(aiNow, aiLevel)
+    onAiLevelChanged: movie.setUpscaler(aiNow, aiLevel)
+    readonly property bool edges: enhance || aiSpent
+    onEdgesChanged: movie.setEnhance(edges)
     property string deband: "off"
     onDebandChanged: movie.setDeband(deband)
     property string toneMapping: "auto"
@@ -113,6 +124,7 @@ Item {
         onOpened: hasSound => {
             movie.setSubtitleDelay(0)
             movie.setAudioDelay(0)
+            view.aiLevel = 0 // 動画が替われば、間に合うかもしれない
             view.started()
             view.begun = !movie.paused
             view.settled = true
@@ -120,6 +132,10 @@ Item {
             if (view.from > 0 && !movie.paused)
                 view.resumed(view.from)
             view.session.videoLoaded(view.tabId, hasSound)
+        }
+        onUpscalerTooSlow: {
+            ++view.aiLevel
+            view.aiLowered(view.aiSpent)
         }
         onSectionsEdited: sections => {
             if (view.settled)

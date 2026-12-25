@@ -38,6 +38,8 @@ ApplicationWindow {
     property ColorState tint: null // 今のタブの色
     property string side: ""       // 横に出している欄: tracks / color / sections
     property bool comparing: false
+    property bool plain: false     // 押している間、AI で描き直す前の絵を見る
+    property bool held: false      // キーを押し続けていて、同じ入力がくり返し来ている
     // 帯とメディアキーが操作するもの
     readonly property MpvPlayer barPlayer: core.barIsVideo ? movie : core.hasMusic ? music : null
     readonly property bool sounding: barPlayer !== null && barPlayer.loaded
@@ -201,6 +203,22 @@ ApplicationWindow {
             core.preferences.set(action, !prefs[action]) // 操作と設定が同じ名前
             flash.show(prefs[action] ? qsTr("輪郭を整える") : qsTr("そのままの絵"))
             break
+        case "video.ai":
+            if (held)
+                break // 押し続けた時に、入と切をくり返さない
+            core.preferences.set("video.ai", !prefs["video.ai"])
+            flash.show(!prefs["video.ai"] ? qsTr("AI で描き直さない")
+                       : look && look.percent <= 101 ? qsTr("AI で描き直す（この大きさでは、元の絵で足りています）")
+                       : prefs["video.aiKind"] === "film" ? qsTr("AI で描き直す: 実写") : qsTr("AI で描き直す: アニメ"), 2500)
+            break
+        case "video.aiKind":
+            if (held)
+                break
+            core.preferences.set("video.aiKind", prefs["video.aiKind"] === "film" ? "anime" : "film")
+            core.preferences.set("video.ai", true) // 選んだのに変わらない、とならないように
+            flash.show(prefs["video.aiKind"] === "film" ? qsTr("AI で描き直す: 実写") : qsTr("AI で描き直す: アニメ"))
+            break
+        case "video.aiCompare": plain = true; break // 離すと戻る
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
         case "playlist.selectDown": list?.selectStep(1); break
@@ -614,9 +632,13 @@ ApplicationWindow {
 
         Keys.onReleased: event => {
             if (!event.isAutoRepeat)
-                window.comparing = false
+                window.comparing = window.plain = false
         }
-        Keys.onPressed: event => event.accepted = window.dispatch(keymap.fromKey(event.key, event.modifiers))
+        Keys.onPressed: event => {
+            window.held = event.isAutoRepeat
+            event.accepted = window.dispatch(keymap.fromKey(event.key, event.modifiers))
+            window.held = false
+        }
 
         // 画面。タブごとに 1 枚あり、今のものだけを見せる
         Item {
@@ -719,6 +741,11 @@ ApplicationWindow {
                                 subtitleFont: window.prefs["subtitle.font"]
                                 keepPitch: window.prefs["video.keepPitch"]
                                 enhance: window.prefs["video.enhance"]
+                                ai: window.prefs["video.ai"] ? window.prefs["video.aiKind"] : ""
+                                plain: window.plain
+                                onAiLowered: spent => flash.show(spent
+                                    ? qsTr("AI が間に合わないので、輪郭を整えるだけにしました")
+                                    : qsTr("AI が間に合わないので、軽いものに替えました"), 4000)
                                 deband: window.prefs["video.deband"]
                                 toneMapping: window.prefs["video.toneMapping"]
                                 sound: window.sound

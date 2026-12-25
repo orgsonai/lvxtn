@@ -36,6 +36,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/SectionSearch.cpp src/core/SectionSearch.h
     src/core/Sections.cpp src/core/Sections.h
     src/core/Shuffle.cpp src/core/Shuffle.h
+    src/core/UpscalePlan.cpp src/core/UpscalePlan.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/ColorBook.cpp src/app/ColorBook.h
     src/app/ColorState.cpp src/app/ColorState.h
@@ -88,6 +89,9 @@ qt_add_qml_module(lvxtn
         src/ui/Theme.qml
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
+# 動画の高画質化。配布元のファイルのまま持ち、使う時に一時置き場へ出して libmpv に渡す
+file(GLOB LVXTN_MPV_SHADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS src/shaders/mpv/*.glsl)
+qt_add_resources(lvxtn mpv_shaders PREFIX /mpv BASE src/shaders/mpv FILES ${LVXTN_MPV_SHADERS})
 # 元の文は日本語。文を変えたら cmake --build build --target update_translations で一覧に足し、英語を書く
 qt_add_translations(lvxtn
     SOURCE_TARGETS lvxtn lvxtn_core
@@ -102,11 +106,12 @@ target_link_libraries(lvxtn PRIVATE
 install(TARGETS lvxtn)
 
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
 endforeach()
+target_compile_definitions(tst_UpscalePlan PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/mpv")
 qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
 target_include_directories(tst_AnimatedPicture PRIVATE src/player)
 target_link_libraries(tst_AnimatedPicture PRIVATE lvxtn_core Qt6::Quick Qt6::Test)

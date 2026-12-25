@@ -643,6 +643,18 @@
             <source>いつでも</source>
             <translation>Anywhere</translation>
         </message>
+        <message>
+            <source>AI で細かく描き直す / そのまま（動画）</source>
+            <translation>Redraw with AI / As is (video)</translation>
+        </message>
+        <message>
+            <source>実写向けの AI / アニメ向けの AI</source>
+            <translation>AI for live action / AI for anime</translation>
+        </message>
+        <message>
+            <source>押している間、描き直す前を見る（動画）</source>
+            <translation>Hold to see the video before the AI</translation>
+        </message>
     </context>
     <context>
         <name>AddToListMenu</name>
@@ -1948,6 +1960,30 @@
             <source>変換を止めて閉じる</source>
             <translation>Stop and close</translation>
         </message>
+        <message>
+            <source>AI で描き直さない</source>
+            <translation>AI: off</translation>
+        </message>
+        <message>
+            <source>AI で描き直す（この大きさでは、元の絵で足りています）</source>
+            <translation>AI: on (not needed at this size)</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: 実写</source>
+            <translation>AI: live action</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: アニメ</source>
+            <translation>AI: anime</translation>
+        </message>
+        <message>
+            <source>AI が間に合わないので、輪郭を整えるだけにしました</source>
+            <translation>The AI could not keep up, so only edges are sharpened now</translation>
+        </message>
+        <message>
+            <source>AI が間に合わないので、軽いものに替えました</source>
+            <translation>The AI could not keep up, so a lighter model is used now</translation>
+        </message>
     </context>
     <context>
         <name>MpvPlayer</name>
@@ -2904,6 +2940,26 @@
         <message>
             <source>指すたびに、動画の中のその場所を読みます。</source>
             <translation>Reads that part of the video each time you point at it.</translation>
+        </message>
+        <message>
+            <source>小さい動画を、AI で細かく描き直す</source>
+            <translation>Redraw small videos in finer detail with AI</translation>
+        </message>
+        <message>
+            <source>画面に出す大きさより小さい動画に効きます。GPU が間に合わない時は、自動で軽い方へ替えます。</source>
+            <translation>Works on videos smaller than their size on screen. If the GPU cannot keep up, a lighter model is used automatically.</translation>
+        </message>
+        <message>
+            <source>AI で描き直す動画の種類</source>
+            <translation>Kind of video for the AI</translation>
+        </message>
+        <message>
+            <source>実写</source>
+            <translation>Live action</translation>
+        </message>
+        <message>
+            <source>アニメ</source>
+            <translation>Anime</translation>
         </message>
     </context>
     <context>
