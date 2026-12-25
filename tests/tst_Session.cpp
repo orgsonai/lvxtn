@@ -346,8 +346,24 @@ private slots:
         QCOMPARE(m_session->kind(), QString());
     }
 
+    void tabsAreForgottenUnlessAsked()
+    {
+        m_session->restore({});
+        openFile(QStringLiteral("a.jpg"));
+        m_session->save();
+        QVERIFY(!QSettings().contains(QStringLiteral("session")));
+        m_session->preferences()->set(QStringLiteral("tabs.restore"), true);
+        QVERIFY(QSettings().contains(QStringLiteral("session"))); // 入れた時から覚える
+        m_session->preferences()->set(QStringLiteral("tabs.restore"), false);
+        QVERIFY(!QSettings().contains(QStringLiteral("session"))); // 切れば消す
+        start();
+        m_session->restore({});
+        QCOMPARE(m_session->path(), QString());
+    }
+
     void tabsAreRestoredPaused()
     {
+        m_session->preferences()->set(QStringLiteral("tabs.restore"), true);
         m_session->restore({});
         openFile(QStringLiteral("a.jpg"));
         openFile(QStringLiteral("v.mp4"), true);

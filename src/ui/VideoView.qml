@@ -105,7 +105,16 @@ Item {
     }
     Connections {
         target: view.look
-        function onChanged() { view.showLook() }
+        function onChanged() {
+            if (!lookSoon.running)
+                lookSoon.start()
+        }
+    }
+    // マウスは 1 秒に何百回も動く。画面の 1 コマに 1 回あれば足りる
+    Timer {
+        id: lookSoon
+        interval: 8
+        onTriggered: view.showLook()
     }
     function showLook() {
         movie.setLook(look.zoom, look.panPart, look.rotation, look.flipH, look.flipV)

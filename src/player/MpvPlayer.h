@@ -296,6 +296,7 @@ private:
     int m_fileRotation = 0; // 動画に書いてある向き（スマホの縦の動画など）
     bool m_flipH = false;
     bool m_flipV = false;
+    QHash<QByteArray, QByteArray> m_look; // 送ってある拡大と位置
     QByteArray m_filter;   // 今かけている反転
     double m_speed = 1;
     QList<double> m_gains;   // イコライザー。空なら切

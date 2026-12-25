@@ -59,6 +59,8 @@ Session::Session(QObject *parent, const QString &dataDir)
             m_pool.setLimit(m_preferences.value(key).toInt());
         if (key == QLatin1String("video.resume") && !enabled("video.resume"))
             m_watched.clear();
+        if (key == QLatin1String("tabs.restore"))
+            save(); // 切った時は、覚えた分を消す
         if (key == QLatin1String("music.shuffle"))
             m_shuffle.start(musicKey());
         if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext"))
@@ -97,6 +99,10 @@ void Session::save()
     m_save.stop();
     if (!m_restored)
         return; // 戻す前に保存すると、前のタブを消してしまう
+    if (!enabled("tabs.restore")) {
+        QSettings().remove(QStringLiteral("session"));
+        return;
+    }
     QJsonArray tabs;
     for (const Tab &tab : std::as_const(m_tabs)) {
         tabs.append(QJsonObject{{QStringLiteral("path"), tab.playlist ? tab.playlist->file() : tab.path},

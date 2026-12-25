@@ -20,7 +20,15 @@ ApplicationWindow {
     readonly property AnimatedPicture animation: (tab?.picture as ImageView)?.animation ?? null
     readonly property bool fullscreen: visibility === Window.FullScreen
     property int visibilityBefore: Window.Windowed
-    readonly property bool barShown: !fullscreen || idle.running || barHover.hovered
+    // 全画面では、マウスが下の端に来た時だけ帯を出す
+    property bool barOut: false
+    readonly property bool barShown: !fullscreen || barOut
+    onVolumeChanged: {
+        if (active) {
+            flash.show(qsTr("音量 %1").arg(Math.round(volume)), Theme.glance)
+            line.glance()
+        }
+    }
 
     signal shared(string action) // 音楽や音量など、アプリ全体の操作
     signal volumeMoved(real value)
@@ -103,6 +111,7 @@ ApplicationWindow {
         spot: () => pointer.containsMouse ? Qt.point(pointer.mouseX, pointer.mouseY)
                                           : Qt.point(pointer.width / 2, pointer.height / 2)
         onSaid: (text, time) => flash.show(text, time)
+        onMoved: line.glance()
         onPauseAsked: window.session.toggleApart(window.tab.tabId)
     }
     Awake { active: window.movie !== null && window.movie.loaded && !window.movie.paused && !window.movie.ended }
@@ -125,7 +134,7 @@ ApplicationWindow {
         InputArea {
             id: pointer
             anchors.fill: place
-            cursorShape: window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
+            cursorShape: window.barShown || idle.running ? Qt.ArrowCursor : Qt.BlankCursor
             actions: window.actions
             scene: window.scene
             onInput: name => window.dispatch(name)
@@ -136,7 +145,21 @@ ApplicationWindow {
             onPressing: stage.forceActiveFocus()
             onPositionChanged: idle.restart()
         }
+        HoverHandler {
+            id: where
+            function look() {
+                const y = point.position.y
+                window.barOut = window.fullscreen && hovered && (y >= stage.height - 4 || (window.barOut && y >= bar.y - 10))
+            }
+            onPointChanged: look()
+            onHoveredChanged: look()
+        }
         Flash { id: flash }
+        PlaceLine {
+            id: line
+            player: window.movie
+            hidden: !window.barShown
+        }
         ControlBar {
             id: bar
             anchors.left: parent.left
@@ -155,7 +178,6 @@ ApplicationWindow {
             fullscreen: window.fullscreen
             onRun: action => window.run(action)
             onVolumeMoved: value => window.volumeMoved(value)
-            HoverHandler { id: barHover }
         }
     }
 }

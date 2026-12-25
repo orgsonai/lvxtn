@@ -759,10 +759,14 @@ void MpvPlayer::setLook(double zoom, QPointF panPart, int rotation, bool flipH, 
 {
     if (zoom <= 0)
         return;
-    command({"set", "video-zoom", QByteArray::number(std::log2(zoom), 'f', 6)});
-    command({"set", "video-pan-x", QByteArray::number(panPart.x(), 'f', 6)});
-    command({"set", "video-pan-y", QByteArray::number(panPart.y(), 'f', 6)});
-    command({"set", "video-rotate", QByteArray::number(rotation)});
+    const auto set = [this](const char *name, const QByteArray &value) {
+        if (std::exchange(m_look[name], value) != value) // 同じ値は送らない
+            command({"set", name, value});
+    };
+    set("video-zoom", QByteArray::number(std::log2(zoom), 'f', 6));
+    set("video-pan-x", QByteArray::number(panPart.x(), 'f', 6));
+    set("video-pan-y", QByteArray::number(panPart.y(), 'f', 6));
+    set("video-rotate", QByteArray::number(rotation));
     m_flipH = flipH;
     m_flipV = flipV;
     applyFlip();

@@ -156,6 +156,10 @@
         <translation>Actual size</translation>
     </message>
     <message>
+        <source>真ん中に戻す</source>
+        <translation>Back to center</translation>
+    </message>
+    <message>
         <source>見る場所を動かす</source>
         <translation>Move the view</translation>
     </message>
@@ -398,6 +402,10 @@
     <message>
         <source>等倍（動画）</source>
         <translation>Actual size (video)</translation>
+    </message>
+    <message>
+        <source>真ん中に戻す（動画）</source>
+        <translation>Back to center (video)</translation>
     </message>
     <message>
         <source>見る場所を動かす（動画）</source>
@@ -703,6 +711,13 @@
     </message>
 </context>
 <context>
+    <name>ApartWindow</name>
+    <message>
+        <source>音量 %1</source>
+        <translation>Volume %1</translation>
+    </message>
+</context>
+<context>
     <name>Awake</name>
     <message>
         <source>動画か画像を表示しています</source>
@@ -932,6 +947,10 @@
     <message>
         <source>色</source>
         <translation>Color</translation>
+    </message>
+    <message>
+        <source>真ん中に戻す</source>
+        <translation>Back to center</translation>
     </message>
     <message>
         <source>等倍にする</source>
@@ -1972,6 +1991,10 @@
         <translation>Picture as is</translation>
     </message>
     <message>
+        <source>AI で描き直す（この大きさでは元の絵で足りています。拡大すると効きます）</source>
+        <translation>AI redraw on (the original is already sharp enough at this size; zoom in to see it)</translation>
+    </message>
+    <message>
         <source>イコライザー: 入</source>
         <translation>Equalizer: on</translation>
     </message>
@@ -2637,6 +2660,34 @@
         <translation>On top</translation>
     </message>
     <message>
+        <source>一覧の場所</source>
+        <translation>List position</translation>
+    </message>
+    <message>
+        <source>一覧の見出しをマウスで引いても動かせます。端まで引くと、そこに付きます。</source>
+        <translation>You can also drag the list by its header. Drag it to an edge to attach it there.</translation>
+    </message>
+    <message>
+        <source>左</source>
+        <translation>Left</translation>
+    </message>
+    <message>
+        <source>右</source>
+        <translation>Right</translation>
+    </message>
+    <message>
+        <source>浮かせる</source>
+        <translation>Floating</translation>
+    </message>
+    <message>
+        <source>色・字幕・音・編集の欄の場所</source>
+        <translation>Position of the color, subtitle, sound and edit panels</translation>
+    </message>
+    <message>
+        <source>こちらも、見出しを引いて動かせます。</source>
+        <translation>These can be dragged by their header too.</translation>
+    </message>
+    <message>
         <source>文字と間隔</source>
         <translation>Text and spacing</translation>
     </message>
@@ -2659,10 +2710,6 @@
     <message>
         <source>一覧と帯が消えるまで</source>
         <translation>Hide the list and bar after</translation>
-    </message>
-    <message>
-        <source>全画面と、一覧を重ねている時に効きます。</source>
-        <translation>Applies in full screen, and when the list is on top.</translation>
     </message>
     <message>
         <source>1 秒</source>
@@ -2961,14 +3008,6 @@
         <translation>Current tab</translation>
     </message>
     <message>
-        <source>前のタブを開いた状態で始める</source>
-        <translation>Start with the previous tabs open</translation>
-    </message>
-    <message>
-        <source>動画は止まった状態で戻ります。</source>
-        <translation>Videos come back paused.</translation>
-    </message>
-    <message>
         <source>変換</source>
         <translation>Convert</translation>
     </message>
@@ -3113,6 +3152,10 @@
         <translation>Redraw small pictures in finer detail with AI</translation>
     </message>
     <message>
+        <source>一覧を重ねている時に効きます。全画面では、マウスの矢印が消えるまでの長さです。</source>
+        <translation>Applies when the list is on top of the picture. In full screen, this is how long the mouse pointer stays.</translation>
+    </message>
+    <message>
         <source>画面に出す大きさより小さい画像に効きます。できるまでは元の画像が出ます。文字や顔が、元と変わることがあります。</source>
         <translation>Works on pictures smaller than their size on screen. The original is shown until the result is ready. Text and faces may come out different.</translation>
     </message>
@@ -3219,6 +3262,14 @@
     <message>
         <source>メモリだけ</source>
         <translation>Memory only</translation>
+    </message>
+    <message>
+        <source>タブを覚えておき、次に開いた時に戻す</source>
+        <translation>Remember tabs and bring them back next time</translation>
+    </message>
+    <message>
+        <source>動画は止まった状態で戻ります。切ると、覚えた分も消します。</source>
+        <translation>Videos come back paused. Turning this off also forgets the saved tabs.</translation>
     </message>
     <message>
         <source>ほかのアプリの音と混ぜずに出す</source>

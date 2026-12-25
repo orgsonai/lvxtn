@@ -26,6 +26,7 @@ QtObject {
     readonly property int smallSize: Math.round(13 * scale)
     readonly property int titleSize: Math.round(22 * scale)
     readonly property int fade: 120
+    readonly property int glance: 700 // 位置や音量を変えた時に、値を出しておく長さ
 
     function clock(seconds: real): string {
         const t = Math.max(0, Math.floor(seconds))

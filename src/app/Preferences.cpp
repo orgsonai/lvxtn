@@ -38,9 +38,13 @@ const QList<Item> &table()
         {"look.place", Preferences::tr("見た目"), Preferences::tr("一覧の置き方"), Preferences::tr("重ねると、画像と動画が窓いっぱいになります。マウスを止めると一覧と帯が消えます。"),
          QStringLiteral("beside"),
          {{QStringLiteral("beside"), Preferences::tr("横に置く")}, {QStringLiteral("over"), Preferences::tr("上に重ねる")}}},
+        {"list.place", Preferences::tr("見た目"), Preferences::tr("一覧の場所"), Preferences::tr("一覧の見出しをマウスで引いても動かせます。端まで引くと、そこに付きます。"), QStringLiteral("left"),
+         {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
+        {"panel.place", Preferences::tr("見た目"), Preferences::tr("色・字幕・音・編集の欄の場所"), Preferences::tr("こちらも、見出しを引いて動かせます。"), QStringLiteral("right"),
+         {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
         {"look.scale", Preferences::tr("見た目"), Preferences::tr("文字と間隔"), "", 1.0,
          {{0.9, Preferences::tr("小さい")}, {1.0, Preferences::tr("ふつう")}, {1.15, Preferences::tr("大きい")}, {1.3, Preferences::tr("とても大きい")}}},
-        {"look.hideAfter", Preferences::tr("見た目"), Preferences::tr("一覧と帯が消えるまで"), Preferences::tr("全画面と、一覧を重ねている時に効きます。"), 2,
+        {"look.hideAfter", Preferences::tr("見た目"), Preferences::tr("一覧と帯が消えるまで"), Preferences::tr("一覧を重ねている時に効きます。全画面では、マウスの矢印が消えるまでの長さです。"), 2,
          {{1, Preferences::tr("1 秒")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {8, Preferences::tr("8 秒")}}},
         {"color.next", Preferences::tr("見た目"), Preferences::tr("次のファイルの色"), Preferences::tr("色の調整を、ファイルが替わった時にどうするか。"), QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("同じ色を続ける")},
@@ -118,7 +122,7 @@ const QList<Item> &table()
 
         {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),
          {{QStringLiteral("tab"), Preferences::tr("新しいタブ")}, {QStringLiteral("here"), Preferences::tr("今のタブ")}}},
-        {"tabs.restore", Preferences::tr("タブ"), Preferences::tr("前のタブを開いた状態で始める"), Preferences::tr("動画は止まった状態で戻ります。"), true, {}},
+        {"tabs.restore", Preferences::tr("タブ"), Preferences::tr("タブを覚えておき、次に開いた時に戻す"), Preferences::tr("動画は止まった状態で戻ります。切ると、覚えた分も消します。"), false, {}},
 
         {"encode.parallel", Preferences::tr("変換"), Preferences::tr("同時に変換する曲数"), Preferences::tr("少なくすると、変換している間もほかの作業が重くなりません。"), 0,
          {{0, Preferences::tr("CPU に合わせる")}, {1, Preferences::tr("1 曲")}, {2, Preferences::tr("2 曲")}, {4, Preferences::tr("4 曲")}}},
@@ -126,6 +130,8 @@ const QList<Item> &table()
         {"lyrics.besideList", "", "", "", true, {}},   // プレイリストの横
         {"lyrics.besideImage", "", "", "", false, {}}, // 画像の横
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
+        {"list.spot", "", "", "", QString(), {}},  // 浮かせた時の場所と大きさ
+        {"panel.spot", "", "", "", QString(), {}},
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
         {"look.screenProfile", "", "", "", QString(), {}}, // モニターの色のファイルの場所。この PC だけのものなので書き出さない

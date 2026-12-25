@@ -22,6 +22,7 @@ class ImageState : public QObject
     Q_PROPERTY(bool flipH READ flipH NOTIFY changed)
     Q_PROPERTY(bool flipV READ flipV NOTIFY changed)
     Q_PROPERTY(bool fitted READ fitted NOTIFY changed)   // 窓に合わせている
+    Q_PROPERTY(bool centred READ centred NOTIFY changed) // 真ん中に出ている
     Q_PROPERTY(double percent READ percent NOTIFY changed) // 等倍が 100
 
 public:
@@ -42,6 +43,7 @@ public:
     bool flipH() const { return m_transform.flipH; }
     bool flipV() const { return m_transform.flipV; }
     bool fitted() const { return m_transform.zoom == 1 && m_transform.pan.isNull(); }
+    bool centred() const { return m_transform.pan.isNull(); }
     double percent() const;
 
     // 画面の位置が、元の絵のどこか（0〜1）。絵の外なら (-1, -1)。DVD メニューに使う
@@ -50,7 +52,8 @@ public:
     Q_INVOKABLE void zoomBy(double factor, QPointF point);
     Q_INVOKABLE void fit();
     Q_INVOKABLE void actual(QPointF point);
-    Q_INVOKABLE void panBy(QPointF distance);
+    Q_INVOKABLE void panBy(QPointF distance); // 窓に合わせた時より大きくしている間だけ動く
+    Q_INVOKABLE void recentre();              // 大きさはそのままで、真ん中へ
     Q_INVOKABLE void rotate(int degrees);
     Q_INVOKABLE void flip(bool horizontal); // 見えている向きでの左右・上下
     Q_INVOKABLE void reset();

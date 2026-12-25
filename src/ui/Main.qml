@@ -14,7 +14,7 @@ ApplicationWindow {
     property bool muted: false // 起動し直すと戻る。音が出ない理由が分からなくならないように
     readonly property real loudness: muted ? 0 : volume
     property bool listShown: true
-    readonly property bool paneShown: listShown && barShown && (wide || !(making || batching))
+    readonly property bool paneShown: (edges ? paneOut || paneHeld : listShown && barShown) && (wide || !(making || batching))
     property bool batching: false // 画像をまとめて変える画面
     property bool searchingSongs: false // 一覧の場所に、フォルダではなく曲探しを出す
     readonly property bool fullscreen: visibility === Window.FullScreen
@@ -30,7 +30,47 @@ ApplicationWindow {
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
                                     && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
-    readonly property bool barShown: !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered
+    readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered
+    // 全画面では、マウスが端に来た時だけ、その端のものを出す。離れたらすぐ消す
+    readonly property bool edges: overlay && fullscreen
+    property bool tabsOut: false
+    property bool barOut: false
+    property bool paneOut: false
+    property bool paneHeld: false // 全画面で、キーやボタンで一覧を出した
+    readonly property bool tabsShown: edges ? tabsOut : barShown
+    // 浮かせた一覧は、全画面では近い方の端から出す
+    readonly property string paneSide: {
+        const spot = prefs["list.spot"].split(",").map(Number)
+        return prefs["list.place"] !== "float" ? prefs["list.place"]
+               : spot.length === 4 && spot[0] + spot[2] / 2 > width / 2 ? "right" : "left"
+    }
+    onEdgesChanged: {
+        paneHeld = false
+        lookAtEdges()
+    }
+    onPaneShownChanged: Qt.callLater(() => {
+        // 隠れた欄に文字を打っていた時は、キー操作を画面へ戻す
+        if (!paneShown && (activeFocusItem === null || !activeFocusItem.visible) && !settingsShown)
+            stage.forceActiveFocus()
+    })
+    function lookAtEdges() {
+        if (!edges) {
+            tabsOut = barOut = paneOut = false
+            return
+        }
+        if (Overlay.overlay?.visible)
+            return // 右クリックのメニューを選んでいる間は、元の欄を残す
+        const at = where.point.position
+        const here = where.hovered
+        const far = paneSide === "right" ? width - 1 - at.x : at.x // 一覧の側の端からの距離
+        tabsOut = here && (at.y < 4 || (tabsOut && at.y < tabs.height))
+        barOut = here && (at.y >= stage.height - 4 || (barOut && at.y >= bar.y - 10)) // 再生位置の線は、帯より少し上まである
+        paneOut = here && !(tabsOut && at.y < tabs.height) && (far < 4 || (paneOut && far < listPlace.width))
+    }
+    Connections {
+        target: window.Overlay.overlay
+        function onVisibleChanged() { window.lookAtEdges() }
+    }
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
     readonly property AnimatedPicture animation: core.kind === "image"
@@ -221,7 +261,7 @@ ApplicationWindow {
         case "music.shuffle": core.preferences.set("music.shuffle", !prefs["music.shuffle"]); break
         case "volume.mute":
             muted = !muted
-            flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)))
+            flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)), muted ? 1500 : Theme.glance)
             break
         case "volume.up":
         case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
@@ -236,6 +276,11 @@ ApplicationWindow {
         case "tab.next": core.activateNext(1); break
         case "tab.previous": core.activateNext(-1); break
         case "view.list":
+            if (edges) {
+                paneHeld = !paneShown
+                paneOut = false
+                break
+            }
             listShown = !listShown
             core.preferences.set("list.shown", listShown)
             break
@@ -243,6 +288,7 @@ ApplicationWindow {
         case "library.open":
             searchingSongs = true
             listShown = true
+            paneHeld = edges
             library.begin()
             break
         case "settings.open": settingsShown = !settingsShown; break
@@ -281,7 +327,8 @@ ApplicationWindow {
             core.preferences.set("image.ai", action === "image.aiKind" || !prefs["image.ai"])
             flash.show(!prefs["image.ai"] ? qsTr("AI で描き直さない")
                        : core.aiRests ? qsTr("電池で動いているので、AI は休んでいます（設定で変えられます）")
-                       : prefs["image.aiKind"] === "photo" ? qsTr("AI で描き直す: 写真") : qsTr("AI で描き直す: イラスト"))
+                       : look && look.percent <= 101 ? qsTr("AI で描き直す（この大きさでは元の絵で足りています。拡大すると効きます）")
+                       : prefs["image.aiKind"] === "photo" ? qsTr("AI で描き直す: 写真") : qsTr("AI で描き直す: イラスト"), 2500)
             break
         }
         case "image.aiCompare":
@@ -357,6 +404,7 @@ ApplicationWindow {
         prefs: window.prefs
         spot: window.pointerSpot
         onSaid: (text, time) => flash.show(text, time)
+        onMoved: placeLine.glance()
         onPauseAsked: {
             if (core.barIsVideo)
                 core.toggle() // 止めるのは Session を通す
@@ -506,6 +554,8 @@ ApplicationWindow {
         volume = Math.max(0, Math.min(100, value))
         muted = false
         core.preferences.set("volume", volume)
+        flash.show(qsTr("音量 %1").arg(Math.round(volume)), Theme.glance)
+        placeLine.glance()
     }
 
     function setFullscreen(on: bool) {
@@ -725,6 +775,9 @@ ApplicationWindow {
 
     Item {
         id: stage
+        // タブと帯を除いた所。全画面で隠れている間は、端まで使う
+        readonly property real ceiling: window.edges && !window.tabsOut ? 0 : tabs.height
+        readonly property real floor: window.edges && !window.barOut ? height : bar.y
         anchors.fill: parent
         focus: true
 
@@ -744,10 +797,12 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.topMargin: window.overlay ? 0 : tabs.height
             anchors.bottomMargin: window.overlay ? 0 : bar.height
-            anchors.leftMargin: window.paneShown && window.wide && !window.overlay ? pane.width : 0
+            anchors.leftMargin: listPlace.beside && listPlace.now === "left" ? listPlace.dockWidth : 0
+            anchors.rightMargin: listPlace.beside && listPlace.now === "right" ? listPlace.dockWidth : 0
             // 横に並べている欄の幅。映像はその分だけ狭くする
-            readonly property real sideWidth: editor.beside ? editor.width : songView.beside ? songView.width : tracks.beside ? tracks.width
-                                              : parts.beside ? parts.width : colors.beside ? colors.width : 0
+            readonly property real sideWidth: panelPlace.beside ? panelPlace.width : songView.beside ? songView.width : 0
+            readonly property real leftSide: panelPlace.beside && panelPlace.now === "left" ? panelPlace.width : 0
+            readonly property real rightSide: sideWidth - leftSide
 
             Repeater {
                 id: views
@@ -815,7 +870,8 @@ ApplicationWindow {
                     readonly property bool here: index === core.current
 
                     anchors.fill: parent
-                    anchors.rightMargin: screen.sideWidth
+                    anchors.leftMargin: screen.leftSide
+                    anchors.rightMargin: screen.rightSide
                     visible: here
                     Connections {
                         target: tab.movie
@@ -943,8 +999,9 @@ ApplicationWindow {
             // 編集中の画像。上のマウスの受け皿を通して操作する
             Rectangle {
                 anchors.fill: parent
-                anchors.rightMargin: screen.sideWidth
-                anchors.bottomMargin: editor.visible && !editor.beside ? editor.height : 0
+                anchors.leftMargin: screen.leftSide
+                anchors.rightMargin: screen.rightSide
+                anchors.bottomMargin: editor.visible && panelPlace.sheet ? editor.height : 0
                 visible: window.editing
                 color: Theme.ground
                 PhotoCanvas {
@@ -968,9 +1025,10 @@ ApplicationWindow {
             InputArea {
                 id: pointer
                 anchors.fill: parent
-                anchors.rightMargin: screen.sideWidth
+                anchors.leftMargin: screen.leftSide
+                anchors.rightMargin: screen.rightSide
                 visible: core.kind !== "playlist"
-                cursorShape: window.editing ? canvasCursor : window.barShown ? Qt.ArrowCursor : Qt.BlankCursor
+                cursorShape: window.editing ? canvasCursor : window.barShown || (window.edges && idle.running) ? Qt.ArrowCursor : Qt.BlankCursor
                 property int canvasCursor: Qt.ArrowCursor
                 actions: keymap
                 scene: window.sceneNow
@@ -1001,6 +1059,7 @@ ApplicationWindow {
             Flash {
                 id: flash
                 z: 1 // 歌詞作りの上にも出す
+                x: 16 + screen.leftSide
                 room: screen.width - screen.sideWidth
             }
 
@@ -1100,18 +1159,38 @@ ApplicationWindow {
             }
         }
 
+        HoverHandler {
+            id: where
+            onPointChanged: window.lookAtEdges()
+            onHoveredChanged: window.lookAtEdges()
+        }
+
+        // 一覧を置く所
+        Placer {
+            id: listPlace
+            readonly property bool beside: window.paneShown && window.wide && !window.overlay && docked
+            visible: window.paneShown && !window.settingsShown
+            place: window.edges ? window.paneSide : window.prefs["list.place"]
+            spot: window.prefs["list.spot"]
+            room: Qt.rect(0, stage.ceiling, stage.width, stage.floor - stage.ceiling)
+            sheet: !window.wide
+            sheetSize: Qt.size(room.width, room.height)
+            movable: !window.edges
+            onPlaced: (place, spot) => {
+                core.preferences.set("list.spot", spot)
+                core.preferences.set("list.place", place)
+            }
+        }
         FolderPane {
             id: pane
-            anchors.top: tabs.bottom
-            anchors.bottom: bar.top
-            anchors.left: parent.left
-            width: window.wide ? 280 : parent.width
+            anchors.fill: listPlace
             session: core
             // 細い窓では、開いたら画面をふさがないように閉じる
             visible: window.paneShown && !window.searchingSongs
             HoverHandler { id: paneHover }
             onSearchAsked: window.run("library.open")
             onDone: {
+                window.paneHeld = false
                 stage.forceActiveFocus()
                 if (!window.wide && core.kind !== "")
                     window.listShown = false
@@ -1127,6 +1206,8 @@ ApplicationWindow {
             onDone: pane.done()
             onClosed: {
                 window.searchingSongs = false
+                window.paneOut = window.edges && libraryHover.hovered
+                window.paneHeld = false
                 stage.forceActiveFocus()
             }
         }
@@ -1136,19 +1217,36 @@ ApplicationWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             session: core
-            visible: window.barShown
+            visible: window.tabsShown
             HoverHandler { id: tabsHover }
             onRun: action => window.run(action)
         }
 
+        // 色・字幕・音・編集などの欄を置く所。どれも 1 つずつ出る
+        Placer {
+            id: panelPlace
+            readonly property Item panel: editor.visible ? editor : tracks.visible ? tracks : parts.visible ? parts
+                                          : colors.visible ? colors : soundPane.visible ? soundPane : null
+            readonly property real ceiling: !window.overlay || (window.edges && window.tabsOut) ? tabs.height : 0
+            // 広ければ映像の横に並べる。字幕を見ながら、ずれや大きさを直せるように
+            readonly property bool beside: panel !== null && panel !== soundPane && docked
+            visible: panel !== null
+            place: window.prefs["panel.place"]
+            spot: window.prefs["panel.spot"]
+            room: Qt.rect(screen.x, ceiling, screen.width, stage.floor - ceiling)
+            dockWidth: 380
+            grip: Theme.target + 12
+            sheet: screen.width < 640
+            sheetSize: panel === editor ? Qt.size(room.width, Math.min(editor.implicitHeight, room.height * 0.55)) // 絵が見えるように半分まで
+                                        : Qt.size(Math.min(380, room.width), Math.min(panel?.implicitHeight ?? 0, room.height))
+            onPlaced: (place, spot) => {
+                core.preferences.set("panel.spot", spot)
+                core.preferences.set("panel.place", place)
+            }
+        }
         TracksPanel {
             id: tracks
-            anchors.right: parent.right
-            anchors.bottom: bar.top
-            width: Math.min(380, parent.width)
-            // 広ければ映像の横に並べる。字幕を見ながら、ずれや大きさを直せるように
-            readonly property bool beside: visible && screen.width >= 640
-            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            anchors.fill: panelPlace
             visible: window.side === "tracks" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
             view: visible ? window.videoView() : null
@@ -1161,11 +1259,7 @@ ApplicationWindow {
 
         SectionsPanel {
             id: parts
-            readonly property bool beside: visible && screen.width >= 640
-            anchors.right: parent.right
-            anchors.bottom: bar.top
-            width: Math.min(380, parent.width)
-            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            anchors.fill: panelPlace
             visible: window.side === "sections" && core.barIsVideo && window.movie !== null && !window.settingsShown
             player: window.movie
             view: visible ? window.videoView() : null
@@ -1179,10 +1273,8 @@ ApplicationWindow {
         }
 
         SoundPanel {
-            anchors.right: parent.right
-            anchors.bottom: bar.top
-            width: Math.min(380, parent.width)
-            height: screen.width >= 640 ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            id: soundPane
+            anchors.fill: panelPlace
             visible: window.side === "sound" && !window.editing && !window.settingsShown
             equalizer: core.equalizer
             outputs: window.outputs
@@ -1199,11 +1291,7 @@ ApplicationWindow {
         }
         ColorPanel {
             id: colors
-            readonly property bool beside: visible && screen.width >= 640
-            anchors.right: parent.right
-            anchors.bottom: bar.top
-            width: Math.min(380, parent.width)
-            height: beside ? bar.y - (window.overlay ? 0 : tabs.height) : Math.min(implicitHeight, bar.y - tabs.height)
+            anchors.fill: panelPlace
             visible: window.side === "color" && !window.editing && window.tint !== null && !window.settingsShown
             tint: window.tint
             book: core.colors
@@ -1218,12 +1306,7 @@ ApplicationWindow {
 
         EditPanel {
             id: editor
-            readonly property bool beside: visible && screen.width >= 640
-            anchors.right: parent.right
-            anchors.bottom: bar.top
-            width: beside ? 380 : parent.width
-            height: beside ? bar.y - (window.overlay ? 0 : tabs.height)
-                           : Math.min(implicitHeight, (bar.y - tabs.height) * 0.55) // 細い窓では、絵が見えるように半分まで
+            anchors.fill: panelPlace
             visible: window.editing && !window.settingsShown && !window.batching
             photo: core.photo
             onRun: action => window.run(action)
@@ -1247,7 +1330,8 @@ ApplicationWindow {
         Rectangle {
             anchors.left: screen.left
             anchors.right: screen.right
-            anchors.bottom: bar.top
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height - stage.floor
             height: note.implicitHeight + 20
             visible: core.message !== ""
             color: Theme.surface
@@ -1282,7 +1366,8 @@ ApplicationWindow {
 
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: bar.top
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height - stage.floor
             height: leaveRow.implicitHeight + 20
             visible: asking && core.converting > 0
             onVisibleChanged: {
@@ -1330,6 +1415,11 @@ ApplicationWindow {
             }
         }
 
+        PlaceLine {
+            id: placeLine
+            player: window.barPlayer
+            hidden: !window.barShown
+        }
         ControlBar {
             id: bar
             anchors.left: parent.left
@@ -1358,7 +1448,7 @@ ApplicationWindow {
             opacity: window.barShown ? 1 : 0
             onRun: action => window.run(action)
             onVolumeMoved: value => window.setVolume(value)
-            Behavior on opacity { NumberAnimation { duration: Theme.fade } }
+            Behavior on opacity { enabled: !window.edges; NumberAnimation { duration: Theme.fade } }
             HoverHandler { id: barHover }
         }
     }

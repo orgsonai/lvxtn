@@ -36,6 +36,22 @@ Rectangle {
     signal run(string action)
     signal volumeMoved(real value)
 
+    // 音量の上で回すと、音量が変わる
+    component VolumeWheel: WheelHandler {
+        property real turned: 0
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const delta = event.angleDelta.y
+            if (turned * delta < 0)
+                turned = 0
+            turned += delta
+            while (Math.abs(turned) >= 120) {
+                bar.run(turned > 0 ? "volume.up" : "volume.down")
+                turned -= Math.sign(turned) * 120
+            }
+        }
+    }
+
     implicitHeight: Theme.bar
     color: Theme.surface
 
@@ -178,6 +194,11 @@ Rectangle {
             onClicked: bar.run("color.open")
         }
         FlatButton {
+            visible: bar.look !== null && !bar.look.centred && !bar.menu
+            text: qsTr("真ん中に戻す")
+            onClicked: bar.run("image.centre")
+        }
+        FlatButton {
             visible: bar.look !== null && bar.width > 420
             text: bar.look ? Math.round(bar.look.percent) + "%" : ""
             Accessible.name: bar.look?.fitted ? qsTr("等倍にする") : qsTr("窓に合わせる")
@@ -204,6 +225,7 @@ Rectangle {
             glyph: bar.muted ? "M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"
                              : "M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"
             onClicked: bar.run("volume.mute")
+            VolumeWheel {}
         }
         SeekBar {
             Layout.preferredWidth: 88
@@ -213,6 +235,7 @@ Rectangle {
             fill: Theme.sub
             Accessible.name: qsTr("音量")
             onMoved: bar.volumeMoved(value)
+            VolumeWheel {}
         }
         FlatButton {
             visible: bar.apart
@@ -290,7 +313,7 @@ Rectangle {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 6
             width: Math.min(implicitWidth, bar.width - 28)
-            text: Theme.clock(peek.at) + (peek.mark ? "　" + peek.mark.title : "")
+            text: Theme.clock(peek.at) + "　" + Math.round(peek.at / seek.to * 100) + "%" + (peek.mark ? "　" + peek.mark.title : "")
             textFormat: Text.PlainText
             color: Theme.ink
             font.pixelSize: Theme.smallSize

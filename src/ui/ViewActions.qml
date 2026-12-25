@@ -15,6 +15,7 @@ Item {
 
     signal said(string text, int time) // 変えた値を少しの間だけ出す
     signal pauseAsked
+    signal moved // 再生位置を動かした
 
     function say(text: string, time = 1500) { said(text, time) }
 
@@ -45,10 +46,12 @@ Item {
         case "image.flipH": look?.flip(true); break
         case "video.flipV":
         case "image.flipV": look?.flip(false); break
+        case "video.centre":
+        case "image.centre": look?.recentre(); break
         case "video.pan":
         case "image.pan": break // 動かした分は drag() で渡す
-        case "video.back": movie?.seekBy(-prefs["video.step"]); break
-        case "video.forward": movie?.seekBy(prefs["video.step"]); break
+        case "video.back": step(-prefs["video.step"]); break
+        case "video.forward": step(prefs["video.step"]); break
         case "video.nextSubtitle": stepTrack("subtitle"); break
         case "video.nextAudio": stepTrack("audio"); break
         case "video.subtitleEarlier": stepDelay(-0.1); break
@@ -169,7 +172,21 @@ Item {
         jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
         jumping.restart()
         movie.seekTo(jumpTarget)
-        acts.say(Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration))
+        sayPlace()
+    }
+    function step(seconds: real) {
+        if (!movie || !movie.loaded)
+            return
+        movie.seekBy(seconds)
+        if (movie.duration <= 0)
+            return
+        jumpTarget = Math.max(0, Math.min(movie.duration, (jumping.running ? jumpTarget : movie.position) + seconds))
+        jumping.restart()
+        sayPlace()
+    }
+    function sayPlace() {
+        acts.say(Math.round(jumpTarget / movie.duration * 100) + "%　" + Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration), Theme.glance)
+        moved()
     }
 
     function stepFrame(step: int) {
