@@ -218,6 +218,22 @@ ApplicationWindow {
             core.preferences.set("video.ai", true) // 選んだのに変わらない、とならないように
             flash.show(prefs["video.aiKind"] === "film" ? qsTr("AI で描き直す: 実写") : qsTr("AI で描き直す: アニメ"))
             break
+        case "image.ai":
+        case "image.aiKind": {
+            if (held)
+                break
+            if (!core.enhancer.installed()) {
+                core.message = qsTr("この版には、画像の AI が入っていません。")
+                break
+            }
+            if (action === "image.aiKind")
+                core.preferences.set(action, prefs[action] === "photo" ? "drawing" : "photo")
+            core.preferences.set("image.ai", action === "image.aiKind" || !prefs["image.ai"])
+            flash.show(!prefs["image.ai"] ? qsTr("AI で描き直さない")
+                       : prefs["image.aiKind"] === "photo" ? qsTr("AI で描き直す: 写真") : qsTr("AI で描き直す: イラスト"))
+            break
+        }
+        case "image.aiCompare":
         case "video.aiCompare": plain = true; break // 離すと戻る
         case "playlist.play": core.playRow(list?.focusRow() ?? -1); break
         case "playlist.selectUp": list?.selectStep(-1); break
@@ -252,6 +268,26 @@ ApplicationWindow {
             if (!acts.run(action))
                 console.warn("まだ無い操作:", action)
         }
+    }
+
+    // 今の画像と前後を、AI で描き直しておくように頼む。同じことを何度頼んでもよい
+    readonly property string aiWish: [prefs["image.ai"], prefs["image.aiKind"], prefs["image.aiClean"], prefs["image.ahead"],
+                                      screen.width - screen.sideWidth, screen.height].join()
+    onAiWishChanged: asking.restart()
+    function askBetter() {
+        const lying = look !== null && look.rotation % 180 !== 0
+        const w = (screen.width - screen.sideWidth) * Screen.devicePixelRatio
+        const h = screen.height * Screen.devicePixelRatio
+        core.enhance(!prefs["image.ai"] || core.kind !== "image" ? Qt.size(0, 0) : lying ? Qt.size(h, w) : Qt.size(w, h))
+    }
+    Timer {
+        id: asking
+        interval: 400 // 窓の大きさを変えている間は待つ
+        onTriggered: window.askBetter()
+    }
+    Connections {
+        target: core.enhancer
+        function onFailed(reason) { core.message = reason }
     }
 
     // 拡大の中心。マウスが絵の上に無ければ真ん中
@@ -315,7 +351,11 @@ ApplicationWindow {
     }
     Connections {
         target: window.look
-        function onChanged() { slides.again() }
+        function onChanged() {
+            slides.again()
+            if (core.kind === "image" && window.prefs["image.ai"])
+                asking.restart() // 回すと、収まる大きさが変わる
+        }
     }
     Awake {
         active: window.sliding || (window.movie !== null && window.movie.loaded && core.barIsVideo
@@ -517,8 +557,10 @@ ApplicationWindow {
             window.batching = false
             if (window.making && core.path !== window.makingAt)
                 lyricPane.leave()
-            if (core.kind !== "image")
+            if (core.kind !== "image") {
                 core.readAhead() // 読んでおいた分を捨てる
+                window.askBetter()
+            }
             window.findMovie()
             if (!window.settingsShown)
                 stage.forceActiveFocus()
@@ -789,6 +831,9 @@ ApplicationWindow {
                                 tint: tab.tint
                                 colored: tab.colored
                                 enhance: window.prefs["image.enhance"]
+                                enhancer: core.enhancer
+                                ai: window.prefs["image.ai"]
+                                plain: window.plain
                                 keepLook: window.prefs["image.nextView"] === "keep"
                                 onBroken: { if (tab.here) slides.again() }
                                 onShowed: source => {
@@ -797,6 +842,7 @@ ApplicationWindow {
                                     tab.lookedAt = source
                                     if (tab.here) {
                                         core.readAhead()
+                                        window.askBetter()
                                         slides.again()
                                     }
                                 }

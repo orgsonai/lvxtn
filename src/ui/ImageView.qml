@@ -16,8 +16,25 @@ Item {
     readonly property bool dots: look.percent >= 400 && !look.fitted
     // 同じ場所のファイルの中身が替わった（上書きで保存した）
     function reload() {
+        better = ""
         picture.again = true
         picture.again = false
+    }
+    // AI で描き直したもの。できたら、同じ位置と大きさのまま入れ替える
+    required property var enhancer
+    property bool ai: false
+    property bool plain: false // 見比べるために、描き直す前を出す
+    property url better: ""
+    onAiChanged: findBetter()
+    function findBetter() {
+        better = ai && !moving && enhancer ? enhancer.ready(picture.path) : ""
+    }
+    Connections {
+        target: view.enhancer
+        function onMade(path) {
+            if (path === picture.path)
+                view.findBetter()
+        }
     }
     property bool keepLook: false // 次の絵でも、拡大や向きをそのままにする
     signal showed(url source)
@@ -36,6 +53,7 @@ Item {
         if (!keepLook && String(shownBefore) !== String(source))
             look.reset()
         look.content = size
+        findBetter() // 先に作ってあれば、すぐ出す
         showed(source)
     }
 
@@ -59,7 +77,7 @@ Item {
             rotation: view.look.rotation
             mirror: view.look.flipH
             mirrorVertically: view.look.flipV
-            visible: !view.moving && !raised.visible
+            visible: !view.moving && !raised.visible && !fine.visible
             property bool again: false
             readonly property string path: view.source.toString() ? decodeURIComponent(view.source.toString().replace(/^file:\/\//, "")) : ""
             source: view.moving || again || !path ? "" : "image://picture/" + encodeURIComponent(path)
@@ -82,11 +100,26 @@ Item {
             width: picture.width
             height: picture.height
             rotation: picture.rotation
-            visible: view.enhance && !view.moving && !view.dots && view.look.percent > 101 && picture.implicitWidth > 0
+            visible: view.enhance && !fine.visible && !view.moving && !view.dots && view.look.percent > 101 && picture.implicitWidth > 0
             property var source: picture
             property size pixels: Qt.size(picture.implicitWidth, picture.implicitHeight)
             property size flip: Qt.size(view.look.flipH ? 1 : 0, view.look.flipV ? 1 : 0)
             fragmentShader: "qrc:/qt/qml/Lvxtn/src/shaders/upscale.frag.qsb"
+        }
+        Image {
+            id: fine
+            x: picture.x
+            y: picture.y
+            width: picture.width
+            height: picture.height
+            rotation: picture.rotation
+            mirror: picture.mirror
+            mirrorVertically: picture.mirrorVertically
+            visible: status === Image.Ready && !view.plain && !view.moving && !view.dots
+            source: view.better
+            asynchronous: true
+            cache: false
+            mipmap: true
         }
         AnimatedPicture {
             id: film

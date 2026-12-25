@@ -43,6 +43,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
     src/app/ImageState.cpp src/app/ImageState.h
+    src/app/Enhancer.cpp src/app/Enhancer.h
     src/app/Equalizer.cpp src/app/Equalizer.h
     src/app/SongLibrary.cpp src/app/SongLibrary.h
     src/app/LyricMaker.cpp src/app/LyricMaker.h
@@ -61,7 +62,8 @@ qt_add_library(lvxtn_core STATIC
     src/app/TrackCache.cpp src/app/TrackCache.h
     src/app/WatchLog.cpp src/app/WatchLog.h
 )
-target_include_directories(lvxtn_core PUBLIC src/core src/app)
+target_include_directories(lvxtn_core PUBLIC src/core src/app src/enhance)
+target_compile_definitions(lvxtn_core PRIVATE LVXTN_MODELS="${CMAKE_CURRENT_SOURCE_DIR}/src/enhance/models")
 target_link_libraries(lvxtn_core PUBLIC Qt6::Core Qt6::Gui)
 
 qt_add_executable(lvxtn src/main.cpp)
@@ -73,6 +75,7 @@ qt_add_qml_module(lvxtn
         src/player/MpvPlayer.cpp src/player/MpvPlayer.h
         src/player/MpvVideoItem.cpp src/player/MpvVideoItem.h
         src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h
+        src/player/BetterProvider.h
         src/player/ThumbProvider.cpp src/player/ThumbProvider.h
         src/player/PhotoCanvas.cpp src/player/PhotoCanvas.h
         src/player/PictureProvider.cpp src/player/PictureProvider.h
@@ -105,12 +108,31 @@ target_link_libraries(lvxtn PRIVATE
     lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL Qt6::DBus PkgConfig::MPV)
 install(TARGETS lvxtn)
 
+# 画像の AI。ncnn（Vulkan 付き）がある時だけ作る。無くても、ほかの機能は変わらない
+option(LVXTN_AI "画像を AI で細かく描き直す道具も作る（ncnn が要る）" ON)
+if(LVXTN_AI)
+    find_package(ncnn QUIET)
+endif()
+if(TARGET ncnn AND NCNN_VULKAN)
+    add_executable(lvxtn-enhance src/enhance/main.cpp src/enhance/Wire.h)
+    target_link_libraries(lvxtn-enhance PRIVATE ncnn)
+    install(TARGETS lvxtn-enhance)
+    install(DIRECTORY src/enhance/models DESTINATION share/lvxtn)
+    message(STATUS "画像の AI: 入れる（ncnn ${NCNN_VERSION}）")
+else()
+    message(STATUS "画像の AI: 入れない（Vulkan の使える ncnn が見つからない）")
+endif()
+
 enable_testing()
-foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate SectionBook Sections Session Shuffle SongDetails SongLibrary Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
 endforeach()
+add_executable(fake_enhance tests/fake_enhance.cpp)
+target_include_directories(fake_enhance PRIVATE src/enhance)
+add_dependencies(tst_Enhancer fake_enhance)
+target_compile_definitions(tst_Enhancer PRIVATE FAKE="$<TARGET_FILE:fake_enhance>")
 target_compile_definitions(tst_UpscalePlan PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/mpv")
 qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
 target_include_directories(tst_AnimatedPicture PRIVATE src/player)

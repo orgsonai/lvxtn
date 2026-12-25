@@ -1,5 +1,7 @@
 #include "Preferences.h"
 
+#include "Enhancer.h"
+
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -45,6 +47,12 @@ const QList<Item> &table()
           {QStringLiteral("file"), Preferences::tr("ファイルごとに覚える")}}},
 
         {"image.enhance", Preferences::tr("画像"), Preferences::tr("小さい画像を大きく見る時に、輪郭を整える"), Preferences::tr("GPU で計算します。元の画像は変えません。"), true, {}},
+        {"image.ai", Preferences::tr("画像"), Preferences::tr("小さい画像を、AI で細かく描き直す"),
+         Preferences::tr("画面に出す大きさより小さい画像に効きます。できるまでは元の画像が出ます。文字や顔が、元と変わることがあります。"), false, {}},
+        {"image.aiKind", Preferences::tr("画像"), Preferences::tr("AI で描き直す画像の種類"), "", QStringLiteral("photo"),
+         {{QStringLiteral("photo"), Preferences::tr("写真")}, {QStringLiteral("drawing"), Preferences::tr("イラスト")}}},
+        {"image.aiClean", Preferences::tr("画像"), Preferences::tr("AI で圧縮のざらつきを取る強さ"), Preferences::tr("強くすると、砂や葉のような細かい模様も一緒に消えます。"), QStringLiteral("normal"),
+         {{QStringLiteral("keep"), Preferences::tr("残す")}, {QStringLiteral("normal"), Preferences::tr("ふつう")}, {QStringLiteral("strong"), Preferences::tr("強く")}}},
         {"image.ahead", Preferences::tr("画像"), Preferences::tr("先に読んでおく枚数"), Preferences::tr("めくった時に、待たずに出ます。メモリの空きの 4 分の 1（最大 2 GB）まで使います。"), 5,
          {{0, Preferences::tr("先に読まない")}, {2, Preferences::tr("2 枚")}, {5, Preferences::tr("5 枚")}, {10, Preferences::tr("10 枚")}, {20, Preferences::tr("20 枚")}}},
         {"image.nextView", Preferences::tr("画像"), Preferences::tr("次の画像の拡大と向き"), Preferences::tr("同じタブで次の画像へめくった時に、拡大・位置・回転・反転をどうするか。"), QStringLiteral("reset"),
@@ -157,8 +165,9 @@ Preferences::Preferences(QObject *parent)
 QVariantList Preferences::items() const
 {
     QVariantList list;
+    const bool ai = Enhancer::shared().installed(); // 入っていなければ、選んでも何も起きない
     for (const Item &item : table()) {
-        if (item.section.isEmpty())
+        if (item.section.isEmpty() || (!ai && QLatin1String(item.key).startsWith(QLatin1String("image.ai"))))
             continue;
         QVariantList options;
         for (const Option &option : item.options) {

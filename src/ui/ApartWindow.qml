@@ -58,6 +58,8 @@ ApplicationWindow {
         case "image.previous": session.stepApart(tab.tabId, -1); break
         case "shot.seen": shotAsked(false); break
         case "shot.original": shotAsked(true); break
+        case "image.ai":
+        case "image.aiKind":
         case "video.ai":
         case "video.aiKind":
         case "video.volumeUp":

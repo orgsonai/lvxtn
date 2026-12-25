@@ -1,4 +1,5 @@
 #include "Actions.h"
+#include "BetterProvider.h"
 #include "ColorState.h"
 #include "CubeLut.h"
 #include "ImageState.h"
@@ -93,6 +94,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける
     engine.addImageProvider(QStringLiteral("video"), new ThumbProvider);
+    engine.addImageProvider(QStringLiteral("better"), new BetterProvider);
     engine.addImageProvider(QStringLiteral("frame"), new FrameProvider);
     engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);
     engine.setInitialProperties({{QStringLiteral("startPaths"), paths}});
@@ -106,6 +108,7 @@ int main(int argc, char *argv[])
         });
     }
     const int code = app.exec();
+    Enhancer::shared().stop();
     PictureCache::shared().clear(); // 先読みの続きを待たずに終わる
     return code;
 }

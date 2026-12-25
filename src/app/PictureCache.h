@@ -22,6 +22,7 @@ public:
     void around(const QStringList &files, int current, int direction, int ahead, qint64 memory);
     void clear();
 
+    static QString key(const QString &path); // 中身が替わったら、別のものとして扱う
     static qint64 defaultMemory(); // 空きの 4 分の 1、最大 2 GB
 
     QStringList held() const; // 読み終わって持っているもの。テスト用
@@ -33,7 +34,6 @@ private:
         QImage image;
         QString error;
     };
-    static QString key(const QString &path); // 中身が替わったら、別のものとして扱う
     void fetch(const QString &path, int round);
 
     mutable QMutex m_lock;

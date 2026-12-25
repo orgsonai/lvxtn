@@ -655,6 +655,18 @@
             <source>押している間、描き直す前を見る（動画）</source>
             <translation>Hold to see the video before the AI</translation>
         </message>
+        <message>
+            <source>AI で細かく描き直す / そのまま</source>
+            <translation>Redraw with AI / As is</translation>
+        </message>
+        <message>
+            <source>写真向けの AI / イラスト向けの AI</source>
+            <translation>AI for photos / AI for illustrations</translation>
+        </message>
+        <message>
+            <source>押している間、描き直す前を見る</source>
+            <translation>Hold to see the picture before the AI</translation>
+        </message>
     </context>
     <context>
         <name>AddToListMenu</name>
@@ -1558,6 +1570,25 @@
         </message>
     </context>
     <context>
+        <name>Enhancer</name>
+        <message>
+            <source>この機械では、画像の AI を使えません（Vulkan で動く GPU が見つかりません）。</source>
+            <translation>The AI for pictures cannot run on this computer (no GPU with Vulkan was found).</translation>
+        </message>
+        <message>
+            <source>画像の AI が続けて止まったので、使うのをやめました。元の画像はそのまま見られます。</source>
+            <translation>The AI for pictures kept crashing, so it was turned off. You can still view the originals.</translation>
+        </message>
+        <message>
+            <source>画像の AI がうまく動かないので、使うのをやめました。元の画像はそのまま見られます。</source>
+            <translation>The AI for pictures is not working, so it was turned off. You can still view the originals.</translation>
+        </message>
+        <message>
+            <source>画像の AI を始められませんでした。</source>
+            <translation>Could not start the AI for pictures.</translation>
+        </message>
+    </context>
+    <context>
         <name>Equalizer</name>
         <message>
             <source>平ら</source>
@@ -1983,6 +2014,18 @@
         <message>
             <source>AI が間に合わないので、軽いものに替えました</source>
             <translation>The AI could not keep up, so a lighter model is used now</translation>
+        </message>
+        <message>
+            <source>この版には、画像の AI が入っていません。</source>
+            <translation>This build does not include the AI for pictures.</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: 写真</source>
+            <translation>AI: photo</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: イラスト</source>
+            <translation>AI: illustration</translation>
         </message>
     </context>
     <context>
@@ -2960,6 +3003,38 @@
         <message>
             <source>アニメ</source>
             <translation>Anime</translation>
+        </message>
+        <message>
+            <source>小さい画像を、AI で細かく描き直す</source>
+            <translation>Redraw small pictures in finer detail with AI</translation>
+        </message>
+        <message>
+            <source>画面に出す大きさより小さい画像に効きます。できるまでは元の画像が出ます。文字や顔が、元と変わることがあります。</source>
+            <translation>Works on pictures smaller than their size on screen. The original is shown until the result is ready. Text and faces may come out different.</translation>
+        </message>
+        <message>
+            <source>AI で描き直す画像の種類</source>
+            <translation>Kind of picture for the AI</translation>
+        </message>
+        <message>
+            <source>写真</source>
+            <translation>Photo</translation>
+        </message>
+        <message>
+            <source>イラスト</source>
+            <translation>Illustration</translation>
+        </message>
+        <message>
+            <source>AI で圧縮のざらつきを取る強さ</source>
+            <translation>How strongly the AI removes compression noise</translation>
+        </message>
+        <message>
+            <source>強くすると、砂や葉のような細かい模様も一緒に消えます。</source>
+            <translation>Stronger settings also remove fine texture such as sand and leaves.</translation>
+        </message>
+        <message>
+            <source>残す</source>
+            <translation>Keep it</translation>
         </message>
     </context>
     <context>

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ColorBook.h"
+#include "Enhancer.h"
 #include "Equalizer.h"
 #include "LyricMaker.h"
 #include "PhotoBatch.h"
@@ -41,6 +42,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
+    Q_PROPERTY(Enhancer *enhancer READ enhancer CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
     Q_PROPERTY(SongLibrary *library READ library CONSTANT)
     Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
@@ -79,6 +81,7 @@ public:
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
+    Enhancer *enhancer() { return &Enhancer::shared(); }
     ColorBook *colors() { return &m_colors; }
     SongLibrary *library() { return &m_library; }
     // song を鳴らし、その後は songs の並びで続ける。どちらも曲の名前（M3u::Entry::key）
@@ -118,6 +121,8 @@ public:
     // スライドショー。startSlides で今の画像から始め、stepSlide で 1 枚進む。もう無ければ偽
     // 今の画像の前後を、先に読んでおく。画像を見ていなければ、読んだ分を捨てる
     Q_INVOKABLE void readAhead();
+    // 今の画像と前後を、AI で描き直しておく。room は画像を収める所の、画面の点の数。空ならやめる
+    Q_INVOKABLE void enhance(const QSizeF &room);
     Q_INVOKABLE void startSlides();
     Q_INVOKABLE bool stepSlide();
 

@@ -276,6 +276,28 @@ void Session::readAhead()
                                   PictureCache::defaultMemory());
 }
 
+void Session::enhance(const QSizeF &room)
+{
+    const Tab &tab = m_tabs[m_current];
+    if (room.isEmpty() || tab.kind != MediaKind::Image) {
+        Enhancer::shared().clear();
+        return;
+    }
+    const QString clean = m_preferences.value(QStringLiteral("image.aiClean")).toString();
+    Enhancer::Settings settings;
+    settings.drawing = m_preferences.value(QStringLiteral("image.aiKind")).toString() == QLatin1String("drawing");
+    settings.clean = clean == QLatin1String("keep") ? 0 : clean == QLatin1String("strong") ? 2 : 1;
+    settings.room = room.toSize();
+    settings.ahead = m_preferences.value(QStringLiteral("image.ahead")).toInt();
+    settings.memory = PictureCache::defaultMemory() / 2; // 残りは、元の画像の先読みが使う
+    const QStringList files = m_folder.shown(MediaKind::Image);
+    const int now = int(files.indexOf(tab.path));
+    if (now >= 0)
+        Enhancer::shared().around(files, now, m_readWay, settings);
+    else
+        Enhancer::shared().around({tab.path}, 0, 1, settings); // 一覧を絞り込んでいて、並びの中に無い
+}
+
 void Session::startSlides()
 {
     m_slides.start(path());

@@ -27,8 +27,7 @@
 - プレイリストをまとめて変換（FLAC・ALAC・WAV・Opus・MP3・AAC・Vorbis）。動画は動画のままでも、音だけでも変換できる。元のファイルには書きません
 - 日本語と英語。設定で選べる
 - 設定の画面と、キー・マウスの割り当て。設定はファイルに書き出して、別の PC で読み込める
-
-AI での高画質化はこれからです。
+- 小さい動画と画像を、AI で細かく描き直して見る（最初は切。`H` で入れる）。インターネットには接続せず、この PC の中だけで計算する
 
 ## 対象
 
@@ -46,6 +45,13 @@ ctest --test-dir build --output-on-failure
 ./build/lvxtn フォルダかファイル   # DVD は ISO・フォルダ・/dev/sr0
 sudo cmake --install build         # メニューと「このアプリで開く」に出したい時
 ```
+
+画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。
+
+## 同梱しているもの
+
+- 動画の AI: Anime4K（MIT）、FSRCNNX（LGPL-3.0-or-later）。`src/shaders/mpv/`
+- 画像の AI: Real-ESRGAN（BSD-3-Clause）、Real-CUGAN（MIT）の学習済みモデル。`src/enhance/models/`
 
 ## ライセンス
 
