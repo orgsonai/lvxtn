@@ -86,6 +86,8 @@ ApplicationWindow {
         let action = actions.lookup(scene(), input)
         if (prefs["image.pageWay"] === "left")
             action = actions.turned(action, input)
+        if (action === "window.fullscreen" && input.endsWith("Double"))
+            tab.look.recentre()
         if (action)
             run(action)
         return action !== ""

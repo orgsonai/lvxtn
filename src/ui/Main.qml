@@ -614,6 +614,8 @@ ApplicationWindow {
         let action = keymap.lookup(sceneNow(), input)
         if (prefs["image.pageWay"] === "left")
             action = keymap.turned(action, input)
+        if (action === "window.fullscreen" && input.endsWith("Double"))
+            look?.recentre()
         if (action)
             run(action)
         return action !== ""

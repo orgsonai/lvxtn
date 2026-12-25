@@ -20,6 +20,11 @@ MouseArea {
     property point from
     property string dragging: ""
     property bool moved: false
+    readonly property int slack: 24 // これだけずれても、同じ所を押したことにする
+    property double pressedAt: 0
+    property double clickedAt: 0
+    property point clickedFrom
+    property int clickedButton: 0
 
     acceptedButtons: Qt.AllButtons
     hoverEnabled: true
@@ -32,7 +37,9 @@ MouseArea {
         if (!pressed)
             return
         const distance = Qt.point(at.x - from.x, at.y - from.y)
-        if (!moved && Math.hypot(distance.x, distance.y) < Application.styleHints.startDragDistance)
+        const far = Math.hypot(distance.x, distance.y)
+        // 押した時の手ぶれは、ドラッグにしない
+        if (!moved && (far < Application.styleHints.startDragDistance || (far < slack && Date.now() - pressedAt < 200)))
             return
         moved = true
         from = at
@@ -41,6 +48,7 @@ MouseArea {
     }
     onPressed: mouse => {
         from = Qt.point(mouse.x, mouse.y)
+        pressedAt = Date.now()
         pressing(mouse)
         if (drawing) {
             drawn("press", from)
@@ -58,18 +66,37 @@ MouseArea {
             drawn("release", from)
         drawing = false
     }
-    // 1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
+    // 再生 / 一時停止は、すぐ効かせる。ダブルクリックだったら、もう一度送って元に戻す。
+    // それ以外は、1 回とダブルクリックに別の操作がある時だけ、少し待って区別する
+    property string undo: ""
     onClicked: mouse => {
         if (drawing) {
             drawing = false
             return
         }
-        if (moved && dragging)
+        if (moved && dragging) {
+            undo = ""
+            clickedAt = 0
             return
+        }
+        // Qt は 5 ドットずれるとダブルクリックにしないので、こちらでも見る
+        const at = Qt.point(mouse.x, mouse.y)
+        if (mouse.button === clickedButton && Date.now() - clickedAt < Application.styleHints.mouseDoubleClickInterval
+                && Math.hypot(at.x - clickedFrom.x, at.y - clickedFrom.y) < slack) {
+            twice(mouse)
+            return
+        }
+        undo = ""
+        clickedAt = Date.now()
+        clickedFrom = at
+        clickedButton = mouse.button
         const once = actions.fromMouse(mouse.button, mouse.modifiers, false)
-        const twice = actions.lookup(scene(), actions.fromMouse(mouse.button, mouse.modifiers, true))
+        const pair = actions.lookup(scene(), actions.fromMouse(mouse.button, mouse.modifiers, true))
         const first = actions.lookup(scene(), once)
-        if (first && twice && first !== twice) {
+        if (pair && first !== pair && (first === "video.toggle" || first === "play.toggle")) {
+            undo = once
+            input(once)
+        } else if (first && pair && first !== pair) {
             click.name = once
             click.restart()
         } else {
@@ -77,9 +104,16 @@ MouseArea {
         }
     }
     onDoubleClicked: mouse => {
-        if (drawing)
-            return
+        if (!drawing)
+            twice(mouse)
+    }
+    function twice(mouse) {
+        clickedAt = 0
         click.stop()
+        dragging = "" // 2 回目を押したまま少し動いても、絵を動かさない
+        if (undo)
+            input(undo)
+        undo = ""
         input(actions.fromMouse(mouse.button, mouse.modifiers, true))
     }
     Timer {
