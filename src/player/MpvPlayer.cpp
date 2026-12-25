@@ -28,6 +28,7 @@
 namespace {
 constexpr double kShortestLoop = 0.2; // 秒
 constexpr uint64_t kSnapshot = 1; // 返事を見分ける番号。ほかの命令は 0
+constexpr uint64_t kSeek = 2;
 
 // このファイルにだけ効く設定
 QByteArray fileOptions(double gain, double start, double end)
@@ -251,6 +252,9 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     m_endKept = false;
     m_tracksDue = 0;
     m_file = discDevice.isEmpty() ? target : QString();
+    m_aim = -1;
+    m_seeks = 0;
+    setLanding(Landing::Trusted);
     m_gain = gain;
     m_away = discDevice.isEmpty() && Remote::away(target);
     m_relinking.stop();
@@ -582,7 +586,43 @@ void MpvPlayer::seekTo(double seconds)
     double target = std::max(0.0, seconds) + m_part.start;
     if (m_part.end > 0)
         target = std::min(target, m_part.end - 0.05); // 次の曲の所へ出ない
-    command({"seek", QByteArray::number(target, 'f', 3), "absolute"});
+    m_aim = target;
+    seek(target, "absolute");
+}
+
+void MpvPlayer::seek(double to, const char *how)
+{
+    ++m_seeks;
+    command({"seek", QByteArray::number(to, 'f', 3), how}, kSeek);
+}
+
+// 目印（キーフレーム）の並びが特殊な動画では、libmpv が頼んだ所より後ろへ着き、頭へも戻れない。
+// 行き過ぎたら、ずっと手前から読んで合わせる。遅くなるので、そのファイルだけにする
+void MpvPlayer::checkLanding()
+{
+    int busy = 0;
+    double now = 0;
+    if (m_aim < 0 || m_seeks > 0 || m_disc || m_rest != Rest::No)
+        return;
+    mpv_get_property(m_core->handle(), "seeking", MPV_FORMAT_FLAG, &busy);
+    if (busy || mpv_get_property(m_core->handle(), "time-pos", MPV_FORMAT_DOUBLE, &now) < 0)
+        return; // まだ続きがある
+    const double aim = std::exchange(m_aim, -1);
+    if (now < aim + 0.5 || m_landing == Landing::GivenUp)
+        return;
+    if (m_landing == Landing::Wide) {
+        setLanding(Landing::GivenUp); // それでも合わない。始まりが 0 でないものなど
+        return;
+    }
+    setLanding(Landing::Wide);
+    m_aim = aim;
+    seek(aim, "absolute");
+}
+
+void MpvPlayer::setLanding(Landing landing)
+{
+    if (std::exchange(m_landing, landing) != landing)
+        command({"set", "hr-seek-demuxer-offset", landing == Landing::Wide ? "10" : "0"});
 }
 
 void MpvPlayer::seekBy(double seconds)
@@ -591,8 +631,13 @@ void MpvPlayer::seekBy(double seconds)
     leaveEnd();
     if (m_part != Part() || m_rest != Rest::No)
         seekTo(m_position + seconds);
-    else if (m_loaded)
-        command({"seek", QByteArray::number(seconds, 'f', 3), "relative"});
+    else if (m_loaded && m_landing == Landing::Wide)
+        seekTo((m_aim >= 0 ? m_aim : m_position) + seconds);
+    else if (m_loaded) {
+        // 戻ったのに後ろへ着いたら分かるように。進む時は、少し先へ着いてよい
+        m_aim = seconds < 0 ? std::max(0.0, (m_aim >= 0 ? m_aim : m_position) + seconds) : -1;
+        seek(seconds, "relative");
+    }
 }
 
 // libmpv の「add chapter」は使わない。最後の区切りで次を頼むと、動画が終わってしまう
@@ -1048,7 +1093,7 @@ void MpvPlayer::snapshot(const QString &path)
     mpv_command_async(m_core->handle(), kSnapshot, arguments);
 }
 
-void MpvPlayer::command(const QList<QByteArray> &arguments)
+void MpvPlayer::command(const QList<QByteArray> &arguments, uint64_t mark)
 {
     if (!m_core)
         return;
@@ -1056,7 +1101,7 @@ void MpvPlayer::command(const QList<QByteArray> &arguments)
     for (const QByteArray &argument : arguments)
         raw << argument.constData();
     raw << nullptr;
-    mpv_command_async(m_core->handle(), 0, raw.data());
+    mpv_command_async(m_core->handle(), mark, raw.data());
 }
 
 void MpvPlayer::setFlag(const char *property, bool value)
@@ -1114,6 +1159,8 @@ void MpvPlayer::processEvents()
             char *path = mpv_get_property_string(m_core->handle(), "path");
             m_advancedTo = path ? SmbStream::local(QFile::decodeName(path)) : QString();
             m_file = m_advancedTo;
+            m_aim = -1;
+            setLanding(Landing::Trusted);
             m_gain = m_nextGain;
             m_away = Remote::away(m_file);
             update(m_ahead, 0.0, &MpvPlayer::aheadChanged);
@@ -1171,6 +1218,7 @@ void MpvPlayer::processEvents()
             break;
         }
         case MPV_EVENT_PLAYBACK_RESTART: // 飛び終わった
+            checkLanding();
             m_sectionTarget = -1;
             m_dropped = -1; // 飛んだ直後のコマ落ちは数えない
             m_slowTimes = 0;
@@ -1179,6 +1227,8 @@ void MpvPlayer::processEvents()
             onProperty(*static_cast<const mpv_event_property *>(event->data));
             break;
         case MPV_EVENT_COMMAND_REPLY:
+            if (event->reply_userdata == kSeek)
+                m_seeks = std::max(0, m_seeks - 1);
             if (event->reply_userdata == kSnapshot && !m_shots.isEmpty())
                 emit snapped(m_shots.takeFirst(), event->error >= 0);
             if (event->error < 0)

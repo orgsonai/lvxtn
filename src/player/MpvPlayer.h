@@ -215,7 +215,12 @@ private slots:
     void rendererFailed(const QString &reason);
 
 private:
-    void command(const QList<QByteArray> &arguments);
+    void command(const QList<QByteArray> &arguments, uint64_t mark = 0);
+    // 頼んだ所へ着くか。Wide は、手前から読んで合わせている
+    enum class Landing { Trusted, Wide, GivenUp };
+    void seek(double to, const char *how);
+    void setLanding(Landing landing);
+    void checkLanding();
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
     void watchSpeed();
@@ -299,6 +304,9 @@ private:
     bool m_away = false;    // ネットワーク上のものを再生している
     double m_gain = 0;
     double m_nextGain = 0;
+    Landing m_landing = Landing::Trusted;
+    double m_aim = -1; // 飛び先（ファイルの中の秒）。無ければ -1
+    int m_seeks = 0;   // 頼んで、まだ受け取られていないもの
     int m_aheadPercent = 10;
     int m_aheadMemory = 0;
     double m_ahead = 0;
