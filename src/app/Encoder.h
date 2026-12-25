@@ -41,6 +41,9 @@ public:
     // この機械の GPU で作れる映像の形式。checkGpu で調べる
     Q_PROPERTY(QStringList gpuCodecs READ gpuCodecs NOTIFY gpuCodecsChanged)
     QStringList gpuCodecs() const { return m_gpuCodecs; }
+    // AI で描き直しながら変換できる（ffmpeg に libplacebo があり、Vulkan が動く）
+    Q_PROPERTY(bool canRedraw READ canRedraw NOTIFY gpuCodecsChanged)
+    bool canRedraw() const { return m_canRedraw; }
     Q_INVOKABLE void checkGpu();
     // 前に使った設定。初めてなら最初の値
     Q_INVOKABLE QVariantMap settings() const;
@@ -84,6 +87,7 @@ private:
     TaskPool m_moviePool; // 動画は 1 本で CPU を使い切るので、1 本ずつ
     TaskPool &poolOf(int index) { return m_jobs[index].job.movie ? m_moviePool : *m_pool; }
     bool m_gpuChecked = false;
+    bool m_canRedraw = false;
     QStringList m_gpuCodecs;
     QList<Item> m_jobs;
     QHash<int, int> m_tasks; // 何番目の曲 → TaskPool の番号

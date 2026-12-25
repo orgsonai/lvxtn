@@ -3,6 +3,7 @@
 #include "M3u.h"
 #include "PlaylistModel.h"
 #include "TaskPool.h"
+#include "UpscalePlan.h"
 
 #include <QDir>
 #include <QFile>
@@ -43,6 +44,8 @@ EncodePlan::Settings fromMap(const QVariantMap &map)
     s.movieCodec = map.value(QStringLiteral("movieCodec"), s.movieCodec).toString();
     s.movieQuality = map.value(QStringLiteral("movieQuality"), s.movieQuality).toInt();
     s.movieHeight = map.value(QStringLiteral("movieHeight"), s.movieHeight).toInt();
+    if (const QString redraw = map.value(QStringLiteral("movieRedraw")).toString(); !redraw.isEmpty())
+        s.movieShader = UpscalePlan::bundle(redraw);
     s.movieGpu = map.value(QStringLiteral("movieGpu"), s.movieGpu).toBool();
     const QString existing = map.value(QStringLiteral("existing")).toString();
     s.existing = existing == QLatin1String("skip") ? EncodePlan::Existing::Skip
@@ -82,6 +85,14 @@ void Encoder::checkGpu()
 {
     if (std::exchange(m_gpuChecked, true))
         return;
+    m_pool->add(this, QStringLiteral("ffmpeg"),
+                QStringLiteral("-v error -nostdin -f lavfi -i color=s=64x64:d=0.1 -vf libplacebo=w=128:h=128 -f null -").split(QLatin1Char(' ')),
+                [this](const TaskPool::Result &result) {
+                    if (!result.ok)
+                        return;
+                    m_canRedraw = true;
+                    emit gpuCodecsChanged();
+                });
     // ffmpeg が形式を知っていても、GPU が無かったり古かったりすると作れない。小さな絵で本当に試す
     for (const char *codec : {"h264", "hevc", "av1"}) {
         const QString name = QString::fromLatin1(codec);
@@ -130,6 +141,7 @@ QVariantMap Encoder::settings() const
                     {QStringLiteral("movieCodec"), d.movieCodec},
                     {QStringLiteral("movieQuality"), d.movieQuality},
                     {QStringLiteral("movieHeight"), d.movieHeight},
+                    {QStringLiteral("movieRedraw"), QString()},
                     {QStringLiteral("movieGpu"), d.movieGpu},
                     {QStringLiteral("existing"), QStringLiteral("rename")},
                     {QStringLiteral("makePlaylist"), true}};
@@ -218,6 +230,11 @@ void Encoder::start(const QVariantMap &settings)
     if (running() || m_playlist->analyzing())
         return;
     const EncodePlan::Settings wanted = fromMap(settings);
+    if (wanted.movieShader.isEmpty() && !settings.value(QStringLiteral("movieRedraw")).toString().isEmpty()) {
+        m_message = tr("AI の部品を一時置き場へ出せませんでした。");
+        emit changed();
+        return; // 描き直していないものを、黙って作らない
+    }
     const bool gains = wanted.applyGain;
     if (gains && m_playlist->unmeasured() > 0)
         return; // 測り終わる前に始めると、揃わないまま書き込んでしまう

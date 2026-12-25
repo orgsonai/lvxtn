@@ -5,11 +5,8 @@
 #include "UpscalePlan.h"
 
 #include <QDebug>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
-#include <QStandardPaths>
 
 #include <mpv/client.h>
 
@@ -38,25 +35,6 @@ QByteArray fileOptions(double gain, double start, double end)
 }
 
 constexpr int kWatchTime = 3000; // ミリ秒
-
-// libmpv はシェーダーをファイルからしか読まないので、アプリの中のものを一時置き場へ出す。出せなければ空
-QString shaderFile(const QString &name)
-{
-    QFile in(QStringLiteral(":/mpv/") + name);
-    if (!in.open(QIODevice::ReadOnly))
-        return {};
-    const QByteArray text = in.readAll();
-    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/lvxtn/shaders");
-    const QString path = folder + QLatin1Char('/') + name;
-    QFile there(path);
-    if (there.open(QIODevice::ReadOnly) && there.readAll() == text)
-        return path;
-    QDir().mkpath(folder);
-    QSaveFile out(path);
-    if (!out.open(QIODevice::WriteOnly) || out.write(text) != text.size() || !out.commit())
-        return {};
-    return path;
-}
 }
 
 MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
@@ -880,7 +858,7 @@ void MpvPlayer::setUpscaler(const QString &kind, int level)
     QStringList files;
     const QStringList names = UpscalePlan::shaders(kind, level);
     for (const QString &name : names)
-        files << shaderFile(name);
+        files << UpscalePlan::file(name);
     if (files.contains(QString())) {
         qWarning("シェーダーを一時置き場に出せませんでした");
         files.clear(); // 片方だけかけても、正しい絵にならない

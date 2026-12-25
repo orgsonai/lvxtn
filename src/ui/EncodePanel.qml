@@ -243,9 +243,21 @@ Rectangle {
                         implicitWidth: 208
                         Accessible.name: qsTr("絵の大きさ")
                         options: [{ value: 0, label: qsTr("大きさは元のまま") }]
-                            .concat([1080, 720, 480].map(h => ({ value: h, label: qsTr("%1p まで縮める").arg(h) })))
+                            .concat([1080, 720, 480].map(h => ({ value: h, label: (panel.settings.movieRedraw && panel.encoder.canRedraw ? qsTr("%1p まで") : qsTr("%1p まで縮める")).arg(h) })))
                         current: panel.settings.movieHeight
                         onPicked: value => panel.change("movieHeight", value)
+                    }
+                    Choice {
+                        visible: movies.on && panel.encoder.canRedraw
+                        implicitWidth: 208
+                        Accessible.name: qsTr("AI で細かく描き直す")
+                        options: [
+                            { value: "", label: qsTr("AI で描き直さない") },
+                            { value: "film", label: qsTr("AI で描き直す: 実写") },
+                            { value: "anime", label: qsTr("AI で描き直す: アニメ") }
+                        ]
+                        current: panel.settings.movieRedraw
+                        onPicked: value => panel.change("movieRedraw", value)
                     }
                     CheckRow {
                         visible: movies.on && movies.gpuReady
@@ -364,6 +376,10 @@ Rectangle {
                     parts.push(qsTr("%1 曲は、保存先に同じ名前があります。").arg(panel.preview.existing))
                 if (panel.preview.skipped > 0)
                     parts.push(qsTr("%1 曲は変換しません。").arg(panel.preview.skipped))
+                if (movies.on && panel.preview.movies > 0 && panel.encoder.canRedraw && panel.settings.movieRedraw)
+                    parts.push(panel.settings.movieHeight > 0
+                               ? qsTr("動画は AI で縦横 2 倍（%1p まで）に描き直します。時間がかかります。").arg(panel.settings.movieHeight)
+                               : qsTr("動画は AI で縦横 2 倍（4K まで）に描き直します。時間がかかります。"))
                 if (panel.preview.lossyAgain > 0)
                     parts.push(qsTr("%1 曲は圧縮し直すので、音が少し落ちます。").arg(panel.preview.lossyAgain))
                 if (panel.preview.lostSubtitles > 0)
@@ -408,6 +424,7 @@ Rectangle {
                 framed: true
                 onClicked: panel.encoder.start(Object.assign({}, panel.settings, {
                     applyGain: panel.settings.applyGain && panel.playlist.align,
+                    movieRedraw: movies.on && panel.encoder.canRedraw ? panel.settings.movieRedraw : "",
                     movieGpu: panel.settings.movieGpu && movies.gpuReady
                 }))
             }

@@ -1,8 +1,56 @@
 #include "UpscalePlan.h"
 
+#include <QDir>
+#include <QFile>
+#include <QSaveFile>
+#include <QStandardPaths>
+
 #include <algorithm>
 
 namespace UpscalePlan {
+
+namespace {
+
+QByteArray read(const QString &name)
+{
+    QFile in(QStringLiteral(":/mpv/") + name);
+    return in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+}
+
+QString put(const QString &name, const QByteArray &text)
+{
+    if (text.isEmpty())
+        return {};
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/lvxtn/shaders");
+    const QString path = folder + QLatin1Char('/') + name;
+    QFile there(path);
+    if (there.open(QIODevice::ReadOnly) && there.readAll() == text)
+        return path;
+    QDir().mkpath(folder);
+    QSaveFile out(path);
+    if (!out.open(QIODevice::WriteOnly) || out.write(text) != text.size() || !out.commit())
+        return {};
+    return path;
+}
+
+} // namespace
+
+QString file(const QString &name)
+{
+    return put(name, read(name));
+}
+
+QString bundle(const QString &kind)
+{
+    QByteArray all;
+    for (const QString &name : shaders(kind, 0)) {
+        const QByteArray text = read(name);
+        if (text.isEmpty())
+            return {};
+        all += text + '\n';
+    }
+    return put(kind + QStringLiteral(".glsl"), all);
+}
 
 QStringList shaders(const QString &kind, int level)
 {

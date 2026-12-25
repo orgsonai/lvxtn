@@ -95,6 +95,27 @@ private slots:
         QVERIFY(fileName(s, 1, 1, QStringLiteral("{曲名}")).toUtf8().size() <= 220);
     }
 
+    void redrawsMovies()
+    {
+        // ffmpeg 9.1 が、この形で「a'b:c,[d];e\\f」というフォルダを読めることを確かめてある
+        QCOMPARE(filterPath(QStringLiteral("/a'b:c,[d];e\\f")), QStringLiteral("/a\\\\\\'b\\\\:c\\,\\[d\\]\\;e\\\\\\\\f"));
+        Source movie = song(QStringLiteral("/動画/a.mp4"), "aac");
+        movie.info.hasVideo = true;
+        Settings settings;
+        settings.directory = QStringLiteral("/無い場所");
+        settings.movies = Movies::Convert;
+        const auto filter = [&] {
+            const QStringList a = make({movie}, settings).jobs.value(0).arguments;
+            return a.value(a.indexOf(QStringLiteral("-vf")) + 1);
+        };
+        QVERIFY(filter().startsWith(QLatin1String("scale=")));
+        settings.movieShader = QStringLiteral("/x/film.glsl");
+        QCOMPARE(filter(), QStringLiteral("libplacebo=w='2*round(iw*min(2,max(1,2160/min(iw,ih)))/2)':"
+                                          "h='2*round(ih*min(2,max(1,2160/min(iw,ih)))/2)':custom_shader_path=/x/film.glsl"));
+        settings.movieHeight = 1080;
+        QVERIFY(filter().contains(QLatin1String("w='2*round(iw*min(2,1080/min(iw,ih))/2)'")));
+    }
+
     void neverWritesOverTheOriginal()
     {
         QTemporaryDir dir;

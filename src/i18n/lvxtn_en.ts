@@ -1514,6 +1514,34 @@
             <source>たたむ</source>
             <translation>Collapse</translation>
         </message>
+        <message>
+            <source>AI で細かく描き直す</source>
+            <translation>Redraw in finer detail with AI</translation>
+        </message>
+        <message>
+            <source>AI で描き直さない</source>
+            <translation>No AI redraw</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: 実写</source>
+            <translation>AI redraw: live action</translation>
+        </message>
+        <message>
+            <source>AI で描き直す: アニメ</source>
+            <translation>AI redraw: anime</translation>
+        </message>
+        <message>
+            <source>%1p まで</source>
+            <translation>Up to %1p</translation>
+        </message>
+        <message>
+            <source>動画は AI で縦横 2 倍（%1p まで）に描き直します。時間がかかります。</source>
+            <translation>Videos are redrawn by AI at twice the width and height (up to %1p). This takes time.</translation>
+        </message>
+        <message>
+            <source>動画は AI で縦横 2 倍（4K まで）に描き直します。時間がかかります。</source>
+            <translation>Videos are redrawn by AI at twice the width and height (up to 4K). This takes time.</translation>
+        </message>
     </context>
     <context>
         <name>EncodePlan</name>
@@ -1567,6 +1595,10 @@
         <message>
             <source>止めました。%1 曲は終わっています。</source>
             <translation>Stopped. Finished: %1.</translation>
+        </message>
+        <message>
+            <source>AI の部品を一時置き場へ出せませんでした。</source>
+            <translation>Could not write the AI files to the cache folder.</translation>
         </message>
     </context>
     <context>

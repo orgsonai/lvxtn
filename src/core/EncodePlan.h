@@ -53,6 +53,7 @@ struct Settings {
     QString movieCodec = QStringLiteral("h264");
     int movieQuality = 1; // 0 きれい、1 ふつう、2 小さく
     int movieHeight = 0;  // 短い辺をこの大きさまで縮める。0 は元のまま。大きくはしない
+    QString movieShader; // AI で縦横 2 倍に描き直す時の、シェーダーの場所。空なら描き直さない
     bool movieGpu = false; // NVIDIA の GPU で作る
     Existing existing = Existing::Rename;
 };
@@ -84,6 +85,9 @@ struct Plan {
     int lostSubtitles = 0; // 入れ物が対応していなくて、入れられない字幕の数
     int lossyAgain = 0; // 圧縮済みの曲を、また圧縮する数
 };
+
+// ffmpeg の部品の設定に、ファイルの場所を書く時の形。記号をそのまま渡すと、区切りと取り違える
+QString filterPath(const QString &path);
 
 Plan make(const QList<Source> &sources, const Settings &settings);
 

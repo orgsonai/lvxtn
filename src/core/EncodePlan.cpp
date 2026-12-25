@@ -189,6 +189,13 @@ QStringList movieArguments(const Source &source, const Container &box, const QSt
     const int most = settings.movieHeight > 0 ? settings.movieHeight : 100000;
     QString picture = QStringLiteral("scale=w='if(gte(iw,ih),-2,trunc(min(%1,iw)/2)*2)':"
                                     "h='if(gte(iw,ih),trunc(min(%1,ih)/2)*2,-2)'").arg(most);
+    if (!settings.movieShader.isEmpty()) {
+        // 短い辺が決めた大きさ（決めていなければ 4K）になるまで、最大 2 倍。4K より大きいものは縮めない
+        const QString scale = settings.movieHeight > 0 ? QStringLiteral("min(2,%1/min(iw,ih))").arg(settings.movieHeight)
+                                                       : QStringLiteral("min(2,max(1,2160/min(iw,ih)))");
+        picture = QStringLiteral("libplacebo=w='2*round(iw*%1/2)':h='2*round(ih*%1/2)':custom_shader_path=%2")
+                      .arg(scale, filterPath(settings.movieShader));
+    }
     // H.264 では HDR を扱えない機械がほとんど。そのままだと白っぽくなるので、普通の明るさに直す。
     // ほかの形式は HDR のまま残す
     if (codec == QLatin1String("h264") && !source.info.hdr.isEmpty())
@@ -238,6 +245,24 @@ QStringList movieArguments(const Source &source, const Container &box, const QSt
 }
 
 } // namespace
+
+QString filterPath(const QString &path)
+{
+    // 部品の中の値として 1 回、部品の並びとしてもう 1 回、読み解かれる
+    QString value;
+    for (const QChar c : path) {
+        if (c == QLatin1Char('\\') || c == QLatin1Char('\'') || c == QLatin1Char(':'))
+            value += QLatin1Char('\\');
+        value += c;
+    }
+    QString result;
+    for (const QChar c : std::as_const(value)) {
+        if (QStringLiteral("\\'[],;").contains(c))
+            result += QLatin1Char('\\');
+        result += c;
+    }
+    return result;
+}
 
 QString fileName(const Source &source, int number, int count, const QString &nameTemplate)
 {
