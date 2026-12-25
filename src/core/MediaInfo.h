@@ -23,6 +23,9 @@ struct MediaInfo {
     bool hasVideo = false; // ジャケットは含まない
     bool hasCover = false;
     QString hdr; // HDR の明るさの決まり（smpte2084 か arib-std-b67）。普通の動画は空
+    // 色の決まり（YUV と RGB の対応）が書かれていない動画で、再生する側がみなすもの。書かれていれば空。
+    // 大きさから決まるので、大きさを変える時は書き添えないと色がずれる
+    QString assumedColor;
     QStringList subtitles; // 中に入っている字幕の形式。並びはファイルの中の順
 
     static QStringList probeArguments(const QString &path);

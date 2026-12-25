@@ -189,11 +189,15 @@ QStringList movieArguments(const Source &source, const Container &box, const QSt
     const int most = settings.movieHeight > 0 ? settings.movieHeight : 100000;
     QString picture = QStringLiteral("scale=w='if(gte(iw,ih),-2,trunc(min(%1,iw)/2)*2)':"
                                     "h='if(gte(iw,ih),trunc(min(%1,ih)/2)*2,-2)'").arg(most);
+    // 色の決まりが書かれていない動画は、再生する側が大きさから決める。小さくした後も、元と同じ色で見えるように書き添える
+    if (const QString color = source.info.assumedColor; !color.isEmpty() && source.info.hdr.isEmpty())
+        picture += QStringLiteral(":in_color_matrix=%1:out_color_matrix=%1,setparams=colorspace=%1").arg(color);
     if (!settings.movieShader.isEmpty()) {
         // 短い辺が決めた大きさ（決めていなければ 4K）になるまで、最大 2 倍。4K より大きいものは縮めない
         const QString scale = settings.movieHeight > 0 ? QStringLiteral("min(2,%1/min(iw,ih))").arg(settings.movieHeight)
                                                        : QStringLiteral("min(2,max(1,2160/min(iw,ih)))");
-        picture = QStringLiteral("libplacebo=w='2*round(iw*%1/2)':h='2*round(ih*%1/2)':custom_shader_path=%2")
+        // range を決めないと、明るさの幅が画像と同じ「全域」になり、機械によっては黒がつぶれる
+        picture = QStringLiteral("libplacebo=w='2*round(iw*%1/2)':h='2*round(ih*%1/2)':range=limited:custom_shader_path=%2")
                       .arg(scale, filterPath(settings.movieShader));
     }
     // H.264 では HDR を扱えない機械がほとんど。そのままだと白っぽくなるので、普通の明るさに直す。

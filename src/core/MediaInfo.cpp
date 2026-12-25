@@ -26,7 +26,7 @@ QString tag(const QJsonObject &tags, const char *name)
 QStringList MediaInfo::probeArguments(const QString &path)
 {
     return {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
-            QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name,color_transfer:stream_tags:"
+            QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name,width,height,color_space,color_transfer:stream_tags:"
                            "stream_disposition=attached_pic"),
             QStringLiteral("-of"), QStringLiteral("json"), QStringLiteral("file:") + path};
 }
@@ -60,6 +60,16 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
                 const QString transfer = stream.value(QLatin1String("color_transfer")).toString();
                 if (transfer == QLatin1String("smpte2084") || transfer == QLatin1String("arib-std-b67"))
                     info.hdr = transfer;
+                const QString space = stream.value(QLatin1String("color_space")).toString();
+                const int width = stream.value(QLatin1String("width")).toInt(), height = stream.value(QLatin1String("height")).toInt();
+                if (space == QLatin1String("gbr")) {
+                    info.assumedColor = QStringLiteral("bt709"); // 画面を録ったものなど。変換で初めて YUV になる
+                } else if (space.isEmpty() || space == QLatin1String("unknown")) {
+                    // libmpv と同じ分け方
+                    info.assumedColor = width >= 1280 || height > 576 ? QStringLiteral("bt709")
+                        : height == 576                               ? QStringLiteral("bt470bg")
+                                                                      : QStringLiteral("smpte170m");
+                }
             }
         }
     }

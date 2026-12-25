@@ -50,9 +50,9 @@ void TrackCache::store(const QString &path, QJsonObject values, const QString &p
 std::optional<MediaInfo> TrackCache::info(const QString &path) const
 {
     const QJsonObject e = entry(path);
-    // 前の版は字幕を調べていなかった。動画だけ、もう一度調べる
+    // 前の版は、字幕や色の決まりを調べていなかった。動画だけ、もう一度調べる
     if (!e.contains(QLatin1String("codec"))
-        || (e.value(QLatin1String("video")).toBool() && !e.contains(QLatin1String("subtitles"))))
+        || (e.value(QLatin1String("video")).toBool() && !e.contains(QLatin1String("color"))))
         return std::nullopt;
     MediaInfo info;
     info.title = e.value(QLatin1String("title")).toString();
@@ -65,6 +65,7 @@ std::optional<MediaInfo> TrackCache::info(const QString &path) const
     info.hasVideo = e.value(QLatin1String("video")).toBool();
     info.hasCover = e.value(QLatin1String("cover")).toBool();
     info.hdr = e.value(QLatin1String("hdr")).toString();
+    info.assumedColor = e.value(QLatin1String("color")).toString();
     const QString subtitles = e.value(QLatin1String("subtitles")).toString();
     info.subtitles = subtitles.isEmpty() ? QStringList() : subtitles.split(QLatin1Char(' '));
     return info;
@@ -83,6 +84,7 @@ void TrackCache::setInfo(const QString &path, const MediaInfo &info)
     e.insert(QLatin1String("video"), info.hasVideo);
     e.insert(QLatin1String("cover"), info.hasCover);
     e.insert(QLatin1String("hdr"), info.hdr);
+    e.insert(QLatin1String("color"), info.assumedColor);
     e.insert(QLatin1String("subtitles"), info.subtitles.join(QLatin1Char(' ')));
     store(path, e);
 }

@@ -111,7 +111,7 @@ private slots:
         QVERIFY(filter().startsWith(QLatin1String("scale=")));
         settings.movieShader = QStringLiteral("/x/film.glsl");
         QCOMPARE(filter(), QStringLiteral("libplacebo=w='2*round(iw*min(2,max(1,2160/min(iw,ih)))/2)':"
-                                          "h='2*round(ih*min(2,max(1,2160/min(iw,ih)))/2)':custom_shader_path=/x/film.glsl"));
+                                          "h='2*round(ih*min(2,max(1,2160/min(iw,ih)))/2)':range=limited:custom_shader_path=/x/film.glsl"));
         settings.movieHeight = 1080;
         QVERIFY(filter().contains(QLatin1String("w='2*round(iw*min(2,1080/min(iw,ih))/2)'")));
     }
@@ -249,6 +249,40 @@ private slots:
         QCOMPARE(out.count(QStringLiteral("codec_type=audio")), 2);
         QCOMPARE(out.count(QStringLiteral("codec_type=subtitle")), 1);
         QCOMPARE(out.count(QStringLiteral("chapter|")), 2);
+    }
+
+    // 色の決まりが書かれていない動画を、別の決まりとみなされる大きさへ縮めても、色が変わらない
+    void keepsColorWhenShrinking()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        const auto run = [](const QStringList &arguments, const QString &program = QStringLiteral("ffmpeg")) {
+            QProcess p;
+            p.start(program, arguments);
+            p.waitForFinished(60000);
+            return p.readAllStandardOutput();
+        };
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("緑.mkv"));
+        run(QStringLiteral("-v error -f lavfi -i color=c=0x00c000:s=1280x720:r=5:d=1,format=gbrp,scale=out_color_matrix=bt709:out_range=tv,"
+                           "format=yuv420p,setparams=colorspace=unknown -c:v libx264 -crf 5").split(QLatin1Char(' ')) << path);
+        const auto info = MediaInfo::parseProbe(run(MediaInfo::probeArguments(path), QStringLiteral("ffprobe")));
+        QVERIFY(info);
+        QCOMPARE(info->assumedColor, QStringLiteral("bt709"));
+        Settings settings;
+        settings.directory = dir.path();
+        settings.movies = Movies::Convert;
+        settings.movieHeight = 240;
+        const Plan plan = make({Source{path, *info}}, settings);
+        run(plan.jobs[0].arguments);
+        const auto after = MediaInfo::parseProbe(run(MediaInfo::probeArguments(plan.jobs[0].partial), QStringLiteral("ffprobe")));
+        QVERIFY(after && after->hasVideo);
+        QCOMPARE(after->assumedColor, QString()); // 書いてある
+        const QByteArray dot = run({QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-i"), plan.jobs[0].partial,
+                                    QStringLiteral("-frames:v"), QStringLiteral("1"), QStringLiteral("-vf"), QStringLiteral("scale=1:1,format=rgb24"),
+                                    QStringLiteral("-f"), QStringLiteral("rawvideo"), QStringLiteral("-")});
+        QCOMPARE(dot.size(), 3);
+        QVERIFY2(uchar(dot[0]) < 6 && std::abs(int(uchar(dot[1])) - 192) < 6 && uchar(dot[2]) < 6, dot.toHex());
     }
 
     // H.264 にする時だけ、HDR を普通の明るさに直す

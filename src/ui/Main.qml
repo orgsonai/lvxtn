@@ -1295,7 +1295,7 @@ ApplicationWindow {
             visible: asking && core.converting > 0
             onVisibleChanged: {
                 if (!visible && asking)
-                    cancel()
+                    Qt.callLater(cancel) // visible を決めている途中で、その元の asking は変えられない
             }
             color: Theme.surface
             Keys.onEscapePressed: cancel()
