@@ -37,13 +37,13 @@ quint16 u16(const char *p) { return qFromLittleEndian<quint16>(p); }
 quint32 u32(const char *p) { return qFromLittleEndian<quint32>(p); }
 quint64 u64(const char *p) { return qFromLittleEndian<quint64>(p); }
 
-QString nameOf(const QByteArray &raw, bool utf8)
+QString nameOf(const QByteArray &raw)
 {
     QStringDecoder plain(QStringDecoder::Utf8);
     const QString text = plain(raw);
-    if (utf8 || !plain.hasError())
+    if (!plain.hasError())
         return text;
-    // 日本語の Windows で作ったもの
+    // 日本語の Windows で作ったもの。「UTF-8」の印が付いていても、中身が違うことがある
     QStringDecoder japanese("Shift_JIS");
     if (japanese.isValid()) {
         const QString other = japanese(raw);
@@ -121,7 +121,7 @@ Index scan(const QString &book)
             }
             e += 4 + length;
         }
-        QString name = nameOf(QByteArray(row + 46, nameSize), flags & 0x800);
+        QString name = nameOf(QByteArray(row + 46, nameSize));
         name.replace(QLatin1Char('\\'), QLatin1Char('/')); // 古い Windows のソフトで作ったもの
         i = next;
         const bool locked = flags & 1;

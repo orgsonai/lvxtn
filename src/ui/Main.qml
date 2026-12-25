@@ -333,7 +333,7 @@ ApplicationWindow {
     readonly property string aiWish: [prefs["image.ai"], prefs["image.aiKind"], prefs["image.aiClean"], prefs["image.ahead"],
                                       prefs["image.aheadBy"], prefs["image.memory"], prefs["image.aiKeep"], prefs["image.spread"], prefs["image.pageWay"], core.aiRests,
                                       screen.width - screen.sideWidth, screen.height].join()
-    onAiWishChanged: asking.restart()
+    onAiWishChanged: betterTimer.restart()
     function askBetter() {
         const lying = look !== null && look.rotation % 180 !== 0
         const w = (screen.width - screen.sideWidth) * Screen.devicePixelRatio
@@ -341,7 +341,7 @@ ApplicationWindow {
         core.enhance(!prefs["image.ai"] || core.aiRests ? Qt.size(0, 0) : lying ? Qt.size(h, w) : Qt.size(w, h))
     }
     Timer {
-        id: asking
+        id: betterTimer
         interval: 400 // 窓の大きさを変えている間は待つ
         onTriggered: window.askBetter()
     }
@@ -414,7 +414,7 @@ ApplicationWindow {
         function onChanged() {
             slides.again()
             if (core.kind === "image" && window.prefs["image.ai"])
-                asking.restart() // 回すと、収まる大きさが変わる
+                betterTimer.restart() // 回すと、収まる大きさが変わる
         }
     }
     Awake {
@@ -929,7 +929,7 @@ ApplicationWindow {
                                         window.askBetter()
                                         slides.again()
                                     } else if (tab.apart) {
-                                        asking.restart()
+                                        betterTimer.restart()
                                     }
                                 }
                             }
