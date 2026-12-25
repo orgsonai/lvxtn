@@ -18,6 +18,7 @@ Rectangle {
     property bool musicPlaying: false
     property real volume: 100
     property bool muted: false
+    readonly property bool held: seek.pressed || loud.pressed // 線をつかんでいる
     property bool shuffle: false
     property bool steps: false  // 動画を、並びの前後へ動かせる
     property bool repeat: false
@@ -239,6 +240,7 @@ Rectangle {
             VolumeWheel {}
         }
         SeekBar {
+            id: loud
             Layout.preferredWidth: 88
             visible: bar.width > 520 && (!bar.apart || bar.isVideo)
             to: 100

@@ -151,7 +151,7 @@ ApplicationWindow {
             id: where
             function look() {
                 const y = point.position.y
-                window.barOut = window.fullscreen && hovered && (y >= stage.height - 4 || (window.barOut && y >= bar.y - 10))
+                window.barOut = window.fullscreen && (bar.held || (hovered && (y >= stage.height - 4 || (window.barOut && y >= bar.y - Theme.barSlack))))
             }
             onPointChanged: look()
             onHoveredChanged: look()

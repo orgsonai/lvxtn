@@ -22,6 +22,7 @@ QtObject {
     readonly property int row: Math.round(44 * scale)    // 一覧の 1 行
     readonly property int gap: Math.round(12 * scale)
     readonly property int bar: Math.round(56 * scale)
+    readonly property int barSlack: Math.round(84 * scale) // 全画面で、帯からこれだけ上へ外れても隠さない
     readonly property int textSize: Math.round(14 * scale)
     readonly property int smallSize: Math.round(13 * scale)
     readonly property int titleSize: Math.round(22 * scale)

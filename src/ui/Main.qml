@@ -65,12 +65,16 @@ ApplicationWindow {
         const here = where.hovered
         const far = paneSide === "right" ? width - 1 - at.x : at.x // 一覧の側の端からの距離
         tabsOut = here && (at.y < 4 || (tabsOut && at.y < tabs.height))
-        barOut = here && (at.y >= stage.height - 4 || (barOut && at.y >= bar.y - 10)) // 再生位置の線は、帯より少し上まである
+        barOut = here && (at.y >= stage.height - 4 || (barOut && at.y >= bar.y - Theme.barSlack)) || bar.held
         paneOut = here && !(tabsOut && at.y < tabs.height) && (far < 4 || (paneOut && far < listPlace.width))
     }
     Connections {
         target: window.Overlay.overlay
         function onVisibleChanged() { window.lookAtEdges() }
+    }
+    Connections {
+        target: bar
+        function onHeldChanged() { window.lookAtEdges() }
     }
     property int visibilityBefore: Window.Windowed
     property MpvPlayer movie: null // 今のタブの動画
