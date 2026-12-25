@@ -143,7 +143,7 @@ private slots:
     void doesNotTouchForeignFiles()
     {
         song(QStringLiteral("a.flac"), -14, -5);
-        const QByteArray original = "#EXTM3U\n#EXT-X-OTHER:1\na.flac\nhttp://example.com/x\n";
+        const QByteArray original = "#EXTM3U\n#EXT-X-OTHER:1\na.flac\nrtsp://example.com/x\n";
         write(at(QStringLiteral("よそ.m3u8")), original);
         QVERIFY(m_list->load(at(QStringLiteral("よそ.m3u8"))));
         QCOMPARE(m_list->count(), 1);

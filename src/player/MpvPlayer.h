@@ -47,6 +47,11 @@ class MpvPlayer : public QObject
     Q_PROPERTY(double audioDelay READ audioDelay NOTIFY delaysChanged)
     Q_PROPERTY(double subtitleDelay READ subtitleDelay NOTIFY delaysChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
+    // ネットワーク上のもの: 確保してある所の終わり（秒。手元のものなら 0）と、足りなくなって待っているか
+    Q_PROPERTY(double ahead READ ahead NOTIFY aheadChanged)
+    Q_PROPERTY(bool waiting READ waiting NOTIFY waitingChanged)
+    Q_PROPERTY(int waitingPercent READ waitingPercent NOTIFY waitingChanged)
+    Q_PROPERTY(bool relinking READ relinking NOTIFY waitingChanged) // 切れたので、つなぎ直している
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(QString decoder READ decoder NOTIFY decoderChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -56,6 +61,13 @@ public:
     ~MpvPlayer() override;
 
     std::shared_ptr<MpvCore> core() const { return m_core; }
+
+    double ahead() const { return m_ahead; }
+    bool waiting() const { return m_waiting; }
+    int waitingPercent() const { return m_waitingPercent; }
+    bool relinking() const { return m_lostTries > 0; }
+    // 今の位置から全体の percent % 先までを、megabytes を超えない分だけ確保する。0 なら、空いている分から決める
+    Q_INVOKABLE void setAhead(int percent, int megabytes);
 
     bool loaded() const { return m_loaded; }
     bool paused() const { return m_paused; }
@@ -110,6 +122,7 @@ public:
     // 見えない間、読んだ動画と復号の部品を手放す。位置・字幕・区切りなどの値は残り、loaded も真のまま。
     // wake か play で、同じ所から続けられる。ディスクはメニューの途中へ戻れないので、手放さない
     Q_INVOKABLE void rest();
+    Q_INVOKABLE void reread(); // ネットワーク上のものを、同じ所から読み直す
     Q_INVOKABLE void wake();
     // 映像をよその窓へ移す直前に呼ぶ。描く相手が替わるので、一度手放し、移った先の準備ができたら同じ所から続ける
     Q_INVOKABLE void changeScreen();
@@ -191,6 +204,8 @@ signals:
     void delaysChanged();
     void snapped(const QString &path, bool ok);
     void nameChanged();
+    void aheadChanged();
+    void waitingChanged();
     void decoderChanged();
     void errorChanged();
 
@@ -218,6 +233,11 @@ private:
     void leaveEnd();
     void updateTimes();
     void updateEnded();
+    QByteArray remoteOptions(const QString &path) const;
+    void applyAhead();
+    bool lostLink();
+    void relink();
+    void findSubtitles();
     void updateVideoSize();
     void applyFlip();
     void readTracks();
@@ -276,6 +296,17 @@ private:
     enum class Rest { No, Resting, Waking };
     Rest m_rest = Rest::No; // No でない間は、再生の部品から来る値（空や途中の値）を使わない
     QString m_file;         // 読んであるもの
+    bool m_away = false;    // ネットワーク上のものを再生している
+    double m_gain = 0;
+    double m_nextGain = 0;
+    int m_aheadPercent = 10;
+    int m_aheadMemory = 0;
+    double m_ahead = 0;
+    bool m_waiting = false;
+    int m_waitingPercent = 0;
+    int m_lostTries = 0;    // 切れてから、つなぎ直した回数
+    bool m_relinkPlays = false;
+    QTimer m_relinking;
     double m_restedAt = 0;
     bool m_moving = false;      // よその窓へ移る途中。描く準備ができるまで起こさない
     bool m_movingPlays = false; // 移った後に、続きを再生する

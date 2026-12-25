@@ -14,6 +14,7 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(QString name READ name NOTIFY pathChanged)
     Q_PROPERTY(bool packed READ packed NOTIFY pathChanged) // フォルダではなく、ZIP・CBZ の中を見ている
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged) // ネットワークの返事を待っている
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
@@ -27,6 +28,7 @@ public:
     QString filter() const { return m_filter; }
     int count() const { return int(m_shown.size()); }
 
+    bool loading() const { return m_loading; }
     void open(const QString &path);
     void setFilter(const QString &filter);
 
@@ -46,6 +48,7 @@ signals:
     void pathChanged();
     void filterChanged();
     void countChanged();
+    void loadingChanged();
 
 private:
     struct Row {
@@ -58,6 +61,7 @@ private:
     static QList<Row> read(const QString &folder);
     void reload();
     void show();
+    void setLoading(bool on);
 
     QString m_path;
     QString m_filter;
@@ -65,4 +69,7 @@ private:
     QList<Row> m_shown;
     QFileSystemWatcher m_watcher;
     QTimer m_refresh;
+    bool m_away = false;
+    bool m_loading = false;
+    int m_round = 0; // 遅れて来た返事を見分ける
 };

@@ -12,6 +12,7 @@ Rectangle {
 
     required property var session
     signal done // 画面へ戻る
+    function askPlace() { places.begin() }
     signal searchAsked // 曲を探したい
     signal picked(bool listing) // プレイリストへ切り替えたい
 
@@ -50,10 +51,22 @@ Rectangle {
                 elide: Text.ElideMiddle
             }
             FlatButton {
+                text: qsTr("ネットワークの場所を開く")
+                glyph: "M4 5h16v5H4zM12 10v5M4 18h5M15 18h5M9 15.500h6v5H9z"
+                on: places.visible
+                onClicked: places.visible ? places.visible = false : pane.askPlace()
+            }
+            FlatButton {
                 text: qsTr("曲を探す")
                 glyph: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l5 5"
                 onClicked: pane.searchAsked()
             }
+        }
+        PlaceBox {
+            id: places
+            Layout.fillWidth: true
+            session: pane.session
+            onDone: pane.done()
         }
         Field {
             id: filter
@@ -203,7 +216,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 visible: list.count === 0
-                text: pane.session.folder.filter ? qsTr("見つかりません") : qsTr("開けるものがありません")
+                text: pane.session.folder.loading ? qsTr("読み込んでいます") : pane.session.folder.filter ? qsTr("見つかりません") : qsTr("開けるものがありません")
                 color: Theme.sub
                 font.pixelSize: Theme.textSize
             }

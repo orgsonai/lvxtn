@@ -9,9 +9,11 @@ pkgdesc='動画・音楽・画像を、ひとつの窓で開く'
 arch=(x86_64 aarch64)
 license=(GPL-3.0-or-later LGPL-3.0-or-later MIT BSD-3-Clause)
 depends=(ffmpeg glibc hicolor-icon-theme libgcc libglvnd libstdc++ 'mpv>=1:0.42' ncnn
-         'qt6-base>=6.8' qt6-declarative qt6-imageformats qt6-svg qt6-wayland zlib)
+         'qt6-base>=6.8' qt6-declarative qt6-imageformats qt6-svg qt6-wayland smbclient zlib)
 makedepends=(cmake git ninja qt6-shadertools qt6-tools)
 optdepends=('kimageformats: AVIF・HEIC・JPEG XL・RAW・PSD などの画像'
+            'gvfs-smb: NAS を開く（GNOME など）'
+            'kio-fuse: NAS を開く（KDE）'
             'libdvdcss: 暗号化された DVD'
             'noto-fonts-cjk: 日本語の書体')
 provides=(lvxtn)

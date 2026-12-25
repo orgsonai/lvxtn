@@ -1,12 +1,15 @@
 #include "FolderModel.h"
 
 #include "Book.h"
+#include "Remote.h"
 
 #include <QDir>
 #include <QFileInfo>
+#include <QThread>
 #include <QUrl>
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 FolderModel::FolderModel(QObject *parent)
@@ -70,6 +73,8 @@ void FolderModel::open(const QString &path)
     if (!m_path.isEmpty())
         m_watcher.removePath(m_path);
     m_path = path;
+    m_away = Remote::away(m_path);
+    m_rows.clear();
     if (!m_path.isEmpty())
         m_watcher.addPath(m_path);
     m_filter.clear();
@@ -80,8 +85,33 @@ void FolderModel::open(const QString &path)
 
 void FolderModel::reload()
 {
+    const int round = ++m_round;
+    if (m_away && !m_path.isEmpty()) {
+        // 返事が遅いこともある。待つ間も、再生と画面は止めない
+        setLoading(true);
+        show();
+        auto rows = std::make_shared<QList<Row>>();
+        QThread *thread = QThread::create([rows, path = m_path] { *rows = read(path); });
+        connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+        connect(thread, &QThread::finished, this, [this, rows, round] {
+            if (round != m_round)
+                return;
+            m_rows = *rows;
+            show();
+            setLoading(false);
+        });
+        thread->start(QThread::LowPriority);
+        return;
+    }
+    setLoading(false);
     m_rows = m_path.isEmpty() ? QList<Row>() : read(m_path);
     show();
+}
+
+void FolderModel::setLoading(bool on)
+{
+    if (std::exchange(m_loading, on) != on)
+        emit loadingChanged();
 }
 
 void FolderModel::setFilter(const QString &filter)

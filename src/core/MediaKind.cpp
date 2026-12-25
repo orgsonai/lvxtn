@@ -1,5 +1,7 @@
 #include "MediaKind.h"
 
+#include "Remote.h"
+
 #include <QCollator>
 #include <QDir>
 #include <QDirIterator>
@@ -24,6 +26,11 @@ QSet<QString> set(const char *words)
 
 MediaKind kindOfName(const QString &fileName)
 {
+    if (Remote::isAddress(fileName)) {
+        const MediaKind kind = kindOfName(Remote::name(fileName));
+        // http では、名前から分からないものも、配信の一覧も、再生の部品に読ませてみる
+        return Remote::direct(fileName) && (kind == MediaKind::Other || kind == MediaKind::Playlist) ? MediaKind::Video : kind;
+    }
     static const QSet<QString> images = set(
         "jpg jpeg jpe jfif png apng gif webp avif avifs heic heif jxl jp2 j2k tif tiff bmp svg svgz ico tga dds exr "
         "hdr psd xcf qoi pcx ppm pgm pbm pnm cr2 cr3 nef arw dng orf rw2 raf pef srw");
@@ -125,6 +132,10 @@ QStringList collectAudio(const QStringList &paths, bool videos)
 {
     QStringList result;
     for (const QString &path : paths) {
+        if (Remote::isAddress(path)) {
+            result << path;
+            continue;
+        }
         const QFileInfo info(path);
         if (!info.isDir()) {
             result << info.absoluteFilePath();

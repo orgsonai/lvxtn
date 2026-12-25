@@ -127,6 +127,8 @@ public:
     void keepOnly(const M3u::Entry &entry); // これ 1 つだけにする。場所が空なら、空にする
     Q_INVOKABLE bool keepAs(const QString &name);
     Q_INVOKABLE void removeAt(int row);
+    // NAS につながった。同じ所のものを、つないだ先の場所に書き替える
+    void settle(const QString &url, const QString &local);
 
     Q_INVOKABLE void add(const QList<QUrl> &urls);
     void addPaths(const QStringList &paths);

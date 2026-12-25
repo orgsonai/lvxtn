@@ -1,5 +1,7 @@
 #include "SongDetails.h"
 
+#include "Remote.h"
+
 #include "MediaInfo.h"
 
 #include <QDir>
@@ -102,6 +104,10 @@ void SongDetails::reload()
 
 void SongDetails::readInside()
 {
+    if (Remote::isAddress(m_path)) { // 調べるためだけに、もう 1 本つながない
+        setCover({});
+        return;
+    }
     run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(m_path), [this](bool, const QByteArray &json) {
         if (m_lyrics.lines.isEmpty() && !m_part) {
             const QString inside = MediaInfo::parseLyrics(json);

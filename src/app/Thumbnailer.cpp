@@ -1,5 +1,7 @@
 #include "Thumbnailer.h"
 
+#include "Remote.h"
+
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -15,6 +17,8 @@
 #include <unistd.h>
 
 namespace {
+
+std::atomic_bool withAway = false;
 
 QString uriOf(const QString &path)
 {
@@ -56,6 +60,11 @@ std::optional<QByteArray> run(const QString &program, const QStringList &argumen
 
 } // namespace
 
+void Thumbnailer::setAway(bool on)
+{
+    withAway = on;
+}
+
 QString Thumbnailer::cacheFile(const QString &path)
 {
     return fileIn("large", path);
@@ -66,7 +75,7 @@ QImage Thumbnailer::frame(const QString &path, double at, const std::atomic_bool
     const auto png = run(QStringLiteral("ffmpeg"),
                          {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-nostdin"),
                           QStringLiteral("-ss"), QString::number(std::max(0.0, at), 'f', 2),
-                          QStringLiteral("-i"), QStringLiteral("file:") + path,
+                          QStringLiteral("-i"), Remote::direct(path) ? path : QStringLiteral("file:") + path,
                           QStringLiteral("-map"), QStringLiteral("0:v:0"), QStringLiteral("-frames:v"), QStringLiteral("1"),
                           QStringLiteral("-vf"), QStringLiteral("scale=256:256:force_original_aspect_ratio=decrease"),
                           QStringLiteral("-f"), QStringLiteral("image2pipe"), QStringLiteral("-c:v"), QStringLiteral("png"),
@@ -90,6 +99,8 @@ QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled
             return image;
     }
 
+    if (!withAway && Remote::away(path))
+        return {};
     const QString file = QStringLiteral("file:") + path;
     const auto length = run(QStringLiteral("ffprobe"),
                             {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),

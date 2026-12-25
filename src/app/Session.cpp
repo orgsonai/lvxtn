@@ -1,5 +1,8 @@
 #include "Session.h"
 
+#include "Remote.h"
+#include "Thumbnailer.h"
+
 #include "Book.h"
 #include "Encoder.h"
 #include "PictureCache.h"
@@ -13,6 +16,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -60,6 +64,8 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(this, &Session::stageChanged, this, &Session::followList);
     connect(this, &Session::playbackChanged, this, &Session::followList);
 
+    m_places = QSettings().value(QStringLiteral("net/places")).toStringList();
+    Thumbnailer::setAway(enabled("net.pictures"));
     m_pool.setLimit(m_preferences.value(QStringLiteral("encode.parallel")).toInt());
     connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
         if (key == QLatin1String("encode.parallel"))
@@ -68,6 +74,8 @@ Session::Session(QObject *parent, const QString &dataDir)
             m_watched.clear();
         if (key == QLatin1String("tabs.restore"))
             save(); // 切った時は、覚えた分を消す
+        if (key == QLatin1String("net.pictures"))
+            Thumbnailer::setAway(enabled("net.pictures"));
         if (key == QLatin1String("music.shuffle"))
             m_shuffle.start(barIsVideo() && listSteps() ? QString::number(m_listed->entries().at(m_listed->current()).id) : musicKey());
         if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext") || key == QLatin1String("play.repeat"))
@@ -184,15 +192,125 @@ void Session::restore(const QStringList &paths)
     }
     for (const QString &path : paths) {
         const Tab &now = m_tabs[m_current];
-        open(QFileInfo(path).absoluteFilePath(), !now.path.isEmpty());
+        open(Remote::isAddress(path) ? path : QFileInfo(path).absoluteFilePath(), !now.path.isEmpty());
     }
 }
 
 // ---- 開く
 
+// ---- ネットワークの場所
+
+namespace {
+Session::Connector &connector()
+{
+    static Session::Connector one;
+    return one;
+}
+} // namespace
+
+void Session::setConnector(const Connector &one)
+{
+    connector() = one;
+}
+
+bool Session::isAway(const QString &path)
+{
+    return Remote::away(path);
+}
+
+void Session::reach(const QStringList &paths, const Reached &then)
+{
+    const auto next = std::find_if(paths.cbegin(), paths.cend(), &Remote::mountable);
+    const int turn = ++m_reaching;
+    if (next == paths.cend()) {
+        then(paths);
+        return;
+    }
+    if (!connector()) {
+        setMessage(tr("この場所にはつなげません: %1").arg(Remote::steady(*next)));
+        return;
+    }
+    const QString url = *next;
+    const qsizetype at = next - paths.cbegin();
+    setMessage(tr("つないでいます: %1").arg(QUrl(url).host()));
+    connector()(url, [self = QPointer(this), paths, then, turn, url, at](const QString &local, const QString &error) {
+        if (!self || turn != self->m_reaching)
+            return;
+        if (local.isEmpty()) {
+            self->setMessage(error);
+            return;
+        }
+        self->setMessage({});
+        for (PlaylistModel *list : std::as_const(self->m_playlists))
+            list->settle(url, local);
+        QStringList rest = paths;
+        rest[at] = local;
+        self->reach(rest, then);
+    });
+}
+
+bool Session::openPlace(const QString &written)
+{
+    const QString place = Remote::tidy(written);
+    if (place.isEmpty())
+        return false;
+    if (!Remote::isAddress(place)) {
+        open(place);
+        return true;
+    }
+    reach({place}, [this, place](const QStringList &paths) {
+        rememberPlace(place);
+        open(paths.first());
+    });
+    return true;
+}
+
+void Session::rememberPlace(const QString &place)
+{
+    const QString kept = Remote::withoutPassword(place);
+    m_places.removeAll(kept);
+    m_places.prepend(kept);
+    m_places = m_places.mid(0, 8);
+    QSettings().setValue(QStringLiteral("net/places"), m_places);
+    emit placesChanged();
+}
+
+void Session::forgetPlace(const QString &place)
+{
+    m_places.removeAll(place);
+    QSettings().setValue(QStringLiteral("net/places"), m_places);
+    emit placesChanged();
+}
+
 void Session::open(const QString &path, bool inNewTab)
 {
+    if (Remote::mountable(path)) {
+        reach({path}, [this, inNewTab](const QStringList &paths) { open(paths.first(), inNewTab); });
+        return;
+    }
     setMessage({});
+    if (Remote::direct(path)) {
+        const MediaKind kind = Media::kindOfName(path);
+        if (kind != MediaKind::Video && kind != MediaKind::Audio) {
+            setMessage(tr("http で開けるのは、動画と曲だけです: %1").arg(Remote::name(path)));
+            return;
+        }
+        if (inNewTab)
+            newTab();
+        if (kind == MediaKind::Audio) {
+            const M3u::Entry song{path, {}, 0, 0, 0, {}, {}, 0};
+            openSong(song, {song});
+            openedOutside(path, kind);
+            return;
+        }
+        put(path, kind);
+        Tab &now = m_tabs[m_current];
+        now.hold = false;
+        openedOutside(path, kind);
+        changedStage();
+        emit loadVideo(now.id, now.path, false);
+        return;
+    }
     const QFileInfo info(path);
     const QString absolute = info.absoluteFilePath();
     if (!info.exists() && !Book::exists(absolute)) {
@@ -263,19 +381,31 @@ void Session::put(const QString &path, MediaKind kind)
     changedStage();
 }
 
-void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
+namespace {
+QStringList pathsOf(const QList<QUrl> &urls)
 {
     QStringList paths;
     for (const QUrl &url : urls) {
         if (url.isLocalFile())
             paths << url.toLocalFile();
+        else if (const QString address = QString::fromLatin1(url.toEncoded()); Remote::isAddress(address))
+            paths << address;
     }
+    return paths;
+}
+} // namespace
+
+void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
+{
+    const QStringList paths = pathsOf(urls);
     if (paths.isEmpty()) {
-        setMessage(tr("開けるのは、この PC にあるファイルだけです。"));
+        setMessage(tr("開けない場所です。"));
         return;
     }
-    for (qsizetype i = 0; i < paths.size(); ++i)
-        open(paths[i], inNewTab || i > 0);
+    reach(paths, [this, inNewTab](const QStringList &ready) {
+        for (qsizetype i = 0; i < ready.size(); ++i)
+            open(ready[i], inNewTab || i > 0);
+    });
 }
 
 void Session::useScreenProfile(const QUrl &file)
@@ -533,7 +663,7 @@ QString Session::titleOf(const Tab &tab)
     if (tab.playlist)
         return tab.playlist->name();
     if (!tab.path.isEmpty())
-        return QFileInfo(tab.path).fileName();
+        return Remote::name(tab.path);
     const QString folder = QDir(tab.folder).dirName();
     return folder.isEmpty() ? tab.folder : folder;
 }
@@ -1189,7 +1319,7 @@ QString Session::musicTitle() const
         return m_source->data(m_source->index(m_source->current()), PlaylistModel::TitleRole).toString();
     if (m_now.part())
         return m_now.title;
-    return m_song.title().isEmpty() ? QFileInfo(m_now.path).fileName() : m_song.title();
+    return m_song.title().isEmpty() ? Remote::name(m_now.path) : m_song.title();
 }
 
 QString Session::musicArtist() const
@@ -1249,7 +1379,7 @@ void Session::queueNext()
         int row = shuffle ? rowOfKey(m_source, m_shuffle.peek(shuffleKeys(m_source))) : now < 0 ? -1 : m_source->playableFrom(now + 1, 1);
         if (row < 0 && repeat && !shuffle && now >= 0)
             row = m_source->playableFrom(0, 1);
-        if (row >= 0 && !isMovie(m_source, row)) {
+        if (row >= 0 && !isMovie(m_source, row) && !Remote::mountable(m_source->entries().at(row).path)) {
             const PlaylistModel::Entry &entry = m_source->entries().at(row);
             coming.path = entry.path;
             coming.start = entry.start;
@@ -1275,8 +1405,10 @@ void Session::queueNext()
 void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all)
 {
     Tab &tab = m_tabs[m_current];
-    tab.folder = QFileInfo(song.path).absolutePath();
-    m_folder.open(tab.folder);
+    if (!Remote::isAddress(song.path)) {
+        tab.folder = QFileInfo(song.path).absolutePath();
+        m_folder.open(tab.folder);
+    }
     // 画面に何か出ていれば、そのまま残す（§4 の 5・6）
     if (tab.path.isEmpty() || tab.kind == MediaKind::Audio)
         put(song.path, MediaKind::Audio);
@@ -1292,7 +1424,7 @@ void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all)
 void Session::playSongs(const QStringList &songs, const QString &song)
 {
     const M3u::Entry first = m_library.entry(song);
-    if (!QFileInfo::exists(first.path)) {
+    if (!Remote::there(first.path)) {
         setMessage(tr("見つかりません: %1").arg(first.path));
         return;
     }
@@ -1325,12 +1457,12 @@ QStringList Session::shuffleKeys(const PlaylistModel *list) const
     QStringList all;
     if (list) {
         for (const PlaylistModel::Entry &entry : list->entries()) {
-            if (QFileInfo::exists(entry.path))
+            if (Remote::there(entry.path))
                 all << QString::number(entry.id);
         }
     } else {
         for (const M3u::Entry &entry : m_queue) {
-            if (QFileInfo::exists(entry.path))
+            if (Remote::there(entry.path))
                 all << entry.key();
         }
     }
@@ -1377,6 +1509,14 @@ bool Session::playFromList(PlaylistModel *list, int row, int step, bool byUser)
     const int found = list->playableFrom(row, step);
     if (found < 0)
         return false;
+    if (const QString path = list->entries().at(found).path; Remote::mountable(path)) {
+        // 残してあったプレイリストの、NAS の中のもの。つなぐと、同じ NAS の分はまとめて場所が決まる
+        reach({path}, [this, list = QPointer(list), id = list->entries().at(found).id, byUser](const QStringList &) {
+            if (const int at = list ? rowOfKey(list, QString::number(id)) : -1; at >= 0)
+                playFromList(list, at, 1, byUser);
+        });
+        return true;
+    }
     if (isMovie(list, found)) {
         showListed(list, found);
         return true;
@@ -1416,7 +1556,8 @@ void Session::showListed(PlaylistModel *list, int row)
         Tab &tab = m_tabs[at];
         tab.path = path;
         tab.kind = MediaKind::Video;
-        tab.folder = QFileInfo(path).absolutePath();
+        if (!Remote::isAddress(path))
+            tab.folder = QFileInfo(path).absolutePath();
         tab.loaded = tab.hasSound = tab.playing = tab.ended = tab.inBackground = false;
         touchTab(at);
         emit loadVideo(m_listTab, path, false);
@@ -1506,12 +1647,7 @@ void Session::addToList(const QStringList &songs)
 
 void Session::addUrlsToList(const QList<QUrl> &urls)
 {
-    QStringList paths;
-    for (const QUrl &url : urls) {
-        if (url.isLocalFile())
-            paths << url.toLocalFile();
-    }
-    addToList(paths);
+    reach(pathsOf(urls), [this](const QStringList &paths) { addToList(paths); });
 }
 
 void Session::loadList(const QString &file)
@@ -1622,12 +1758,12 @@ void Session::musicEnded()
             if (row >= 0 && playFromList(m_source, row, 1, false))
                 return;
         }
-    } else if (repeat && QFileInfo::exists(m_now.path)) {
+    } else if (repeat && Remote::there(m_now.path)) {
         startCurrentMusic(false);
         return;
     } else if (goesOn()) {
         qsizetype next = enabled("music.shuffle") ? queued(m_shuffle.step(shuffleKeys(nullptr), 1)) : queued(m_now.key()) + 1;
-        while (next >= 0 && next < m_queue.size() && !QFileInfo::exists(m_queue[next].path))
+        while (next >= 0 && next < m_queue.size() && !Remote::there(m_queue[next].path))
             ++next;
         if (next >= 0 && next < m_queue.size() && m_queue[next].key() != m_now.key()) {
             m_now = m_queue[next];
@@ -1640,6 +1776,8 @@ void Session::musicEnded()
 
 void Session::musicFailed(const QString &reason)
 {
+    if (Remote::direct(m_now.path))
+        forgetPlace(Remote::withoutPassword(m_now.path));
     setMessage(tr("%1 を鳴らせませんでした（%2）").arg(musicTitle(), reason));
     musicEnded();
 }
@@ -1710,13 +1848,13 @@ void Session::videoLoaded(int id, bool hasSound)
 void Session::watched(const QString &path, double position, double duration)
 {
     // ディスクはメニューから始まるので覚えない
-    if (enabled("video.resume") && Media::kindOfName(path) != MediaKind::Disc && QFileInfo(path).isFile())
-        m_watched.note(path, position, duration);
+    if (enabled("video.resume") && Media::kindOfName(path) != MediaKind::Disc && (Remote::direct(path) || QFileInfo(path).isFile()))
+        m_watched.note(Remote::steady(path), position, duration);
 }
 
 double Session::resumeAt(const QString &path) const
 {
-    return enabled("video.resume") ? m_watched.at(path) : 0;
+    return enabled("video.resume") ? m_watched.at(Remote::steady(path)) : 0;
 }
 
 void Session::videoEnded(int id)
@@ -1880,7 +2018,7 @@ QVariant Session::data(const QModelIndex &index, int role) const
     case PathRole:
         return tab.path;
     case UrlRole:
-        return tab.path.isEmpty() ? QUrl() : QUrl::fromLocalFile(tab.path);
+        return tab.path.isEmpty() ? QUrl() : Remote::isAddress(tab.path) ? QUrl(tab.path) : QUrl::fromLocalFile(tab.path);
     case PlaylistRole:
         return QVariant::fromValue(tab.playlist);
     case SoundRole:

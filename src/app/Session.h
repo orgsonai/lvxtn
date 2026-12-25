@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "ColorBook.h"
 #include "Enhancer.h"
 #include "Equalizer.h"
@@ -50,6 +52,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(PlaylistModel *playlist READ playlist NOTIFY stageChanged)
     Q_PROPERTY(FolderModel *folder READ folder CONSTANT)
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
+    Q_PROPERTY(QStringList places READ places NOTIFY placesChanged) // 前に開いた、ネットワークの場所
     Q_PROPERTY(PlaylistModel *list READ list CONSTANT)      // 今のプレイリスト
     Q_PROPERTY(bool listOwn READ listOwn NOTIFY playbackChanged)   // 自分で足した並びになっている
     Q_PROPERTY(bool listSteps READ listSteps NOTIFY playbackChanged) // 今の動画から、並びの前後へ動ける
@@ -97,6 +100,13 @@ public:
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
     PlaylistModel *list() const { return m_list; }
+    // NAS などを、フォルダとしてつなぐ係。結果は、見える場所か、だめだった訳
+    using Connector = std::function<void(const QString &url, const std::function<void(const QString &local, const QString &error)> &done)>;
+    static void setConnector(const Connector &connector);
+    QStringList places() const { return m_places; }
+    Q_INVOKABLE bool openPlace(const QString &written); // 書き方がおかしければ偽
+    Q_INVOKABLE void forgetPlace(const QString &place);
+    Q_INVOKABLE static bool isAway(const QString &path);
     bool listOwn() const { return m_own; }
     bool listSteps() const;
     Preferences *preferences() { return &m_preferences; }
@@ -220,6 +230,7 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
 signals:
+    void placesChanged();
     void currentChanged();
     void splitChanged();
     void stageChanged();
@@ -291,6 +302,9 @@ private:
     void openSong(const M3u::Entry &song, const QList<M3u::Entry> &all);
     qsizetype queued(const QString &key) const; // 曲の列の何番目か。無ければ -1
     void addSongs(PlaylistModel *list, const QStringList &songs);
+    using Reached = std::function<void(const QStringList &paths)>;
+    void reach(const QStringList &paths, const Reached &then); // つなぐものをつないで、見える場所に替えてから続ける
+    void rememberPlace(const QString &place);
     QStringList shuffleKeys(const PlaylistModel *list) const;
     static int rowOfKey(const PlaylistModel *list, const QString &key);
     int nextInList(PlaylistModel *list, int step); // リピートなら端で折り返す。無ければ -1
@@ -341,6 +355,8 @@ private:
     // 鳴らす順番。プレイリストからならその並び、フォルダからなら曲の一覧
     PlaylistModel *m_source = nullptr;
     PlaylistModel *m_list = nullptr;   // 今のプレイリスト
+    QStringList m_places;
+    int m_reaching = 0; // つなぐのを待つ間に、別のものを頼まれたら、前の分は捨てる
     bool m_own = false;
     PlaylistModel *m_listed = nullptr; // 画面の動画が、どの並びのものか
     int m_listTab = 0;                 // その動画のタブ

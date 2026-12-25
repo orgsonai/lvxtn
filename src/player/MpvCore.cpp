@@ -1,5 +1,7 @@
 #include "MpvCore.h"
 
+#include "SmbStream.h"
+
 #include <QDebug>
 #include <QMetaObject>
 #include <QMutexLocker>
@@ -31,8 +33,9 @@ std::shared_ptr<MpvCore> MpvCore::create(bool audioOnly)
         {"load-scripts", "no"},
         {"input-default-bindings", "no"},
         {"terminal", "no"},
-        // ネットワークへ出ない
+        // 動画サイトは扱わない。つなぐのは、開いた場所だけ
         {"ytdl", "no"},
+        {"network-timeout", "20"},
     };
     for (const auto &option : options) {
         const int error = mpv_set_option_string(handle, option[0], option[1]);
@@ -56,6 +59,7 @@ std::shared_ptr<MpvCore> MpvCore::create(bool audioOnly)
         return nullptr;
     }
 
+    SmbStream::attach(handle);
     std::shared_ptr<MpvCore> core(new MpvCore(handle));
     mpv_set_wakeup_callback(handle, &MpvCore::onWakeup, core.get());
     return core;

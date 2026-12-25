@@ -1,5 +1,7 @@
 #include "OneWindow.h"
 
+#include "Remote.h"
+
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -21,6 +23,10 @@ QStringList OneWindow::absolute(const QStringList &arguments)
 {
     QStringList paths;
     for (const QString &argument : arguments) {
+        if (Remote::isAddress(argument)) {
+            paths << argument;
+            continue;
+        }
         const QUrl url(argument);
         paths << (url.isLocalFile() ? url.toLocalFile() : QFileInfo(argument).absoluteFilePath());
     }
@@ -49,7 +55,7 @@ bool OneWindow::claim(const QStringList &paths)
     }
     QStringList uris;
     for (const QString &path : paths)
-        uris << QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+        uris << (Remote::isAddress(path) ? QUrl(path) : QUrl::fromLocalFile(path)).toString(QUrl::FullyEncoded);
     QDBusMessage call = QDBusMessage::createMethodCall(kService, kPath, QStringLiteral("org.freedesktop.Application"),
                                                        paths.isEmpty() ? QStringLiteral("Activate") : QStringLiteral("Open"));
     if (!paths.isEmpty())

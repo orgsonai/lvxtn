@@ -118,6 +118,13 @@ Rectangle {
             font.features: { "tnum": 1 }
         }
         Text {
+            visible: bar.ready && (bar.player.waiting || bar.player.relinking)
+            text: !visible ? "" : bar.player.relinking ? qsTr("切れました。つなぎ直しています") : qsTr("読み込み中 %1%").arg(bar.player.waitingPercent)
+            color: Theme.ink
+            font.pixelSize: Theme.smallSize
+            font.features: { "tnum": 1 }
+        }
+        Text {
             Layout.fillWidth: true
             leftPadding: bar.apart && !bar.isVideo ? 8 : 0
             opacity: width > 60 ? 1 : 0 // 「…」だけになるなら出さない
@@ -272,6 +279,7 @@ Rectangle {
         to: bar.ready ? Math.max(1, bar.player.duration) : 1
         current: bar.ready && !bar.menu ? bar.player.position : 0
         Accessible.name: qsTr("再生位置")
+        ahead: enabled ? bar.player.ahead : 0
         marks: enabled && bar.isVideo ? bar.player.sections : []
         loopFrom: enabled ? bar.player.loopStart : -1
         loopTo: enabled ? bar.player.loopEnd : -1

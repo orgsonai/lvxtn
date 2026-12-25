@@ -232,16 +232,22 @@ qint64 PictureCache::defaultMemory()
 {
     constexpr qint64 most = qint64(2) << 30;
     constexpr qint64 step = qint64(128) << 20;
+    const qint64 free = available();
+    // 空きは刻々と変わる。大まかな刻みにして、そのたびに段取りを組み直さないようにする
+    return free > 0 ? std::min(most, std::max(step, free / 4 / step * step)) : most / 4;
+}
+
+qint64 PictureCache::available()
+{
     QFile info(QStringLiteral("/proc/meminfo"));
     if (info.open(QIODevice::ReadOnly)) {
         const QList<QByteArray> rows = info.readAll().split('\n');
         for (const QByteArray &row : rows) {
             if (row.startsWith("MemAvailable:"))
-                // 空きは刻々と変わる。大まかな刻みにして、そのたびに段取りを組み直さないようにする
-                return std::min(most, std::max(step, row.mid(13).trimmed().split(' ').first().toLongLong() * 1024 / 4 / step * step));
+                return row.mid(13).trimmed().split(' ').first().toLongLong() * 1024;
         }
     }
-    return most / 4;
+    return 0;
 }
 
 std::pair<int, qint64> PictureCache::used() const

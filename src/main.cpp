@@ -8,6 +8,8 @@
 #include "PictureProvider.h"
 #include "ScreenProfile.h"
 #include "Session.h"
+#include "Shares.h"
+#include "SmbStream.h"
 #include "ThumbProvider.h"
 
 #include <QCommandLineParser>
@@ -107,6 +109,11 @@ int main(int argc, char *argv[])
     qmlRegisterType<Session>("Lvxtn.Core", 1, 0, "Session");
     qmlRegisterType<ColorState>("Lvxtn.Core", 1, 0, "ColorState");
     qmlRegisterType<ImageState>("Lvxtn.Core", 1, 0, "ImageState");
+
+    Session::setConnector([](const QString &url, const Shares::Done &done) {
+        SmbStream::learnFrom(url);
+        Shares::reach(url, done);
+    });
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("lut"), new LutProvider); // engine が片付ける

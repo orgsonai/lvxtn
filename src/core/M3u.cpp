@@ -1,5 +1,7 @@
 #include "M3u.h"
 
+#include "Remote.h"
+
 #include <QDir>
 #include <QRegularExpression>
 #include <QUrl>
@@ -52,6 +54,11 @@ QList<Entry> parse(const QString &text, const QString &directory, int *skipped)
 
         if (row.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)) {
             row = QUrl(row).toLocalFile();
+        } else if (Remote::isAddress(row)) {
+            next.path = row;
+            entries << next;
+            next = {};
+            continue;
         } else if (scheme.match(row).hasMatch()) {
             if (skipped)
                 ++*skipped;
@@ -90,9 +97,9 @@ QString write(const QList<Entry> &entries, const QString &directory)
             line("#EXTVLCOPT:start-time=", QString::number(entry.start, 'f', 3));
             line("#EXTVLCOPT:stop-time=", entry.end > 0 ? QString::number(entry.end, 'f', 3) : QString());
         }
-        QString path = base.relativeFilePath(entry.path);
+        QString path = Remote::isAddress(entry.path) ? Remote::withoutPassword(entry.path) : base.relativeFilePath(entry.path);
         if (path.startsWith(QLatin1String("../")))
-            path = entry.path;
+            path = Remote::steady(entry.path); // つないだ先の置き場は、次には変わっている
         else if (path.startsWith(QLatin1Char('#')))
             path.prepend(QLatin1String("./")); // 注釈の行と間違えられないように
         text += path + QLatin1Char('\n');

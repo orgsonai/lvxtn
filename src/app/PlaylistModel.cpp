@@ -4,6 +4,7 @@
 #include "Encoder.h"
 #include "MediaKind.h"
 #include "Relocate.h"
+#include "Remote.h"
 #include "SongDetails.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
@@ -137,7 +138,7 @@ bool PlaylistModel::load(const QString &file)
         m_entries << makeEntry(row);
     }
     endResetModel();
-    setMessage(skipped ? tr("ネット上の %n 曲は、読み飛ばしました。", nullptr, skipped) : QString());
+    setMessage(skipped ? tr("開けない場所の %n 曲は、読み飛ばしました。", nullptr, skipped) : QString());
     loadAlign();
     emit fileChanged();
     emit contentChanged();
@@ -182,6 +183,24 @@ bool PlaylistModel::keepAs(const QString &name)
     return true;
 }
 
+void PlaylistModel::settle(const QString &url, const QString &local)
+{
+    const auto bases = Remote::bases(url, local);
+    bool changed = false;
+    for (int row = 0; row < count(); ++row) {
+        if (!Remote::mountable(m_entries[row].path))
+            continue;
+        const QString path = m_entries[row].path == url ? local : Remote::moved(m_entries[row].path, bases);
+        if (path.isEmpty())
+            continue;
+        m_entries[row].path = path;
+        touchRow(row);
+        changed = true;
+    }
+    if (changed)
+        probe();
+}
+
 void PlaylistModel::removeAt(int row)
 {
     if (row < 0 || row >= count())
@@ -203,6 +222,8 @@ void PlaylistModel::add(const QList<QUrl> &urls)
     for (const QUrl &url : urls) {
         if (url.isLocalFile())
             paths << url.toLocalFile();
+        else if (const QString address = QString::fromLatin1(url.toEncoded()); Remote::isAddress(address))
+            paths << address;
     }
     addPaths(paths);
 }
@@ -463,7 +484,7 @@ void PlaylistModel::setCurrent(int row)
 int PlaylistModel::playableFrom(int row, int step) const
 {
     for (int i = row; i >= 0 && i < count(); i += step < 0 ? -1 : 1) {
-        if (QFileInfo::exists(m_entries[i].path))
+        if (Remote::there(m_entries[i].path))
             return i;
     }
     return -1;
@@ -506,6 +527,8 @@ void PlaylistModel::probe()
         Entry &entry = m_entries[row];
         if (entry.probing)
             continue;
+        if (Remote::isAddress(entry.path))
+            continue; // つなぐのは、再生する時だけ
         if (entry.missing == QFileInfo(entry.path).isFile()) {
             entry.missing = !entry.missing;
             touchRow(row);
@@ -776,7 +799,7 @@ QString PlaylistModel::titleOf(const Entry &entry)
 {
     if (entry.info && !entry.info->title.isEmpty())
         return entry.info->title;
-    return entry.title.isEmpty() ? QFileInfo(entry.path).completeBaseName() : entry.title;
+    return entry.title.isEmpty() ? QFileInfo(Remote::name(entry.path)).completeBaseName() : entry.title;
 }
 
 double PlaylistModel::duration() const

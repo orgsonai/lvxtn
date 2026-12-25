@@ -539,6 +539,58 @@ private slots:
         QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
     }
 
+    void placesOnTheNetwork()
+    {
+        QStringList calls;
+        std::function<void(const QString &, const QString &)> answer;
+        Session::setConnector([&](const QString &url, const auto &done) {
+            calls << url;
+            answer = done;
+        });
+        QVERIFY(!m_session->openPlace(QStringLiteral("javascript://x")));
+        QVERIFY(m_session->openPlace(QStringLiteral("smb://me:secret@nas/media/v.mp4")));
+        QVERIFY(m_session->message().contains(QStringLiteral("nas")));
+        answer({}, QStringLiteral("だめ"));
+        QCOMPARE(m_session->message(), QStringLiteral("だめ"));
+        QVERIFY(m_session->places().isEmpty()); // つながった所だけ覚える
+        QCOMPARE(m_session->path(), QString());
+
+        m_session->openPlace(QStringLiteral("smb://me:secret@nas/media/v.mp4"));
+        const auto late = answer;
+        m_session->openPlace(QStringLiteral("smb://nas/media/w.mp4"));
+        late(at(QStringLiteral("v.mp4")), {}); // 待つ間に別のものを頼んだら、前の分は開かない
+        QCOMPARE(m_session->path(), QString());
+        answer(at(QStringLiteral("w.mp4")), {});
+        QCOMPARE(m_session->path(), at(QStringLiteral("w.mp4")));
+        QCOMPARE(m_session->places(), QStringList{QStringLiteral("smb://nas/media/w.mp4")});
+
+        // 残してあった並び。1 つつなぐと、同じ所のものはまとめて決まる
+        calls.clear();
+        const QString file = at(QStringLiteral("nas.m3u8"));
+        QFile out(file);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write("#EXTM3U\nsmb://nas/media/1.mp3\nsmb://nas/media/2.mp3\nhttps://a.example/b.mp3\n");
+        out.close();
+        m_session->loadList(file);
+        QCOMPARE(calls, QStringList{QStringLiteral("smb://nas/media/1.mp3")});
+        asked();
+        answer(at(QStringLiteral("1.mp3")), {});
+        QCOMPARE(asked().last(), QStringLiteral("start 1.mp3"));
+        QCOMPARE(m_session->list()->entries().at(1).path, at(QStringLiteral("2.mp3")));
+        m_session->playListRow(2); // http は、そのまま渡す
+        QCOMPARE(calls.size(), 1);
+        QVERIFY(m_session->state().musicPlaying);
+        QCOMPARE(m_session->musicTitle(), QStringLiteral("b"));
+
+        m_session->open(QStringLiteral("https://a.example/%E6%B5%B7.mp4"));
+        QCOMPARE(m_session->path(), QStringLiteral("https://a.example/%E6%B5%B7.mp4"));
+        QVERIFY(m_session->list()->count() == 3);
+        m_session->open(QStringLiteral("https://a.example/a.jpg"));
+        QVERIFY(m_session->message().contains(QStringLiteral("a.jpg")));
+        QFile::remove(file);
+        Session::setConnector({});
+    }
+
     void songRepeats()
     {
         m_session->preferences()->set(QStringLiteral("play.repeat"), true);

@@ -2,8 +2,14 @@
 
 #include "Equalizer.h"
 #include "MediaKind.h"
+#include "PictureCache.h"
+#include "Remote.h"
+#include "SmbStream.h"
 #include "UpscalePlan.h"
 
+#include <memory>
+#include <QDir>
+#include <QThread>
 #include <QDebug>
 #include <QFile>
 #include <QFileInfo>
@@ -35,6 +41,8 @@ QByteArray fileOptions(double gain, double start, double end)
 }
 
 constexpr int kWatchTime = 3000; // ミリ秒
+constexpr int kRelinkTime = 3000;
+constexpr int kRelinkTimes = 20;
 }
 
 MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
@@ -48,6 +56,8 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     }
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
     connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
+    m_relinking.setSingleShot(true);
+    connect(&m_relinking, &QTimer::timeout, this, &MpvPlayer::relink);
     connect(&m_watching, &QTimer::timeout, this, &MpvPlayer::watchSpeed);
     if (!audioOnly)
         m_watching.start(kWatchTime);
@@ -73,6 +83,9 @@ void MpvPlayer::observe()
     mpv_observe_property(mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "sub-delay", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv, 0, "hwdec-current", MPV_FORMAT_STRING);
+    mpv_observe_property(mpv, 0, "demuxer-cache-time", MPV_FORMAT_DOUBLE);
+    mpv_observe_property(mpv, 0, "paused-for-cache", MPV_FORMAT_FLAG);
+    mpv_observe_property(mpv, 0, "cache-buffering-state", MPV_FORMAT_INT64);
     m_core->setPlayer(this);
     // 届け先を入れる前に来た知らせを取りこぼさない
     QMetaObject::invokeMethod(this, &MpvPlayer::processEvents, Qt::QueuedConnection);
@@ -174,7 +187,7 @@ void MpvPlayer::openPart(const QString &path, double gain, double start, double 
     const Part part{start, end};
     if (part != m_part)
         m_advancedTo.clear(); // 同じファイルの、別の曲
-    const QString file = QFileInfo(path).absoluteFilePath();
+    const QString file = Remote::direct(path) ? path : QFileInfo(path).absoluteFilePath();
     const bool playing = m_advancedTo == file;
     m_wanted = part;
     openPath(path, false, gain);
@@ -195,6 +208,14 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
         return;
     }
 
+    if (Remote::direct(path)) {
+        if (std::exchange(m_advancedTo, {}) != path || paused)
+            load(path, {}, paused, gain, start);
+        else
+            setError({}); // もう鳴り始めている
+        update(m_name, Remote::name(path), &MpvPlayer::nameChanged);
+        return;
+    }
     const QFileInfo info(path);
     if (!info.exists()) {
         setError(tr("見つかりません"));
@@ -215,6 +236,13 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
     update(m_name, info.fileName(), &MpvPlayer::nameChanged);
 }
 
+namespace {
+QByteArray nameFor(const QString &path)
+{
+    return SmbStream::handles(path) ? SmbStream::target(path) : QFile::encodeName(path);
+}
+} // namespace
+
 void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain, double start)
 {
     setError({});
@@ -223,6 +251,14 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     m_endKept = false;
     m_tracksDue = 0;
     m_file = discDevice.isEmpty() ? target : QString();
+    m_gain = gain;
+    m_away = discDevice.isEmpty() && Remote::away(target);
+    m_relinking.stop();
+    m_relinkPlays = false;
+    m_lostTries = 0;
+    m_waiting = false;
+    emit waitingChanged();
+    update(m_ahead, 0.0, &MpvPlayer::aheadChanged);
     m_addedSubtitles.clear();
     m_sectionTarget = -1;
     stopLoop();
@@ -243,7 +279,7 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     m_part = m_wanted;
     updateTimes();
     const Part range = start > 0 ? Part{start, 0} : m_part;
-    command({"loadfile", QFile::encodeName(target), "replace", "-1", fileOptions(gain, range.start, range.end)});
+    command({"loadfile", nameFor(target), "replace", "-1", fileOptions(gain, range.start, range.end) + remoteOptions(target)});
 }
 
 void MpvPlayer::queuePath(const QString &path, double gain, double start, double end)
@@ -255,7 +291,8 @@ void MpvPlayer::queuePath(const QString &path, double gain, double start, double
     m_queued = !path.isEmpty();
     m_nextPart = {start, end};
     if (m_queued)
-        command({"loadfile", QFile::encodeName(path), "append", "-1", fileOptions(gain, start, end)});
+        command({"loadfile", nameFor(path), "append", "-1", fileOptions(gain, start, end) + remoteOptions(path)});
+    m_nextGain = gain;
 }
 
 void MpvPlayer::setGain(double gain)
@@ -466,11 +503,11 @@ void MpvPlayer::wake()
     const auto track = [](int number) { return number > 0 ? QByteArray::number(number) : QByteArray("no"); };
     // 終わりちょうどから始めると、絵が出ない
     const double start = m_duration > 0 ? std::min(m_restedAt, std::max(0.0, m_duration - 0.2)) : m_restedAt;
-    QByteArray options = fileOptions(0, start, 0) + ",aid=" + track(m_audioTrack);
+    QByteArray options = fileOptions(m_gain, start + m_part.start, m_part.end) + remoteOptions(m_file) + ",aid=" + track(m_audioTrack);
     // 後から足した字幕は、開いた後で足し直してから選ぶ
     if (m_addedSubtitles.isEmpty())
         options += ",sid=" + track(m_subtitle) + ",secondary-sid=" + track(m_secondSubtitle);
-    command({"loadfile", QFile::encodeName(m_file), "replace", "-1", options});
+    command({"loadfile", nameFor(m_file), "replace", "-1", options});
 }
 
 // 起こした後の仕上げ。同じファイルなので、残しておいた値がそのまま合う
@@ -483,6 +520,7 @@ void MpvPlayer::rebuilt()
         m_tracksWanted = {m_audioTrack, m_subtitle, m_secondSubtitle};
     }
     m_rest = Rest::No;
+    applyAhead();
     if (m_moving) {
         const double at = m_restedAt;
         rest();
@@ -513,6 +551,8 @@ void MpvPlayer::play()
     }
     wake();
     m_pendingPaused = false;
+    if (m_lostTries > 0)
+        m_relinkPlays = true;
     if (m_ended)
         seekTo(0);
     setFlag("pause", false);
@@ -524,6 +564,7 @@ void MpvPlayer::pause()
         return;
     m_pendingPaused = true;
     m_movingPlays = false;
+    m_relinkPlays = false;
     dropLeaving();
     setFlag("pause", true);
 }
@@ -1071,7 +1112,11 @@ void MpvPlayer::processEvents()
             m_overlapAsked = false;
             refreshEqualizer();
             char *path = mpv_get_property_string(m_core->handle(), "path");
-            m_advancedTo = path ? QFile::decodeName(path) : QString();
+            m_advancedTo = path ? SmbStream::local(QFile::decodeName(path)) : QString();
+            m_file = m_advancedTo;
+            m_gain = m_nextGain;
+            m_away = Remote::away(m_file);
+            update(m_ahead, 0.0, &MpvPlayer::aheadChanged);
             mpv_free(path);
             emit advanced();
             break;
@@ -1093,6 +1138,7 @@ void MpvPlayer::processEvents()
             const bool sound = isDisc || (track && std::strcmp(track, "no") != 0);
             mpv_free(track);
             emit opened(sound);
+            findSubtitles();
             break;
         }
         case MPV_EVENT_END_FILE: {
@@ -1109,6 +1155,13 @@ void MpvPlayer::processEvents()
 #endif
                 break; // 休ませるために止めた
             }
+            if (m_lostTries > 0 && m_lostTries < kRelinkTimes) {
+                m_rest = Rest::Resting; // まだつながらない。少し待って、もう一度
+                m_relinking.start(kRelinkTime);
+                break;
+            }
+            m_lostTries = 0;
+            emit waitingChanged();
             m_rest = Rest::No;
             update(m_loaded, false, &MpvPlayer::loadedChanged);
             if (end->reason == MPV_END_FILE_REASON_ERROR) {
@@ -1159,8 +1212,106 @@ void MpvPlayer::updateTimes()
     updateSection();
 }
 
+// ---- ネットワーク上のもの
+
+QByteArray MpvPlayer::remoteOptions(const QString &path) const
+{
+    if (!Remote::away(path))
+        return {};
+    // 確保する長さは、全体の長さが分かってから決める（applyAhead）。それまでは 30 秒分
+    const qint64 room = m_aheadMemory > 0 ? qint64(m_aheadMemory) << 20 : std::max(qint64(512) << 20, PictureCache::available() / 4);
+    const qint64 most = m_aheadMemory > 0 ? room : std::min(qint64(4) << 30, room);
+    return ",cache=yes,cache-secs=30,cache-pause-wait=3,demuxer-max-bytes=" + QByteArray::number(most)
+        + ",demuxer-max-back-bytes=" + QByteArray::number(most / 4);
+}
+
+void MpvPlayer::setAhead(int percent, int megabytes)
+{
+    m_aheadPercent = percent;
+    m_aheadMemory = megabytes; // 次に開く時から
+    applyAhead();
+}
+
+void MpvPlayer::applyAhead()
+{
+    if (!m_core || !m_away || m_fileDuration <= 0)
+        return;
+    // 短いものでも、少しの途切れは越えられるように
+    double seconds = std::max(10.0, m_fileDuration * m_aheadPercent / 100);
+    mpv_set_property_async(m_core->handle(), 0, "cache-secs", MPV_FORMAT_DOUBLE, &seconds);
+}
+
+// 終わりよりずっと手前で読めなくなったのは、終わったのではなく、切れた
+bool MpvPlayer::lostLink()
+{
+    if (!m_away || !m_eof || m_rest != Rest::No || m_fileDuration <= 0 || m_file.isEmpty())
+        return false;
+    const double end = m_part.end > 0 ? std::min(m_part.end, m_fileDuration) : m_fileDuration;
+    if (m_filePosition > end - std::max(3.0, m_fileDuration * 0.01))
+        return false;
+    m_restedAt = m_position;
+    m_relinkPlays = true;
+    m_eof = false;
+    ++m_lostTries;
+    m_rest = Rest::Resting;
+    command({"stop"});
+    m_relinking.start(kRelinkTime);
+    emit waitingChanged();
+    return true;
+}
+
+void MpvPlayer::relink()
+{
+    if (m_rest != Rest::Resting || m_lostTries == 0)
+        return;
+    ++m_lostTries;
+    if (m_relinkPlays)
+        setFlag("pause", false);
+    wake();
+}
+
+void MpvPlayer::reread()
+{
+    if (!m_core || !m_loaded || !m_away || m_rest != Rest::No || m_file.isEmpty())
+        return;
+    m_restedAt = exactPosition();
+    m_rest = Rest::Resting;
+    command({"stop"});
+    wake();
+}
+
+// 直接読んでいるものは、libmpv が隣の字幕を探せない。同じ名前のものを代わりに探す
+void MpvPlayer::findSubtitles()
+{
+    if (!SmbStream::handles(m_file) || Media::kindOfName(m_file) != MediaKind::Video)
+        return;
+    auto found = std::make_shared<QStringList>();
+    QThread *thread = QThread::create([file = m_file, found] { // 一覧の返事を待つ間、画面を止めない
+        const QFileInfo movie(file);
+        const QStringList names = movie.dir().entryList(QDir::Files, QDir::Name);
+        for (const QString &name : names) {
+            if (Media::isSubtitle(name) && (name.section(u'.', 0, -2) + u'.').startsWith(movie.completeBaseName() + u'.', Qt::CaseInsensitive))
+                *found << movie.dir().filePath(name);
+        }
+    });
+    connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+    connect(thread, &QThread::finished, this, [this, found, file = m_file] {
+        if (file != m_file || !m_loaded || m_rest != Rest::No)
+            return;
+        for (const QString &one : std::as_const(*found)) {
+            if (m_addedSubtitles.contains(one))
+                continue;
+            command({"sub-add", QFile::encodeName(one), one == found->first() ? "select" : "auto"});
+            m_addedSubtitles << one;
+        }
+    });
+    thread->start();
+}
+
 void MpvPlayer::updateEnded()
 {
+    if (lostLink())
+        return;
     // 次へ進む瞬間にも一度立つことがある。それは終わりではない。
     // 次のものを渡すのが間に合わなかった時は、最後で止まる（keep-open）ので見分けられる
     update(m_ended, m_endKept || (m_eof && (!m_queued || m_paused)), &MpvPlayer::endedChanged);
@@ -1185,10 +1336,15 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         updateEnded();
     } else if (is("time-pos")) {
         m_filePosition = number();
+        if (m_lostTries > 0 && m_filePosition - m_part.start > m_restedAt + 1) {
+            m_lostTries = 0; // 続きが流れている
+            emit waitingChanged();
+        }
         updateTimes();
         checkOverlap();
     } else if (is("duration")) {
         m_fileDuration = number();
+        applyAhead();
         updateTimes();
     } else if (is("volume")) {
         if (present && !m_leaving)
@@ -1217,6 +1373,15 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         }
     } else if (is("chapter-list")) {
         readSections();
+    } else if (is("demuxer-cache-time")) {
+        // 細かく動くので、見て分かる分だけ知らせる
+        const double to = m_away && present ? std::max(0.0, number() - m_part.start) : 0;
+        if (std::abs(to - m_ahead) > std::max(0.2, m_duration / 1000) || to == 0)
+            update(m_ahead, to, &MpvPlayer::aheadChanged);
+    } else if (is("paused-for-cache")) {
+        update(m_waiting, m_away && flag(), &MpvPlayer::waitingChanged);
+    } else if (is("cache-buffering-state")) {
+        update(m_waitingPercent, integer(), &MpvPlayer::waitingChanged);
     } else if (is("audio-delay")) {
         update(m_audioDelay, number(), &MpvPlayer::delaysChanged);
     } else if (is("sub-delay")) {

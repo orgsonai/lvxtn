@@ -8,6 +8,7 @@ Slider {
 
     property real current: 0
     property color fill: Theme.accent
+    property real ahead: 0          // ここまで確保してある。0 なら出さない
     property var marks: []         // 線に出す印: [{start, title}]
     property real loopFrom: -1      // 繰り返す範囲
     property real loopTo: -1
@@ -65,6 +66,13 @@ Slider {
             width: parent.width
             height: slider.hovered || slider.pressed ? 5 : 3
             color: Theme.line
+            Rectangle {
+                visible: slider.ahead > slider.current
+                width: Math.min(1, slider.ahead / slider.to) * parent.width
+                height: parent.height
+                color: Theme.sub
+                opacity: 0.55
+            }
             Rectangle {
                 width: slider.visualPosition * parent.width
                 height: parent.height

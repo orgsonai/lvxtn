@@ -13,6 +13,10 @@ Item {
     required property int tabId
     property real volume: 100
     property bool hardware: true
+    property int ahead: 10       // ネットワーク上のものを、全体の何 % 先まで確保するか
+    property int aheadMemory: 0
+    onAheadChanged: movie.setAhead(ahead, aheadMemory)
+    onAheadMemoryChanged: movie.setAhead(ahead, aheadMemory)
     required property var look // ImageState。拡大や回転はタブが持つ
     required property var tint // ColorState
     property bool colored: false
@@ -120,7 +124,10 @@ Item {
         movie.setLook(look.zoom, look.panPart, look.rotation, look.flipH, look.flipV)
     }
     onHardwareChanged: movie.setHardware(hardware)
-    Component.onCompleted: movie.setHardware(hardware)
+    Component.onCompleted: {
+        movie.setHardware(hardware)
+        movie.setAhead(ahead, aheadMemory)
+    }
     readonly property alias player: movie
     onVisibleChanged: {
         if (visible)

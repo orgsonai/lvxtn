@@ -8,6 +8,10 @@
         <translation>Open file</translation>
     </message>
     <message>
+        <source>ネットワークの場所を開く</source>
+        <translation>Open a network location</translation>
+    </message>
+    <message>
         <source>ディスクを開く</source>
         <translation>Open disc</translation>
     </message>
@@ -973,6 +977,14 @@
         <translation>Menu</translation>
     </message>
     <message>
+        <source>切れました。つなぎ直しています</source>
+        <translation>Connection lost. Reconnecting</translation>
+    </message>
+    <message>
+        <source>読み込み中 %1%</source>
+        <translation>Loading %1%</translation>
+    </message>
+    <message>
         <source>音楽を鳴らす: </source>
         <translation>Play music: </translation>
     </message>
@@ -1793,6 +1805,10 @@
         <translation>Up one folder</translation>
     </message>
     <message>
+        <source>ネットワークの場所を開く</source>
+        <translation>Open a network location</translation>
+    </message>
+    <message>
         <source>曲を探す</source>
         <translation>Find songs</translation>
     </message>
@@ -1807,6 +1823,10 @@
     <message>
         <source>開けるものがありません</source>
         <translation>Nothing here can be opened</translation>
+    </message>
+    <message>
+        <source>読み込んでいます</source>
+        <translation>Loading</translation>
     </message>
     <message>
         <source>新しいタブで開く</source>
@@ -1924,6 +1944,33 @@
     <message>
         <source>外す: %1</source>
         <translation>Remove: %1</translation>
+    </message>
+</context>
+<context>
+    <name>LoginStrip</name>
+    <message>
+        <source>%1 の名前かパスワードが違います。</source>
+        <translation>Wrong name or password for %1.</translation>
+    </message>
+    <message>
+        <source>%1 の名前とパスワードを入れると、先の分を速く確保できます。閉じるまでだけ覚えます。</source>
+        <translation>Enter the name and password for %1 to load ahead faster. They are kept only until you close the app.</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>パスワード</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>つなぐ</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>このまま見る</source>
+        <translation>Continue without</translation>
     </message>
 </context>
 <context>
@@ -2517,14 +2564,22 @@
     </message>
 </context>
 <context>
-    <name>PlaylistModel</name>
-    <message numerus="yes">
-        <source>ネット上の %n 曲は、読み飛ばしました。</source>
-        <translation>
-            <numerusform>Songs on the network were skipped: %n</numerusform>
-            <numerusform>Songs on the network were skipped: %n</numerusform>
-        </translation>
+    <name>PlaceBox</name>
+    <message>
+        <source>ネットワークの場所</source>
+        <translation>Network location</translation>
     </message>
+    <message>
+        <source>smb://nas/video や https://… のように書いてください</source>
+        <translation>Write it like smb://nas/video or https://…</translation>
+    </message>
+    <message>
+        <source>この場所を忘れる</source>
+        <translation>Forget this location</translation>
+    </message>
+</context>
+<context>
+    <name>PlaylistModel</name>
     <message numerus="yes">
         <source>重なっている %n 曲を選びました。</source>
         <translation>
@@ -2579,6 +2634,10 @@
     <message>
         <source>保存できませんでした: %1</source>
         <translation>Could not be saved: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>開けない場所の %n 曲は、読み飛ばしました。</source>
+        <translation><numerusform>Skipped %n song in a location that cannot be opened.</numerusform><numerusform>Skipped %n songs in locations that cannot be opened.</numerusform></translation>
     </message>
     <message>
         <source>「%1」として残しました。</source>
@@ -2941,6 +3000,38 @@
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>Start over after the last picture</translation>
+    </message>
+    <message>
+        <source>ネットワーク</source>
+        <translation>Network</translation>
+    </message>
+    <message>
+        <source>先に読んで確保しておく量</source>
+        <translation>How much to load ahead</translation>
+    </message>
+    <message>
+        <source>NAS やネット上のファイルで、今の位置から、全体のどれだけ先までを確保するか。</source>
+        <translation>For files on a NAS or the web: how far past the current position to keep loaded, as a share of the whole.</translation>
+    </message>
+    <message>
+        <source>終わりまで全部</source>
+        <translation>All the way to the end</translation>
+    </message>
+    <message>
+        <source>それに使うメモリの上限</source>
+        <translation>Memory limit for this</translation>
+    </message>
+    <message>
+        <source>割合の分が入りきらない時は、ここまでで止めます。「おまかせ」は、空いている分の 4 分の 1（最大 4 GB）です。</source>
+        <translation>Loading stops here if the share does not fit. Automatic uses a quarter of the free memory (up to 4 GB).</translation>
+    </message>
+    <message>
+        <source>ネットワーク上の動画でも、小さな絵を作る</source>
+        <translation>Make thumbnails for network videos too</translation>
+    </message>
+    <message>
+        <source>一覧の絵と、再生位置の線で指した所の絵です。そのぶん、再生に使える通信が減ります。</source>
+        <translation>For the list and for the point under the seek bar. This leaves less bandwidth for playback.</translation>
     </message>
     <message>
         <source>動画</source>
@@ -3550,10 +3641,6 @@
         <translation>Could not be read: %1</translation>
     </message>
     <message>
-        <source>開けるのは、この PC にあるファイルだけです。</source>
-        <translation>Only files on this PC can be opened.</translation>
-    </message>
-    <message>
         <source>曲を鳴らしてから、歌詞を作れます。</source>
         <translation>Play a song first, then you can time its lyrics.</translation>
     </message>
@@ -3592,6 +3679,22 @@
     <message>
         <source>中に、開ける画像がありません: %1</source>
         <translation>No pictures to open inside: %1</translation>
+    </message>
+    <message>
+        <source>この場所にはつなげません: %1</source>
+        <translation>Cannot connect to this location: %1</translation>
+    </message>
+    <message>
+        <source>つないでいます: %1</source>
+        <translation>Connecting: %1</translation>
+    </message>
+    <message>
+        <source>http で開けるのは、動画と曲だけです: %1</source>
+        <translation>Only videos and songs can be opened over http: %1</translation>
+    </message>
+    <message>
+        <source>開けない場所です。</source>
+        <translation>This location cannot be opened.</translation>
     </message>
     <message>
         <source>上限は %1 MB（4K の画像で約 %2 枚）。今は %3 枚、%4 MB。</source>

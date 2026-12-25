@@ -12,6 +12,8 @@ find_package(PkgConfig REQUIRED)
 find_package(ZLIB REQUIRED) # ZIP・CBZ の中を読む
 # 2.6 = mpv 0.42。DVD メニューの操作（discnav）に必要
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.6)
+# NAS（smb）を直接読む。無ければ、つないであるフォルダの側から読む
+pkg_check_modules(SMB IMPORTED_TARGET smbclient)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -36,6 +38,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Power.cpp src/core/Power.h
     src/core/ReadAhead.cpp src/core/ReadAhead.h
     src/core/Relocate.cpp src/core/Relocate.h
+    src/core/Remote.cpp src/core/Remote.h
     src/core/ScreenProfile.cpp src/core/ScreenProfile.h
     src/core/SectionSearch.cpp src/core/SectionSearch.h
     src/core/Sections.cpp src/core/Sections.h
@@ -86,16 +89,19 @@ qt_add_qml_module(lvxtn
         src/player/PhotoCanvas.cpp src/player/PhotoCanvas.h
         src/player/PictureProvider.cpp src/player/PictureProvider.h
         src/player/Snapshot.cpp src/player/Snapshot.h
+        src/player/SmbStream.cpp src/player/SmbStream.h
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
         src/desktop/OneWindow.cpp src/desktop/OneWindow.h
+        src/desktop/Shares.cpp src/desktop/Shares.h
+        src/desktop/NasLogin.cpp src/desktop/NasLogin.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
         src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
-        src/ui/PaneTabs.qml src/ui/QueuePane.qml
+        src/ui/PaneTabs.qml src/ui/QueuePane.qml src/ui/PlaceBox.qml src/ui/LoginStrip.qml
         src/ui/Theme.qml
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
@@ -113,6 +119,10 @@ target_include_directories(lvxtn PRIVATE src/player src/desktop)
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}" LVXTN_APP_ID="${LVXTN_APP_ID}")
 target_link_libraries(lvxtn PRIVATE
     lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL Qt6::DBus PkgConfig::MPV)
+if(SMB_FOUND)
+    target_link_libraries(lvxtn PRIVATE PkgConfig::SMB)
+    target_compile_definitions(lvxtn PRIVATE LVXTN_SMB)
+endif()
 install(TARGETS lvxtn)
 
 # 画像の AI。ncnn（Vulkan 付き）がある時だけ作る。無くても、ほかの機能は変わらない
@@ -131,7 +141,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

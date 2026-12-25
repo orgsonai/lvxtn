@@ -63,7 +63,7 @@ private slots:
     {
         int skipped = 0;
         const auto entries = M3u::parse(QStringLiteral("#EXTM3U\r\n#EXTINF:250,誰か - 朝\r\n朝.flac\r\n\r\n"
-                                                       "http://example.com/x.mp3\r\n/音/夜.mp3\r\n"
+                                                       "rtsp://example.com/x.mp3\r\n/音/夜.mp3\r\n"
                                                        "file:///%E9%9F%B3/a%20b.mp3\r\n../隣/c.mp3\r\n"),
                                         QStringLiteral("/曲"), &skipped);
         QCOMPARE(skipped, 1);

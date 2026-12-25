@@ -44,6 +44,7 @@ QList<Actions::Action> Actions::defaults()
 
     return {
         {text("file.open"), tr("ファイルを開く"), Common, {key(Qt::Key_O, ctrl)}},
+        {text("file.openPlace"), tr("ネットワークの場所を開く"), Common, {key(Qt::Key_L, ctrl)}},
         {text("file.openDisc"), tr("ディスクを開く"), Common, {key(Qt::Key_D, ctrl)}},
         {text("play.toggle"), tr("再生 / 一時停止"), Common, {key(Qt::Key_Space)}},
         {text("play.repeat"), tr("リピートを入れる / 切る"), Common, {key(Qt::Key_B)}},

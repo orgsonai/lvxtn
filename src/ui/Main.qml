@@ -198,6 +198,10 @@ ApplicationWindow {
         }
         switch (action) {
         case "file.open": fileDialog.open(); break
+        case "file.openPlace":
+            showList(false)
+            pane.askPlace()
+            break
         case "file.openDisc": core.open("/dev/sr0"); break
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
@@ -581,7 +585,7 @@ ApplicationWindow {
     // ほかのアプリから頼まれた。空なら、窓を前に出すだけ
     function openOutside(paths) {
         if (paths.length > 0)
-            core.openUrls(paths.map(p => "file://" + p.split("/").map(encodeURIComponent).join("/")),
+            core.openUrls(paths.map(p => /^[a-z][a-z0-9+.-]*:\/\//i.test(p) ? p : "file://" + p.split("/").map(encodeURIComponent).join("/")),
                           prefs["open.outside"] === "tab" && core.path !== "")
         if (visibility === Window.Minimized)
             show()
@@ -751,6 +755,10 @@ ApplicationWindow {
     }
     MusicPlayer {
         id: music
+        readonly property int netAhead: window.prefs["net.ahead"]
+        readonly property int netMemory: window.prefs["net.memory"]
+        onNetAheadChanged: setAhead(netAhead, netMemory)
+        onNetMemoryChanged: setAhead(netAhead, netMemory)
         onEndedChanged: {
             if (ended)
                 core.musicEnded()
@@ -1002,6 +1010,8 @@ ApplicationWindow {
                                 tabId: tab.tabId
                                 volume: tab.split === 0 || !tab.shown || window.heardId === 0 || window.heardId === tab.tabId ? window.loudness : 0
                                 hardware: window.prefs["video.hardware"]
+                                ahead: window.prefs["net.ahead"]
+                                aheadMemory: window.prefs["net.memory"]
                                 subtitleFont: window.prefs["subtitle.font"]
                                 keepPitch: window.prefs["video.keepPitch"]
                                 enhance: window.prefs["video.enhance"]
@@ -1634,6 +1644,23 @@ ApplicationWindow {
             TapHandler { onTapped: core.message = "" }
         }
 
+        LoginStrip {
+            id: login
+            anchors.left: screen.left
+            anchors.right: screen.right
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height - stage.floor
+            onAnswered: (host, user, password) => {
+                nas.answer(host, user, password)
+                window.barPlayer?.reread()
+            }
+            onDone: stage.forceActiveFocus()
+        }
+        NasLogin {
+            id: nas
+            onWanted: (host, user, again) => login.ask(host, user, again)
+        }
+
         // 変換の途中で閉じようとした時の確認。変換が終われば消える
         Rectangle {
             id: leave
@@ -1711,7 +1738,7 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             player: window.barPlayer
             isVideo: core.barIsVideo
-            peekPath: core.barIsVideo && window.prefs["video.peek"] ? core.path : ""
+            peekPath: core.barIsVideo && window.prefs["video.peek"] && (window.prefs["net.pictures"] || !core.isAway(core.path)) ? core.path : ""
             title: core.barIsVideo ? core.title : core.musicTitle
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying

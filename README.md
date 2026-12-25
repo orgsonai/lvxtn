@@ -27,6 +27,7 @@
 - プレイリストをまとめて変換（FLAC・ALAC・WAV・Opus・MP3・AAC・Vorbis）。動画は動画のままでも、音だけでも変換できる。元のファイルには書きません
 - 日本語と英語。設定で選べる
 - 設定の画面と、キー・マウスの割り当て。設定はファイルに書き出して、別の PC で読み込める
+- NAS（`smb://`・`sftp://` など）と `https://` のファイルを開く（`Ctrl+L`）。今の位置から決めた割合だけ先を、いつも確保しておく。つなぐのは自分で開いた場所だけで、パスワードはファイルに残さない
 - ZIP・CBZ をフォルダのように開く。2 枚を並べた見開き（`W`）と、右から左へのめくり（`Shift+W`）
 - モニターの色のファイル（ICC）と、ほかのアプリの音と混ぜない出し方も選べる
 - 小さい動画と画像を、AI で細かく描き直して見る（最初は切。`H` で入れる）。インターネットには接続せず、この PC の中だけで計算する。動画は「まとめて変換」でファイルにも残せる
@@ -40,7 +41,7 @@
 Qt 6.8 以上、libmpv 0.42 以上、FFmpeg（`ffmpeg` と `ffprobe`）、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -48,7 +49,7 @@ ctest --test-dir build --output-on-failure
 sudo cmake --install build         # メニューと「このアプリで開く」に出したい時
 ```
 
-動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。
+動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。`smbclient` が無い時は、NAS をフォルダ越しに読みます。
 
 ### Arch Linux のパッケージ
 

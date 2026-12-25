@@ -32,6 +32,7 @@ public:
 
     static QString key(const QString &path); // 中身が替わったら、別のものとして扱う
     static QSize sizeOf(const QString &path); // 向きを直した後の大きさ。中身は読まない。分からなければ空
+    static qint64 available(); // 空いているメモリ。分からなければ 0
     static qint64 defaultMemory(); // 空きの 4 分の 1、最大 2 GB
 
     std::pair<int, qint64> used() const; // 持っている枚数とバイト

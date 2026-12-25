@@ -77,6 +77,12 @@ const QList<Item> &table()
          {{QStringLiteral("name"), Preferences::tr("一覧の順")}, {QStringLiteral("shuffle"), Preferences::tr("混ぜる")}}},
         {"slideshow.repeat", Preferences::tr("画像"), Preferences::tr("最後まで来たら、最初から繰り返す"), "", true, {}},
 
+        {"net.ahead", Preferences::tr("ネットワーク"), Preferences::tr("先に読んで確保しておく量"), Preferences::tr("NAS やネット上のファイルで、今の位置から、全体のどれだけ先までを確保するか。"), 10,
+         {{2, "2%"}, {5, "5%"}, {10, "10%"}, {20, "20%"}, {50, "50%"}, {100, Preferences::tr("終わりまで全部")}}},
+        {"net.memory", Preferences::tr("ネットワーク"), Preferences::tr("それに使うメモリの上限"), Preferences::tr("割合の分が入りきらない時は、ここまでで止めます。「おまかせ」は、空いている分の 4 分の 1（最大 4 GB）です。"), 0,
+         {{0, Preferences::tr("おまかせ")}, {512, "512 MB"}, {1024, "1 GB"}, {2048, "2 GB"}, {4096, "4 GB"}, {8192, "8 GB"}}},
+        {"net.pictures", Preferences::tr("ネットワーク"), Preferences::tr("ネットワーク上の動画でも、小さな絵を作る"), Preferences::tr("一覧の絵と、再生位置の線で指した所の絵です。そのぶん、再生に使える通信が減ります。"), false, {}},
+
         {"video.afterEnd", Preferences::tr("動画"), Preferences::tr("動画が終わったら"), "", QStringLiteral("stop"),
          {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")}}},
         {"play.repeat", Preferences::tr("動画"), Preferences::tr("リピート"), Preferences::tr("最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。"), false, {}},
