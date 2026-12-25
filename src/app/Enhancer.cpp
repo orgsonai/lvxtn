@@ -1,6 +1,7 @@
 #include "Enhancer.h"
 
 #include "Book.h"
+#include "PhotoFile.h"
 #include "PictureCache.h"
 #include "ReadAhead.h"
 #include "Spread.h"
@@ -12,7 +13,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QImageReader>
 #include <QProcess>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -38,12 +38,8 @@ QString modelFolder()
 
 QSize sizeOf(const QString &path)
 {
-    if (Spread::split(path).size() == 1 && Book::of(path).isEmpty()) {
-        QImageReader reader(path);
-        reader.setDecideFormatFromContent(true);
-        if (reader.supportsAnimation() && reader.imageCount() != 1)
-            return {}; // 動く画像は、そのまま出す
-    }
+    if (Spread::split(path).size() == 1 && PhotoFile::animated(path))
+        return {}; // 動く画像は、そのまま出す
     return PictureCache::sizeOf(path);
 }
 

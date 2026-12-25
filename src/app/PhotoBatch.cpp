@@ -1,5 +1,6 @@
 #include "PhotoBatch.h"
 
+#include "Book.h"
 #include "PhotoFile.h"
 
 #include <QDir>
@@ -59,11 +60,18 @@ bool PhotoBatch::start(const QStringList &files, const QJsonObject &wanted, cons
     QSet<QString> taken; // これから作る名前。まだファイルが無いので、自分で覚えて重ならないようにする
     for (const QString &source : files) {
         const QFileInfo file(source);
-        const QDir dir(m_folder.isEmpty() ? file.absolutePath() : m_folder);
+        // ZIP の中の画像は、ZIP の隣にフォルダを作って入れる。何百枚もあるので、隣にそのまま並べると困る
+        const QString book = Book::of(source);
+        const QFileInfo bookFile(book);
+        const QDir dir(!m_folder.isEmpty() ? m_folder
+                       : book.isEmpty()    ? file.absolutePath()
+                                           : bookFile.dir().absoluteFilePath(tr("%1 編集").arg(bookFile.completeBaseName())));
         const PhotoFile::Options how = PhotoFile::options(options, source);
         // 元の隣に作る時は、元と見分けられる名前にする
         const bool beside = dir.absolutePath() == file.absolutePath();
-        const QString base = beside ? tr("%1 編集").arg(file.completeBaseName()) : file.completeBaseName();
+        // 本の中のフォルダが違えば、同じ名前の画像がある。フォルダの名前も付けて、並び順を保つ
+        const QString inner = book.isEmpty() ? QString() : source.mid(book.size() + 1).section(QLatin1Char('/'), 0, -2).replace(QLatin1Char('/'), QLatin1Char(' '));
+        const QString base = !inner.isEmpty() ? inner + QLatin1Char(' ') + file.completeBaseName() : beside ? tr("%1 編集").arg(file.completeBaseName()) : file.completeBaseName();
         const QString suffix = PhotoFile::suffixOf(how.format);
         QString target = dir.absoluteFilePath(base + QLatin1Char('.') + suffix);
         for (int i = 2; taken.contains(target) || QFileInfo::exists(target); ++i)
@@ -80,6 +88,8 @@ bool PhotoBatch::start(const QStringList &files, const QJsonObject &wanted, cons
                 const QByteArray out = PhotoFile::make(source, edit, how, &error);
                 if (*stopped)
                     return;
+                if (!out.isEmpty())
+                    QDir().mkpath(QFileInfo(target).absolutePath());
                 QSaveFile save(target);
                 if (!out.isEmpty() && (!save.open(QIODevice::WriteOnly) || save.write(out) != out.size() || !save.commit()))
                     error = save.errorString();

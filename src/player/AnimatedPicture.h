@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Apng.h"
+#include "Book.h"
 
 #include <QImage>
 #include <QImageReader>
@@ -65,7 +66,7 @@ private:
     void advance();
 
     QUrl m_source;
-    std::unique_ptr<QImageReader> m_reader;
+    std::unique_ptr<Book::Reader> m_reader;
     std::unique_ptr<Apng> m_png; // 動く PNG の時は、m_reader の代わりにこちら
     int m_next = 0; // 次に読むコマ
     QMap<int, Frame> m_frames;

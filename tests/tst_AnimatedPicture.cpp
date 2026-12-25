@@ -1,4 +1,5 @@
 #include "AnimatedPicture.h"
+#include "Zip.h"
 
 #include <QBuffer>
 #include <QDir>
@@ -29,6 +30,45 @@ private slots:
                                         QStringLiteral("-frames:v"), one ? QStringLiteral("1") : QStringLiteral("8"),
                                         m_dir.filePath(QString::fromUtf8(name))}),
                      0);
+        }
+    }
+
+    // ZIP の中でも、同じように動く
+    void movesInABook()
+    {
+        const QString apng = m_dir.filePath(QStringLiteral("動く.png"));
+        const QString still = m_dir.filePath(QStringLiteral("一枚.png"));
+        const QString webp = m_dir.filePath(QStringLiteral("動く.webp"));
+        const QString stillWebp = m_dir.filePath(QStringLiteral("一枚.webp"));
+        const QStringList from{"-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=64x48:r=20", "-frames:v"};
+        QCOMPARE(QProcess::execute("ffmpeg", from + QStringList{"5", "-f", "apng", apng}), 0);
+        QCOMPARE(QProcess::execute("ffmpeg", from + QStringList{"1", still}), 0);
+        QCOMPARE(QProcess::execute("ffmpeg", from + QStringList{"5", "-c:v", "libwebp_anim", webp}), 0);
+        QCOMPARE(QProcess::execute("ffmpeg", from + QStringList{"1", stillWebp}), 0);
+        const auto bytes = [](const QString &path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        const QString book = m_dir.filePath(QStringLiteral("本.cbz"));
+        QVERIFY(writeZip(book, {{"a.gif", bytes(m_dir.filePath("動く.gif"))}, {"b.gif", bytes(m_dir.filePath("一枚.gif"))},
+                                {"c.png", bytes(apng)}, {"d.png", bytes(still)}, {"e.webp", bytes(webp)}, {"f.webp", bytes(stillWebp)}}));
+        const auto inside = [&](const char *name) { return QUrl::fromLocalFile(book + '/' + QLatin1String(name)); };
+        for (const char *name : {"b.gif", "d.png", "f.webp"})
+            QVERIFY2(!AnimatedPicture::moves(inside(name)), name);
+        for (const auto &[name, file] : {std::pair("a.gif", "動く.gif"), std::pair("c.png", "動く.png"), std::pair("e.webp", "動く.webp")}) {
+            AnimatedPicture plain; // ふつうのファイルで開いた時と同じになる
+            plain.setSource(url(QString::fromUtf8(file)));
+            plain.step(-1);
+            QVERIFY(plain.frame() > 0);
+            QVERIFY2(AnimatedPicture::moves(inside(name)), name);
+            AnimatedPicture p;
+            QSignalSpy ready(&p, &AnimatedPicture::ready);
+            p.setSource(inside(name));
+            QCOMPARE(ready.count(), 1);
+            QCOMPARE(ready.first().first().toSize(), QSize(64, 48));
+            QVERIFY(p.playing());
+            p.step(-1); // 最後のコマ
+            QCOMPARE(p.frame(), plain.frame());
         }
     }
 

@@ -250,6 +250,27 @@ QByteArray read(const QString &path, qint64 most)
     return inflated(packed, size, whole);
 }
 
+std::unique_ptr<QIODevice> open(const QString &path)
+{
+    if (of(path).isEmpty()) {
+        auto file = std::make_unique<QFile>(path);
+        return file->open(QIODevice::ReadOnly) ? std::move(file) : nullptr;
+    }
+    const QByteArray data = read(path);
+    if (data.isEmpty())
+        return nullptr;
+    auto buffer = std::make_unique<QBuffer>();
+    buffer->setData(data);
+    buffer->open(QIODevice::ReadOnly);
+    return buffer;
+}
+
+QString fileOf(const QString &path)
+{
+    const QString book = of(path);
+    return book.isEmpty() ? path : book;
+}
+
 Reader::Reader(const QString &path, bool headOnly)
 {
     if (of(path).isEmpty()) {

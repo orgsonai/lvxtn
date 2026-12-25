@@ -155,7 +155,8 @@ Rectangle {
                             anchors.fill: parent
                             anchors.margins: 6
                             anchors.bottomMargin: 28
-                            source: "file://" + encodeURI(cell.modelData).replace(/#/g, "%23").replace(/\?/g, "%3F")
+                            source: view.session.folder.packed ? "image://inside/" + encodeURIComponent(cell.modelData)
+                                    : "file://" + encodeURI(cell.modelData).replace(/#/g, "%23").replace(/\?/g, "%3F")
                             sourceSize.width: 260
                             asynchronous: true
                             autoTransform: true
@@ -293,13 +294,13 @@ Rectangle {
                             Label { text: qsTr("置く場所") }
                             FlatButton {
                                 Layout.fillWidth: true
-                                text: String(view.folder) ? decodeURIComponent(String(view.folder).split("/").pop()) : qsTr("元の画像の隣")
+                                text: String(view.folder) ? decodeURIComponent(String(view.folder).split("/").pop()) : view.session.folder.packed ? qsTr("ZIP の隣のフォルダ") : qsTr("元の画像の隣")
                                 Accessible.name: qsTr("出来上がりを置くフォルダ")
                                 onClicked: place.open()
                             }
                             FlatButton {
                                 visible: String(view.folder) !== ""
-                                text: qsTr("元の画像の隣に戻す")
+                                text: view.session.folder.packed ? qsTr("ZIP の隣に戻す") : qsTr("元の画像の隣に戻す")
                                 glyph: "M7 7l10 10M17 7L7 17"
                                 onClicked: view.folder = ""
                             }

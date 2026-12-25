@@ -150,18 +150,10 @@ ApplicationWindow {
         case "making.save": lyricPane.save(); break
         case "making.close": lyricPane.leave(); break
         case "image.batch":
-            if (core.folder.packed) {
-                core.message = qsTr("ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。")
-                break
-            }
             batching = true
             photos.begin(core.photo.record(), core.path)
             break
         case "edit.open":
-            if (core.packed) {
-                core.message = qsTr("ZIP の中の画像は、変えられません。取り出したフォルダを開いてください。")
-                break
-            }
             if (animation)
                 core.message = qsTr("動く画像は、最初の 1 枚だけを編集します。")
             slideTab = -1

@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <memory>
+
 // ZIP・CBZ の中の画像を、フォルダの中のファイルのように扱う。
 // 中の画像の場所は「/本/巻1.cbz/01/003.jpg」のように書く。取り出したものをディスクには置かない
 namespace Book {
@@ -20,6 +22,11 @@ QString folderOf(const QString &path); // 中の画像なら本、ふつうの�
 bool exists(const QString &path); // ふつうのファイルでも使える
 // 中の画像 1 枚。most を渡すと、頭のそれだけ。壊れていれば空
 QByteArray read(const QString &path, qint64 most = 0);
+
+// ふつうのファイルでも、中の画像でも、開いて返す。だめなら空
+std::unique_ptr<QIODevice> open(const QString &path);
+// 中の画像なら本そのもの、ふつうのファイルならそのファイル。日時や書けるかを知りたい時に
+QString fileOf(const QString &path);
 
 // ふつうのファイルでも、中の画像でも開ける QImageReader
 class Reader

@@ -100,7 +100,7 @@ public:
     Q_INVOKABLE void makeLyrics();
     PhotoBatch *photoBatch() { return &m_photoBatch; }
     // 今の一覧の画像。ZIP・CBZ の中のものは、書き出し元にできないので入れない
-    Q_INVOKABLE QStringList images() const { return m_folder.packed() ? QStringList() : m_folder.shown(MediaKind::Image); }
+    Q_INVOKABLE QStringList images() const { return m_folder.shown(MediaKind::Image); }
     PhotoEditor *photo() { return &m_photo; }
     SectionBook *sections() { return &m_sections; }
     bool hasMusic() const { return m_state.hasMusic; }

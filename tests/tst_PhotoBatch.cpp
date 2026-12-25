@@ -1,5 +1,7 @@
 #include "PhotoBatch.h"
+#include "Zip.h"
 
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -70,6 +72,39 @@ private slots:
         QTRY_VERIFY(!batch.running());
         QCOMPARE(batch.problems(), QStringList());
         QVERIFY(QFile::exists(dir.filePath("海 編集.webp")) && QFile::exists(dir.filePath("海 編集 (2).webp")));
+    }
+
+    // ZIP の中の画像は、ZIP の隣のフォルダへ。章が違う同じ名前も、並び順のまま残る
+    void picturesInABook()
+    {
+        QTemporaryDir dir;
+        const auto png = [](QColor color) {
+            QImage image(40, 60, QImage::Format_RGB32);
+            image.fill(color);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        const QString book = dir.filePath("巻1.cbz");
+        QVERIFY(writeZip(book, {{"01/1.png", png(Qt::red)}, {"02/1.png", png(Qt::blue)}}));
+        QFile before(book);
+        QVERIFY(before.open(QIODevice::ReadOnly));
+        const QByteArray whole = before.readAll();
+        PhotoEdit edit;
+        edit.turns = 1;
+        PhotoBatch batch;
+        QVERIFY(batch.start({book + "/01/1.png", book + "/02/1.png"}, edit.toJson(), {"turn"}, {}));
+        QTRY_VERIFY(!batch.running());
+        QCOMPARE(batch.problems(), QStringList());
+        const QDir out(dir.filePath("巻1 編集"));
+        QCOMPARE(out.entryList(QDir::Files), (QStringList{"01 1.png", "02 1.png"}));
+        const QImage made(out.filePath("02 1.png"));
+        QCOMPARE(made.size(), QSize(60, 40));
+        QCOMPARE(made.pixelColor(5, 5), QColor(Qt::blue));
+        before.seek(0);
+        QCOMPARE(before.readAll(), whole); // ZIP は変わらない
     }
 
     void stops()

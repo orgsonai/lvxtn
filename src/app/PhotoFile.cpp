@@ -1,11 +1,11 @@
 #include "PhotoFile.h"
 
 #include "Apng.h"
+#include "Book.h"
 
 #include <QBuffer>
 #include <QColorSpace>
 #include <QCoreApplication>
-#include <QFile>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QPainter>
@@ -37,19 +37,18 @@ QByteArray encode(QImage image, const QString &format, int quality)
 
 QImage PhotoFile::load(const QString &path, QString *error)
 {
-    QImageReader reader(path);
-    reader.setAutoTransform(true);
-    reader.setDecideFormatFromContent(true);
-    const QImage image = reader.read();
+    Book::Reader reader(path);
+    reader->setAutoTransform(true);
+    const QImage image = reader->read();
     if (image.isNull() && error)
-        *error = reader.errorString();
+        *error = reader->errorString();
     return image;
 }
 
 QByteArray PhotoFile::readAll(const QString &path)
 {
-    QFile in(path);
-    return in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+    const auto in = Book::open(path);
+    return in ? in->readAll() : QByteArray();
 }
 
 QString PhotoFile::suffixOf(const QString &format)
@@ -61,14 +60,21 @@ bool PhotoFile::animated(const QString &path)
 {
     if (Apng::moves(path))
         return true;
-    QImageReader reader(path);
-    reader.setDecideFormatFromContent(true);
-    return reader.supportsAnimation() && reader.imageCount() > 1;
+    if (!Book::of(path).isEmpty()) {
+        // めくるたびに調べるので、本の中では全部取り出して数えるのを、動くことのある形式だけにする
+        const QByteArray head = Book::read(path, 32);
+        const bool gif = head.startsWith("GIF8");
+        const bool webp = head.startsWith("RIFF") && head.mid(8, 8) == "WEBPVP8X" && head.size() > 20 && (head[20] & 0x02);
+        if (!gif && !webp)
+            return false;
+    }
+    Book::Reader reader(path);
+    return reader->supportsAnimation() && reader->imageCount() > 1;
 }
 
 QString PhotoFile::formatFor(const QString &source, const QString &wanted)
 {
-    QString format = wanted.isEmpty() ? QString::fromLatin1(QImageReader::imageFormat(source)) : wanted;
+    QString format = wanted.isEmpty() ? QString::fromLatin1(Book::Reader(source)->format()) : wanted;
     if (format == QLatin1String("jpg"))
         format = QStringLiteral("jpeg");
     static const QStringList known{QStringLiteral("jpeg"), QStringLiteral("png"), QStringLiteral("webp"), QStringLiteral("avif"),

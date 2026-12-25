@@ -1,5 +1,7 @@
 #include "Apng.h"
 
+#include "Book.h"
+
 #include <QColorSpace>
 #include <QPainter>
 #include <QtEndian>
@@ -51,7 +53,7 @@ QByteArray chunk(const char *type, const QByteArray &data)
 
 // 区切りを 1 つずつ渡す。偽を返したら止まる
 template<typename Visit>
-void eachChunk(QFile &file, Visit visit)
+void eachChunk(QIODevice &file, Visit visit)
 {
     if (file.read(8) != kSignature)
         return;
@@ -70,22 +72,31 @@ void eachChunk(QFile &file, Visit visit)
 
 bool Apng::moves(const QString &path)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
+    std::unique_ptr<QIODevice> file;
+    if (Book::of(path).isEmpty()) {
+        file = Book::open(path);
+    } else {
+        // めくるたびに調べるので、大きな絵を全部は取り出さない。印は絵のデータより前にある
+        auto head = std::make_unique<QBuffer>();
+        head->setData(Book::read(path, 256 * 1024));
+        head->open(QIODevice::ReadOnly);
+        file = std::move(head);
+    }
+    if (!file)
         return false;
     bool found = false;
-    eachChunk(file, [&](const QByteArray &type, qint64, qint64 size) {
+    eachChunk(*file, [&](const QByteArray &type, qint64, qint64 size) {
         if (type == "acTL" && size == 8)
-            found = number(file.read(8), 0) > 1;
+            found = number(file->read(8), 0) > 1;
         return !found && type != "IDAT";
     });
     return found;
 }
 
 Apng::Apng(const QString &path)
-    : m_file(path)
+    : m_file(Book::open(path))
 {
-    if (m_file.open(QIODevice::ReadOnly))
+    if (m_file)
         scan();
 }
 
@@ -93,9 +104,9 @@ void Apng::scan()
 {
     QRect whole;
     bool started = false; // 最初の fcTL より前の絵は、動かせないアプリのための 1 枚
-    eachChunk(m_file, [&](const QByteArray &type, qint64 at, qint64 size) {
+    eachChunk(*m_file, [&](const QByteArray &type, qint64 at, qint64 size) {
         if (type == "IHDR") {
-            m_header = m_file.read(size);
+            m_header = m_file->read(size);
             if (size != 13)
                 return false;
             const quint32 w = number(m_header, 0), h = number(m_header, 4);
@@ -105,7 +116,7 @@ void Apng::scan()
         } else if (whole.isEmpty()) {
             return false;
         } else if (type == "fcTL") {
-            const QByteArray c = m_file.read(size);
+            const QByteArray c = m_file->read(size);
             if (size != 26)
                 return false;
             const quint32 w = number(c, 4), h = number(c, 8), x = number(c, 12), y = number(c, 16);
@@ -129,7 +140,7 @@ void Apng::scan()
             if (started && size > 4)
                 m_frames.last().parts << Part{at + 4, size - 4}; // 頭の 4 つは通し番号
         } else if (type != "acTL" && type != "IEND" && !started && m_common.size() + size < kLargestCommon) {
-            m_common += chunk(type.constData(), m_file.read(size));
+            m_common += chunk(type.constData(), m_file->read(size));
         }
         return type != "IEND";
     });
@@ -142,9 +153,9 @@ QImage Apng::picture(const Frame &frame)
     QByteArray png = kSignature + chunk("IHDR", bytesOf(quint32(frame.rect.width())) + bytesOf(quint32(frame.rect.height())) + m_header.mid(8))
         + m_common;
     for (const Part &part : frame.parts) {
-        if (!m_file.seek(part.at))
+        if (!m_file->seek(part.at))
             return {};
-        png += chunk("IDAT", m_file.read(part.size));
+        png += chunk("IDAT", m_file->read(part.size));
     }
     return QImage::fromData(png + chunk("IEND", {}), "PNG");
 }

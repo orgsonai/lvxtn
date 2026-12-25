@@ -1,5 +1,7 @@
 #include "AnimatedPicture.h"
 
+#include "PhotoFile.h"
+
 #include <QQuickWindow>
 #include <QSGImageNode>
 #include <QSGTexture>
@@ -19,13 +21,7 @@ AnimatedPicture::AnimatedPicture(QQuickItem *parent)
 
 bool AnimatedPicture::moves(const QUrl &url)
 {
-    if (!url.isLocalFile())
-        return false; // まだ何も決まっていない
-    if (Apng::moves(url.toLocalFile()))
-        return true;
-    QImageReader reader(url.toLocalFile());
-    reader.setDecideFormatFromContent(true);
-    return reader.supportsAnimation() && reader.imageCount() > 1;
+    return url.isLocalFile() && PhotoFile::animated(url.toLocalFile()); // 空なら、まだ何も決まっていない
 }
 
 void AnimatedPicture::setSource(const QUrl &source)
@@ -43,9 +39,7 @@ void AnimatedPicture::setSource(const QUrl &source)
     if (Apng::moves(source.toLocalFile())) {
         m_count = Apng(source.toLocalFile()).count();
     } else if (!source.isEmpty()) {
-        QImageReader counter(source.toLocalFile());
-        counter.setDecideFormatFromContent(true);
-        m_count = counter.imageCount();
+        m_count = Book::Reader(source.toLocalFile())->imageCount();
     }
     emit sourceChanged();
     emit frameChanged();
@@ -69,17 +63,16 @@ bool AnimatedPicture::readNext()
             m_png = std::make_unique<Apng>(m_source.toLocalFile());
     }
     if (!m_reader && !m_png) {
-        m_reader = std::make_unique<QImageReader>(m_source.toLocalFile());
-        m_reader->setDecideFormatFromContent(true);
+        m_reader = std::make_unique<Book::Reader>(m_source.toLocalFile());
     }
     Frame frame;
     int delay = 0;
-    if (!(m_png ? m_png->read(&frame.image, &delay) : m_reader->read(&frame.image))) {
+    if (!(m_png ? m_png->read(&frame.image, &delay) : (*m_reader)->read(&frame.image))) {
         restart();
         return false;
     }
     if (m_reader)
-        delay = m_reader->nextImageDelay();
+        delay = (*m_reader)->nextImageDelay();
     frame.delay = delay > 10 ? delay : 100; // 0 や 1 と書いてあるものは、ブラウザと同じ 0.1 秒にする
     const int number = m_next++;
     if (!m_frames.contains(number)) {

@@ -1,17 +1,20 @@
 #pragma once
 
 #include <QByteArray>
-#include <QFile>
+#include <QIODevice>
 #include <QImage>
 #include <QList>
 #include <QRect>
+#include <QString>
+
+#include <memory>
 
 // 動く PNG（APNG）を頭から順に読む。Qt の PNG の部品は 1 枚目しか読まないので、
 // コマごとに普通の PNG へ組み直して Qt に渡し、重ね合わせはここでする
 class Apng
 {
 public:
-    static bool moves(const QString &path); // 絵のデータの手前までしか読まない
+    static bool moves(const QString &path); // 絵のデータの手前までしか読まない。ZIP の中の画像でもよい
 
     explicit Apng(const QString &path);
     int count() const { return int(m_frames.size()); } // 読めないファイルなら 0
@@ -33,7 +36,7 @@ private:
     void scan();
     QImage picture(const Frame &frame);
 
-    QFile m_file;
+    std::unique_ptr<QIODevice> m_file; // 開けなければ空
     QByteArray m_header; // IHDR の中身
     QByteArray m_common; // 色の表など、どのコマにも要るもの
     QList<Frame> m_frames;

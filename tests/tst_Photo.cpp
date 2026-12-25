@@ -1,7 +1,9 @@
+#include "Zip.h"
 #include "Exif.h"
 #include "ImageState.h"
 #include "PhotoEditor.h"
 
+#include <QBuffer>
 #include <QFile>
 #include <QColorSpace>
 #include <QFileInfo>
@@ -350,6 +352,35 @@ private slots:
         QVERIFY(corners({100, 100}).save(path, "JPEG", 90));
         QVERIFY(editor(path)->untouched());
         QCOMPARE(failed.size(), 0);
+    }
+
+    // ZIP の中の画像: ZIP は変えず、隣に作る。記録は残り、上書きはできない
+    void editsInABook()
+    {
+        QTemporaryDir dir;
+        QImage image(80, 60, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        QVERIFY(buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG"));
+        const QString book = dir.filePath("巻1.zip");
+        QVERIFY(writeZip(book, {{"01/003.png", bytes}}));
+        const QString path = book + "/01/003.png";
+        PhotoEditor editor(dir.filePath("記録"));
+        QSignalSpy saved(&editor, &PhotoEditor::saved);
+        editor.open(path);
+        QTRY_VERIFY(editor.ready());
+        QVERIFY(!editor.canOverwrite());
+        editor.turn(1);
+        editor.save({});
+        QTRY_COMPARE(saved.count(), 1);
+        const QString made = saved.first().first().toString();
+        QCOMPARE(made, dir.filePath("巻1 003 編集.png"));
+        QCOMPARE(QImage(made).size(), QSize(60, 80));
+        editor.close();
+        editor.open(path); // 続きから
+        QTRY_VERIFY(editor.ready());
+        QCOMPARE(editor.edit().turns, 1);
     }
 
     void refusesSafely()

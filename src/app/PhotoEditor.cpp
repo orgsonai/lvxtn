@@ -1,5 +1,6 @@
 #include "PhotoEditor.h"
 
+#include "Book.h"
 #include "PhotoFile.h"
 
 #include <QCoreApplication>
@@ -76,8 +77,8 @@ PhotoEditor::~PhotoEditor()
 void PhotoEditor::open(const QString &path, int rotation, bool flipH, bool flipV, const QVariantMap &color)
 {
     close();
-    const QFileInfo file(path);
-    m_path = file.absoluteFilePath();
+    m_path = QFileInfo(path).absoluteFilePath();
+    const QFileInfo file(Book::fileOf(m_path)); // ZIP の中の画像なら、ZIP の日時で見分ける
     const int number = ++m_number;
 
     PhotoEdit edit;
@@ -569,7 +570,7 @@ void PhotoEditor::keep()
     if (m_edit.empty() && m_original.isEmpty()) {
         m_book.remove(m_path);
     } else {
-        const QFileInfo file(m_path);
+        const QFileInfo file(Book::fileOf(m_path));
         QJsonObject record{{QStringLiteral("edit"), m_edit.toJson()}, {QStringLiteral("stamp"), stamp(file)},
                            {QStringLiteral("bytes"), double(file.size())},
                            {QStringLiteral("when"), double(QDateTime::currentMSecsSinceEpoch())}};
@@ -645,13 +646,16 @@ QUrl PhotoEditor::suggested(const QVariantMap &options) const
     if (m_path.isEmpty())
         return {};
     const QFileInfo file(m_path);
-    QDir dir = file.dir();
+    // ZIP の中の画像は、ZIP の隣に作る。どの本のものか分かる名前にする
+    const QString book = Book::of(m_path);
+    QDir dir = book.isEmpty() ? file.dir() : QFileInfo(book).dir();
+    const QString name = book.isEmpty() ? file.completeBaseName() : QFileInfo(book).completeBaseName() + QLatin1Char(' ') + file.completeBaseName();
     if (!QFileInfo(dir.absolutePath()).isWritable()) {
         dir = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + QStringLiteral("/lvxtn"));
         dir.mkpath(QStringLiteral("."));
     }
     const QString suffix = PhotoFile::suffixOf(formatFor(options));
-    const QString base = tr("%1 編集").arg(file.completeBaseName());
+    const QString base = tr("%1 編集").arg(name);
     QString path = dir.absoluteFilePath(base + QLatin1Char('.') + suffix);
     for (int i = 2; QFileInfo::exists(path); ++i)
         path = dir.absoluteFilePath(QStringLiteral("%1 (%2).%3").arg(base).arg(i).arg(suffix));
