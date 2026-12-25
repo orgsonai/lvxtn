@@ -80,7 +80,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString playlistHome READ playlistHome CONSTANT)
 
 public:
-    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole, ApartRole, SplitRole, AreaRole };
+    enum Role { IdRole = Qt::UserRole + 1, TitleRole, KindRole, PathRole, UrlRole, PlaylistRole, SoundRole, ApartRole, SplitRole, AreaRole, FirstRole, LastRole };
 
     // dataDir はプレイリストと曲の記録の置き場。空ならいつもの場所
     explicit Session(QObject *parent = nullptr, const QString &dataDir = {});
@@ -173,6 +173,8 @@ public:
     Q_INVOKABLE void activateId(int id) { activate(rowOf(id)); }
     Q_INVOKABLE void activateNext(int step);
     Q_INVOKABLE void moveTab(int from, int to);
+    // 並べている組のタブを、隣どうしに集める。id を渡すと、組ごとそのタブの所へ移る
+    Q_INVOKABLE void gather(int id = 0);
 
     // 別の窓。タブとしては残り、画面だけがよその窓へ移る。今のタブには、別の窓のものは選ばれない
     Q_INVOKABLE void detach(); // 今のタブを別の窓へ

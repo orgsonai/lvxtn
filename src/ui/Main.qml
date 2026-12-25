@@ -117,7 +117,7 @@ ApplicationWindow {
         }
         return all
     }
-    // 画面を分けて動画を並べている時、音を出すタブ。最後に選んだ、動いている動画
+    // 並べた動画の音は、みな出す。出口が 1 つしか無い時（混ぜずに出す）だけ、最後に選んだ動いている動画に渡す
     property int heardId: 0
     property bool rolling: false // 並べた動画のどれかが動いている
     function listen() {
@@ -1010,7 +1010,7 @@ ApplicationWindow {
                                 id: film
                                 session: core
                                 tabId: tab.tabId
-                                volume: tab.split === 0 || !tab.shown || window.heardId === 0 || window.heardId === tab.tabId ? window.loudness : 0
+                                volume: window.loudness
                                 hardware: window.prefs["video.hardware"]
                                 ahead: window.prefs["net.ahead"]
                                 aheadMemory: window.prefs["net.memory"]

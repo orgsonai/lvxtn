@@ -187,6 +187,7 @@ void Session::restore(const QStringList &paths)
             }
             endResetModel();
             emit currentChanged();
+            gather(); // 前の版で、離れて残したもの
             arrive(true, 0);
         }
     }
@@ -835,7 +836,7 @@ void Session::detach()
     m_tabs[m_current].apart = true;
     activate(partner >= 0 ? partner : besideRow(m_current));
     touchTab(rowOf(now.id)); // ここで画面が移る
-    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole});
+    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole, FirstRole, LastRole});
 }
 
 void Session::attach(int id)
@@ -980,6 +981,7 @@ void Session::conceal(int id)
 
 void Session::regroup()
 {
+    gather();
     const QList<int> before = std::exchange(m_shown, {});
     const Tab now = m_tabs[m_current];
     for (const Tab &tab : std::as_const(m_tabs)) {
@@ -994,7 +996,7 @@ void Session::regroup()
         if (!m_shown.contains(id) && id != now.id)
             conceal(id);
     }
-    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole, SoundRole});
+    emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole, FirstRole, LastRole, SoundRole});
     emit splitChanged();
     restTabs();
     m_save.start();
@@ -1160,7 +1162,7 @@ void Session::close(int index)
     endRemoveRows();
     emit currentChanged();
     if (gone.split) // 残ったものが見えたままになるように、今のタブが決まってから知らせる
-        emit dataChanged(this->index(0), this->index(count() - 1), {SplitRole, AreaRole});
+        emit dataChanged(this->index(0), this->index(count() - 1), {SplitRole, AreaRole, FirstRole, LastRole});
     if (wasCurrent)
         arrive(true, 0);
     else
@@ -1186,8 +1188,29 @@ void Session::moveTab(int from, int to)
     m_tabs.move(from, to);
     m_current = rowOf(id);
     endMoveRows();
+    emit dataChanged(index(0), index(count() - 1), {FirstRole, LastRole});
     emit currentChanged();
     m_save.start();
+}
+
+void Session::gather(int id)
+{
+    const int anchor = rowOf(id) >= 0 ? m_tabs[rowOf(id)].split : 0;
+    QList<int> order;
+    for (const Tab &tab : std::as_const(m_tabs)) {
+        if (order.contains(tab.id) || (anchor != 0 && tab.split == anchor && tab.id != id))
+            continue;
+        if (tab.split == 0) {
+            order << tab.id;
+            continue;
+        }
+        for (const Tab &other : std::as_const(m_tabs)) {
+            if (other.split == tab.split)
+                order << other.id;
+        }
+    }
+    for (int row = 0; row < order.size(); ++row)
+        moveTab(rowOf(order[row]), row);
 }
 
 // ---- プレイリスト
@@ -2029,6 +2052,10 @@ QVariant Session::data(const QModelIndex &index, int role) const
         return tab.split;
     case AreaRole:
         return areaOf(tab);
+    case FirstRole: // 組の、並びの中での端
+        return index.row() == 0 || !together(m_tabs[index.row() - 1], tab);
+    case LastRole:
+        return index.row() + 1 == count() || !together(m_tabs[index.row() + 1], tab);
     default:
         return {};
     }
@@ -2038,5 +2065,5 @@ QHash<int, QByteArray> Session::roleNames() const
 {
     return {{IdRole, "tabId"},   {TitleRole, "title"},       {KindRole, "kind"},      {PathRole, "path"},
             {UrlRole, "url"},    {PlaylistRole, "playlist"}, {SoundRole, "sounding"}, {ApartRole, "apart"},
-            {SplitRole, "split"}, {AreaRole, "area"}};
+            {SplitRole, "split"}, {AreaRole, "area"}, {FirstRole, "first"}, {LastRole, "last"}};
 }

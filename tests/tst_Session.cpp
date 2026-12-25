@@ -355,6 +355,34 @@ private slots:
         QVERIFY(!m_session->message().isEmpty());
     }
 
+    void splitTabsStayTogether()
+    {
+        const auto ids = [this] {
+            QList<int> all;
+            for (int i = 0; i < m_session->count(); ++i)
+                all << m_session->data(m_session->index(i), Session::IdRole).toInt();
+            return all;
+        };
+        while (m_session->count() < 4)
+            m_session->newTab();
+        const QList<int> t = ids();
+        m_session->splitTabs(t[2], t[1], 1);
+        QCOMPARE(ids(), t);
+        QVERIFY(m_session->data(m_session->index(1), Session::FirstRole).toBool());
+        QVERIFY(!m_session->data(m_session->index(1), Session::LastRole).toBool());
+        QVERIFY(m_session->data(m_session->index(2), Session::LastRole).toBool());
+        m_session->moveTab(2, 3); // 組の片方を引くと、もう片方も付いてくる
+        m_session->gather(t[2]);
+        QCOMPARE(ids(), (QList<int>{t[0], t[3], t[1], t[2]}));
+        m_session->moveTab(0, 2); // 組の間には入らない
+        m_session->gather(t[0]);
+        QCOMPARE(ids(), (QList<int>{t[3], t[1], t[2], t[0]}));
+        m_session->splitTabs(t[0], t[2], 1);
+        m_session->activateId(t[2]);
+        m_session->splitLeave(); // 真ん中が抜けると、外へ出る
+        QCOMPARE(ids(), (QList<int>{t[3], t[1], t[0], t[2]}));
+    }
+
     void splitLoadsWhileAway()
     {
         openFile(QStringLiteral("1.mp3"));

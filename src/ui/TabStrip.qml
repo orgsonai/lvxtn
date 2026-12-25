@@ -33,6 +33,10 @@ Rectangle {
             required property int index
             required property int tabId
             required property int split
+            required property rect area
+            required property bool first // 並べている組の、両端
+            required property bool last
+            readonly property bool seen: split !== 0 && split === strip.session.split // 今、一緒に見えている組
             required property string title
             required property bool sounding
             required property bool apart
@@ -42,7 +46,7 @@ Rectangle {
             visible: !apart
             width: apart ? 0 : Math.max(96, Math.min(200, list.width / Math.max(1, strip.session.stripCount)))
             height: list.height
-            color: here ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
+            color: here && split === 0 ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
             Accessible.role: Accessible.PageTab
             Accessible.name: title
 
@@ -83,6 +87,8 @@ Rectangle {
                     }
                     if (target !== 0)
                         strip.session.splitTabs(id, target, 1)
+                    else
+                        strip.session.gather(id)
                     strip.session.activateId(id)
                 }
                 onCentroidChanged: {
@@ -109,13 +115,21 @@ Rectangle {
                 }
             }
 
-            // 一緒に見えているタブの印
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: 2
+            // 並べている組は、1 つの枠で囲む。隣のタブとの間に縦の線を入れず、ひと続きに見せる
+            Item {
+                id: frame
+                readonly property color edge: tab.seen ? Theme.sub : Theme.line
+                anchors.fill: parent
+                anchors.topMargin: 4
+                anchors.bottomMargin: 4
+                anchors.leftMargin: tab.first ? 4 : 0
+                anchors.rightMargin: tab.last ? 5 : 0
                 visible: tab.split !== 0
-                color: tab.here ? Theme.ink : tab.split === strip.session.split ? Theme.sub : Theme.line
+                Rectangle { anchors.fill: parent; color: tab.here ? Theme.raised : Theme.surface }
+                Rectangle { width: parent.width; height: 1; color: frame.edge }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: frame.edge }
+                Rectangle { visible: tab.first; width: 1; height: parent.height; color: frame.edge }
+                Rectangle { visible: tab.last; anchors.right: parent.right; width: 1; height: parent.height; color: frame.edge }
             }
             Rectangle {
                 anchors.fill: parent
@@ -126,10 +140,30 @@ Rectangle {
                 border.color: Theme.ink
             }
 
-            Text {
+            // 画面のどこにあるかの図
+            Rectangle {
+                id: map
                 anchors.left: parent.left
-                anchors.right: closer.left
-                anchors.leftMargin: 14
+                anchors.leftMargin: tab.first ? 14 : 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 14
+                visible: tab.split !== 0
+                color: "transparent"
+                border.color: tab.here ? Theme.ink : Theme.sub
+                Rectangle {
+                    x: 2 + Math.round(tab.area.x * 16)
+                    y: 2 + Math.round(tab.area.y * 10)
+                    width: Math.max(2, Math.round(tab.area.width * 16))
+                    height: Math.max(2, Math.round(tab.area.height * 10))
+                    color: parent.border.color
+                }
+            }
+            Text {
+                anchors.left: map.visible ? map.right : parent.left
+                anchors.right: closer.visible ? closer.left : parent.right
+                anchors.rightMargin: closer.visible ? 0 : 8
+                anchors.leftMargin: map.visible ? 8 : 14
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.title
                 textFormat: Text.PlainText
@@ -152,6 +186,7 @@ Rectangle {
                 anchors.right: parent.right
                 width: 1
                 height: parent.height
+                visible: tab.split === 0 || tab.last
                 color: Theme.line
             }
         }
