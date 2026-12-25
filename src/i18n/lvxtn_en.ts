@@ -256,14 +256,6 @@
         <translation>Start / stop slideshow</translation>
     </message>
     <message>
-        <source>拡大</source>
-        <translation>Zoom in</translation>
-    </message>
-    <message>
-        <source>縮小</source>
-        <translation>Zoom out</translation>
-    </message>
-    <message>
         <source>窓に合わせる</source>
         <translation>Fit to window</translation>
     </message>
@@ -786,6 +778,14 @@
     <message>
         <source>AI で細かく描き直す / そのまま（動画）</source>
         <translation>Redraw with AI / As is (video)</translation>
+    </message>
+    <message>
+        <source>拡大（画像）</source>
+        <translation>Zoom in (image)</translation>
+    </message>
+    <message>
+        <source>縮小（画像）</source>
+        <translation>Zoom out (image)</translation>
     </message>
     <message>
         <source>実写向けの AI / アニメ向けの AI</source>

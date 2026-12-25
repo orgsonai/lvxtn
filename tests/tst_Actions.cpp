@@ -76,19 +76,21 @@ private slots:
     void winDoesNotGetInTheWay()
     {
         Actions actions;
-        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Meta+WheelUp")), id("video.fineForward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Meta+WheelUp")), id("video.zoomIn")); // 動画の初めの割り当て
+        QCOMPARE(actions.lookup(Actions::Video, id("Alt+Meta+WheelUp")), id("video.zoomIn"));
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+WheelUp")), id("video.jumpForward"));
         QCOMPARE(actions.lookup(Actions::Image, id("Ctrl+Meta+WheelUp")), id("image.zoomIn"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Shift+Meta+Right")), id("split.right"));
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+Space")), id("play.toggle"));
         QVERIFY(actions.lookup(Actions::Video, id("Ctrl+Space")).isEmpty()); // 外して考えるのは Win だけ
-        actions.bind(id("video.zoomIn"), id("Ctrl+Meta+WheelUp")); // Win を付けて決めたものが先
-        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Meta+WheelUp")), id("video.zoomIn"));
+        actions.bind(id("video.fineForward"), id("Meta+WheelUp")); // Win を付けて決めたものが先
+        QCOMPARE(actions.lookup(Actions::Video, id("Meta+WheelUp")), id("video.fineForward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+WheelUp")), id("video.fineForward"));
-        actions.bind(id("video.zoomOut"), id("Ctrl+K+WheelDown"));
+        actions.bind(id("play.toggle"), id("Shift+K+WheelDown"));
         actions.hold(Qt::Key_K);
-        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Meta+WheelDown")), id("video.zoomOut"));
-        QVERIFY(actions.leads(id("Ctrl+Meta+K")));
+        QCOMPARE(actions.lookup(Actions::Video, id("Shift+Meta+WheelDown")), id("play.toggle"));
+        QVERIFY(actions.leads(id("Shift+Meta+K")));
     }
 
     void defaultsDoNotCollide()
