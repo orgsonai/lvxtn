@@ -10,6 +10,7 @@
 #include <QSize>
 #include <QStringList>
 #include <QThreadPool>
+#include <QTimer>
 
 #include <atomic>
 #include <utility>
@@ -54,6 +55,13 @@ public:
     static QString keptFolder();
     static void dropKept(qint64 most = 0); // ディスクに残したものを、古い順に、合わせて most バイトになるまで消す
     void clear();
+    // 再生中の動画がコマ落ちした。動画を優先して、しばらく休む。続けて呼ばれる間は休み続ける
+    Q_INVOKABLE void yieldToVideo();
+    bool yielding() const { return m_yielding; }
+    // 使わないまま、これだけ経ったら道具を終わらせ、GPU のメモリを返す（ミリ秒）
+    void setRestAfter(int time) { m_rest.setInterval(time); }
+    void setYieldTime(int time) { m_back.setInterval(time); }
+    bool awake() const { return m_pid != 0; }
     void stop(); // アプリを終える時。作りかけは捨てる
     void wait() { m_pool.waitForDone(); } // テスト用
 
@@ -71,13 +79,20 @@ private:
         QString path;
         QImage image;
     };
-    // 下の 6 つは、裏の 1 本のスレッドだけで動く
+    struct Ask {
+        QStringList files;
+        int current = 0;
+        int direction = 1;
+        Settings settings;
+    };
+    // 下の 7 つは、裏の 1 本のスレッドだけで動く
     void plan(const QStringList &near, int current, int direction, const Settings &settings, int round);
     void make(const QString &path, const QString &id, const Settings &settings, int round);
     QImage redraw(const QImage &picture, const QSize &size, const Settings &settings); // 透け具合も付ける
     QImage enlarge(const QImage &picture, const Settings &settings);
     bool startProcess();
     void giveUp(const QString &reason);
+    void endProcess();
 
     const QString m_program;
     const QString m_models;
@@ -85,6 +100,10 @@ private:
     QHash<QString, Entry> m_entries;
     Entry m_closeUp;
     std::atomic_int m_closeRound = 0;
+    Ask m_last; // 休んだ後に、頼み直す
+    std::atomic_bool m_yielding = false;
+    QTimer m_back;
+    QTimer m_rest;
     QStringList m_asked; // 同じことを頼まれたら、やり直さない
     Settings m_settings;
     int m_direction = 1;

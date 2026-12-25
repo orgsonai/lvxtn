@@ -227,10 +227,20 @@ int findDevice()
     return -1;
 }
 
+// 一度に描く大きさ。GPU のメモリは、絵の大きさではなくこれで決まる（RTX 5060 Ti で測った値、MB）。
+// ほかのアプリと分け合えるよう、今使ってよい量の半分までに収める
+int sideFor(int device, bool drawing)
+{
+    const uint32_t most = ncnn::get_gpu_device(device)->get_heap_budget() / 2;
+    if (most >= (drawing ? 1100u : 300u))
+        return 384;
+    return most >= (drawing ? 260u : 120u) ? 192 : 96;
+}
+
 int serve(const std::string &folder, int device, int out)
 {
     Model model;
-    int side = 384;
+    int limit = 384; // メモリが足りなかった時に下げる
     for (;;) {
         Wire::Ask ask;
         if (!readAll(&ask, sizeof ask))
@@ -244,10 +254,12 @@ int serve(const std::string &folder, int device, int out)
         std::vector<unsigned char> result;
         bool ok = prepare(model, folder, device, ask.drawing, ask.clean);
         if (ok) {
+            int side = std::min(limit, sideFor(device, ask.drawing != 0));
             ok = enlarge(model, image, ask.width, ask.height, side, result);
             // GPU のメモリが足りないのかもしれない。細かく分けてやり直し、次からもその大きさを使う
             while (!ok && side > 96) {
                 side /= 2;
+                limit = side;
                 ok = enlarge(model, image, ask.width, ask.height, side, result);
             }
         }

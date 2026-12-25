@@ -214,6 +214,43 @@ private slots:
         QCOMPARE(failed.count(), 1);
     }
 
+    // 動画がコマ落ちしている間は作らず、落ち着いたら続きを作る
+    void waitsForVideo()
+    {
+        Enhancer enhancer(QStringLiteral(FAKE), models("ok"));
+        enhancer.setYieldTime(100);
+        QSignalSpy made(&enhancer, &Enhancer::made);
+        enhancer.yieldToVideo(); // 何も頼んでいなければ、関係ない
+        QVERIFY(!enhancer.yielding());
+        Enhancer::Settings one = settings();
+        one.ahead = 0;
+        enhancer.around(m_files, 2, 1, one);
+        enhancer.wait();
+        QCOMPARE(made.count(), 1);
+        enhancer.yieldToVideo();
+        enhancer.around(m_files, 4, 1, one);
+        enhancer.wait();
+        QVERIFY(enhancer.yielding());
+        QCOMPARE(made.count(), 1);
+        QTRY_COMPARE(made.count(), 2);
+        QCOMPARE(made.last().first().toString(), m_files[4]);
+        QVERIFY(!enhancer.yielding());
+    }
+
+    void givesTheMemoryBack()
+    {
+        Enhancer enhancer(QStringLiteral(FAKE), models("ok"));
+        enhancer.setRestAfter(50);
+        enhancer.around(m_files, 2, 1, settings());
+        enhancer.wait();
+        QVERIFY(enhancer.awake());
+        QTRY_VERIFY(!enhancer.awake());
+        QVERIFY(!enhancer.ready(m_files[2]).isEmpty()); // 作ったものは残る
+        enhancer.around(m_files, 4, 1, settings()); // また始められる
+        enhancer.wait();
+        QVERIFY(!enhancer.ready(m_files[4]).isEmpty());
+    }
+
     void notInstalled()
     {
         Enhancer enhancer(m_dir.filePath(QStringLiteral("無い")), models("ok"));

@@ -133,6 +133,7 @@ Item {
                 view.resumed(view.from)
             view.session.videoLoaded(view.tabId, hasSound)
         }
+        onDropping: view.session.enhancer.yieldToVideo()
         onUpscalerTooSlow: {
             ++view.aiLevel
             view.aiLowered(view.aiSpent)

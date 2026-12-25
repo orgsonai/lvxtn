@@ -93,6 +93,23 @@ Enhancer::Enhancer(const QString &program, const QString &models, QObject *paren
     m_pool.setMaxThreadCount(1);
     m_pool.setExpiryTimeout(-1);
     m_pool.setThreadPriority(QThread::LowPriority);
+    m_rest.setSingleShot(true);
+    m_rest.setInterval(30000);
+    connect(&m_rest, &QTimer::timeout, this, [this] {
+        m_pool.start([this] { endProcess(); }, -1); // 頼まれているものがあれば、その後
+    });
+    m_back.setSingleShot(true);
+    m_back.setInterval(10000);
+    connect(&m_back, &QTimer::timeout, this, [this] {
+        m_yielding = false;
+        {
+            const QMutexLocker lock(&m_lock);
+            if (m_asked.isEmpty())
+                return; // 休んでいる間に、要らなくなった
+            m_asked.clear();
+        }
+        around(m_last.files, m_last.current, m_last.direction, m_last.settings);
+    });
 }
 
 Enhancer::~Enhancer()
@@ -191,6 +208,7 @@ void Enhancer::around(const QStringList &files, int current, int direction, cons
         m_direction = direction;
         round = ++m_round;
     }
+    m_last = {files, current, direction, settings};
     m_used = true;
     m_pool.clear();
     m_pool.start([this, near, now = int(current - first), direction, settings, round] {
@@ -231,7 +249,7 @@ void Enhancer::plan(const QStringList &near, int current, int direction, const S
 
 void Enhancer::make(const QString &path, const QString &id, const Settings &settings, int round)
 {
-    if (round != m_round || m_stopped || m_dead)
+    if (round != m_round || m_stopped || m_dead || m_yielding)
         return;
     const QString file = settings.keep ? keptFile(id, settings, target(sizeOf(path), settings)) : QString();
     QImage better = file.isEmpty() ? QImage() : readKept(file, target(sizeOf(path), settings));
@@ -241,6 +259,8 @@ void Enhancer::make(const QString &path, const QString &id, const Settings &sett
         if (size.isEmpty())
             return;
         better = redraw(picture, size, settings);
+        if (better.isNull() && round == m_round && !m_stopped && !m_dead)
+            better = redraw(picture, size, settings); // 道具が落ちた。この絵のせいとは限らないので、1 度だけやり直す
         if (better.isNull())
             return;
         if (!file.isEmpty()) {
@@ -267,7 +287,7 @@ void Enhancer::closeUp(const QString &path, const QRectF &part, double scale, do
         const QMutexLocker lock(&m_lock);
         if (part.isEmpty() || m_closeUp.path != path)
             m_closeUp = {};
-        if (m_asked.isEmpty())
+        if (m_asked.isEmpty() || m_yielding)
             return;
         settings = m_settings;
     }
@@ -324,6 +344,7 @@ QImage Enhancer::redraw(const QImage &picture, const QSize &size, const Settings
 
 QImage Enhancer::enlarge(const QImage &picture, const Settings &settings)
 {
+    QMetaObject::invokeMethod(&m_rest, qOverload<>(&QTimer::start)); // 数え直す
     // 色と透け具合を分けてから、1 点 3 バイトにする
     const QImage plain = picture.hasAlphaChannel() ? picture.convertToFormat(QImage::Format_RGBA8888) : picture;
     const QImage rgb = plain.convertToFormat(QImage::Format_RGB888);
@@ -420,6 +441,27 @@ void Enhancer::giveUp(const QString &reason)
         emit failed(reason);
 }
 
+void Enhancer::yieldToVideo()
+{
+    {
+        const QMutexLocker lock(&m_lock);
+        if (m_asked.isEmpty())
+            return;
+    }
+    m_yielding = true;
+    m_back.start();
+}
+
+void Enhancer::endProcess()
+{
+    if (m_process) {
+        m_process->kill();
+        m_process->waitForFinished(1000);
+    }
+    m_pid = 0;
+    delete std::exchange(m_process, nullptr);
+}
+
 void Enhancer::clear()
 {
     m_pool.clear();
@@ -440,13 +482,6 @@ void Enhancer::stop()
         return;
     if (const qint64 pid = m_pid)
         ::kill(pid_t(pid), SIGKILL); // 待っている所を、すぐに返す
-    m_pool.start([this] {
-        if (m_process) {
-            m_process->kill();
-            m_process->waitForFinished(1000);
-        }
-        m_pid = 0;
-        delete std::exchange(m_process, nullptr);
-    });
+    m_pool.start([this] { endProcess(); });
     m_pool.waitForDone();
 }

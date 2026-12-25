@@ -166,7 +166,8 @@ signals:
     void soundBusy(); // 混ぜずに出したいが、出口が空いていない
     void failed(const QString &reason);
     void overlapDue();
-    void upscalerTooSlow(); // コマ落ちが続いている
+    void upscalerTooSlow(); // AI をかけていて、コマ落ちが続いている
+    void dropping();        // 見て分かるほどコマ落ちした。続く間は 3 秒ごとに来る
     // 先に渡しておいた次のものへ、自分で進んだ
     void advanced();
     void loadedChanged();

@@ -49,6 +49,8 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
     connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
     connect(&m_watching, &QTimer::timeout, this, &MpvPlayer::watchSpeed);
+    if (!audioOnly)
+        m_watching.start(kWatchTime);
     observe();
 }
 
@@ -918,10 +920,7 @@ void MpvPlayer::setUpscaler(const QString &kind, int level)
         command({"change-list", "glsl-shaders", "append", QFile::encodeName(file)});
     m_dropped = -1;
     m_slowTimes = 0;
-    if (files.isEmpty())
-        m_watching.stop();
-    else
-        m_watching.start(kWatchTime);
+    m_watching.start(kWatchTime); // 数え直す
 }
 
 // 1 度だけなら、ほかのアプリや読み込みのせいかもしれない。続けて 2 度なら、この機械には重い
@@ -939,7 +938,10 @@ void MpvPlayer::watchSpeed()
         return;
     double fps = 0;
     mpv_get_property(m_core->handle(), "container-fps", MPV_FORMAT_DOUBLE, &fps);
-    m_slowTimes = UpscalePlan::tooSlow(dropped - before, fps, m_speed, kWatchTime / 1000.0) ? m_slowTimes + 1 : 0;
+    const bool slow = UpscalePlan::tooSlow(dropped - before, fps, m_speed, kWatchTime / 1000.0);
+    if (slow)
+        emit dropping();
+    m_slowTimes = slow && !m_upscaler.isEmpty() ? m_slowTimes + 1 : 0;
     if (m_slowTimes < 2)
         return;
     m_slowTimes = 0;
