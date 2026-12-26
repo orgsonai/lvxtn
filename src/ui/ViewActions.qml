@@ -42,10 +42,10 @@ Item {
         case "color.hue.up": stepColor("hue", qsTr("色合い"), 5); break
         case "image.nextFrame": animation?.step(1); break
         case "image.previousFrame": animation?.step(-1); break
-        case "video.jumpBack": jump(-prefs["video.jump"]); break
-        case "video.jumpForward": jump(prefs["video.jump"]); break
-        case "video.fineBack": jump(-0.1); break
-        case "video.fineForward": jump(0.1); break
+        case "video.jumpBack": jump("video.jump", -1); break
+        case "video.jumpForward": jump("video.jump", 1); break
+        case "video.fineBack": jump("video.fine", -1); break
+        case "video.fineForward": jump("video.fine", 1); break
         case "video.zoomIn":
         case "image.zoomIn": look?.zoomBy(1.25, spot()); break
         case "video.zoomOut":
@@ -68,8 +68,8 @@ Item {
         case "image.reset": resetAll(); break
         case "video.pan":
         case "image.pan": break // 動かした分は drag() で渡す
-        case "video.back": step(-prefs["video.step"]); break
-        case "video.forward": step(prefs["video.step"]); break
+        case "video.back": jump("video.step", -1); break
+        case "video.forward": jump("video.step", 1); break
         case "video.nextSubtitle": stepTrack("subtitle"); break
         case "video.nextAudio": stepTrack("audio"); break
         case "video.subtitleEarlier": stepDelay(-0.1); break
@@ -221,28 +221,28 @@ Item {
     // 続けて回した時は、まだ動いていない今の位置ではなく、前に頼んだ行き先から数える
     property real jumpTarget: 0
     Timer { id: jumping; interval: 600 }
-    function jump(percent: real) {
-        if (!movie || !movie.loaded || movie.duration <= 0)
-            return
-        const from = jumping.running ? jumpTarget : movie.position
-        // 最後まで回しても終わらせず、1 秒手前で止める
-        jumpTarget = Math.max(0, Math.min(movie.duration - 1, from + movie.duration * percent / 100))
-        jumping.restart()
-        movie.seekTo(jumpTarget)
-        sayPlace(Math.abs(percent) < 1)
-    }
-    function step(seconds: real) {
+    // 量は設定の「5s」（秒）か「0.1%」（全体に対する割合）
+    function jump(key: string, way: int) {
         if (!movie || !movie.loaded)
             return
-        movie.seekBy(seconds)
-        if (movie.duration <= 0)
+        const amount = prefs[key]
+        const share = amount.endsWith("%")
+        const number = parseFloat(amount)
+        if (movie.duration <= 0) { // 長さの分からないもの。割合では動けない
+            if (!share)
+                movie.seekBy(way * number)
             return
-        jumpTarget = Math.max(0, Math.min(movie.duration, (jumping.running ? jumpTarget : movie.position) + seconds))
+        }
+        const from = jumping.running ? jumpTarget : movie.position
+        // ホイールでは、最後まで回しても終わらせず、1 秒手前で止める
+        const end = key === "video.step" ? movie.duration : Math.max(from, movie.duration - 1)
+        jumpTarget = Math.max(0, Math.min(end, from + way * (share ? movie.duration * number / 100 : number)))
         jumping.restart()
-        sayPlace()
-    }
-    function sayPlace(fine = false) {
-        acts.say((jumpTarget / movie.duration * 100).toFixed(fine ? 1 : 0) + "%　" + Theme.clock(jumpTarget) + " / " + Theme.clock(movie.duration), Theme.glance)
+        movie.seekTo(jumpTarget)
+        // 細かく動く時は、動いたことが分かる桁まで出す
+        const digits = !share || number >= 1 ? 0 : number >= 0.1 ? 1 : 2
+        const part = !share && number % 1 > 0 ? "." + String(Math.floor(jumpTarget % 1 * 100 + 0.001)).padStart(2, "0") : ""
+        acts.say((jumpTarget / movie.duration * 100).toFixed(digits) + "%　" + Theme.clock(jumpTarget) + part + " / " + Theme.clock(movie.duration), Theme.glance)
         moved()
     }
 

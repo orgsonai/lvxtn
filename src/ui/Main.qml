@@ -319,9 +319,9 @@ ApplicationWindow {
             flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)), muted ? 1500 : Theme.glance)
             break
         case "volume.up":
-        case "video.volumeUp": setVolume(volume + prefs["volume.step"]); break
+        case "video.volumeUp": setVolume(volume + parseFloat(prefs["volume.step"])); break
         case "volume.down":
-        case "video.volumeDown": setVolume(volume - prefs["volume.step"]); break
+        case "video.volumeDown": setVolume(volume - parseFloat(prefs["volume.step"])); break
         case "window.fullscreen": setFullscreen(!fullscreen); break
         case "window.leaveFullscreen": setFullscreen(false); break
         case "tab.new": core.newTab(); break

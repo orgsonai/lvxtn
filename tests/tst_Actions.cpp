@@ -56,7 +56,7 @@ private slots:
         QVERIFY(actions.bind(id("video.zoomIn"), both).isEmpty());
         const int mods = int(Qt::ControlModifier | Qt::ShiftModifier | Qt::MetaModifier);
         const QString wheel = Actions::fromWheel(120, mods);
-        QVERIFY(actions.lookup(Actions::Video, wheel).isEmpty());
+        QCOMPARE(actions.lookup(Actions::Video, wheel), id("video.fineForward"));
         QVERIFY(actions.leads(Actions::fromKey(Qt::Key_BraceLeft, mods)));
         QVERIFY(!actions.leads(Actions::fromKey(Qt::Key_BraceLeft, 0)));
         actions.hold(Qt::Key_BraceLeft);
@@ -70,7 +70,7 @@ private slots:
         actions.hold(Qt::Key_Plus);
         QCOMPARE(Actions::describe(actions.holding(id("Ctrl+MouseLeft"))), QStringLiteral("Ctrl + + + 左クリック"));
         actions.hold(0);
-        QVERIFY(actions.lookup(Actions::Video, wheel).isEmpty());
+        QCOMPARE(actions.lookup(Actions::Video, wheel), id("video.fineForward"));
     }
 
     void winDoesNotGetInTheWay()
@@ -86,11 +86,25 @@ private slots:
         actions.bind(id("video.fineForward"), id("Meta+WheelUp")); // Win を付けて決めたものが先
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+WheelUp")), id("video.fineForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward"));
-        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+WheelUp")), id("video.fineForward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+WheelUp")), id("video.zoomIn"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Shift+WheelUp")), id("video.fineForward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Alt+WheelDown")), id("video.volumeDown"));
         actions.bind(id("play.toggle"), id("Shift+K+WheelDown"));
         actions.hold(Qt::Key_K);
         QCOMPARE(actions.lookup(Actions::Video, id("Shift+Meta+WheelDown")), id("play.toggle"));
         QVERIFY(actions.leads(id("Shift+Meta+K")));
+    }
+
+    void shelves()
+    {
+        Actions actions;
+        QCOMPARE(actions.shelf(id("video.back")), Actions::Video);
+        QCOMPARE(actions.shelf(id("disc.up")), Actions::Video);
+        QCOMPARE(actions.shelf(id("music.next")), Actions::Music);
+        QCOMPARE(actions.shelf(id("making.mark")), Actions::Music);
+        QCOMPARE(actions.shelf(id("image.batch")), Actions::Image);
+        QCOMPARE(actions.shelf(id("edit.crop")), Actions::Image);
+        QCOMPARE(actions.shelf(id("play.toggle")), Actions::Common);
     }
 
     void defaultsDoNotCollide()

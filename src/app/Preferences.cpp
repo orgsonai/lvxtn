@@ -5,10 +5,12 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -24,6 +26,7 @@ struct Item {
     QString help;
     QVariant initial;
     QList<Option> options;
+    QString units = {}; // 数を打ち込むもの。使える単位（s = 秒、%）で、最初の字は単位が無い時のもの
 };
 
 const QList<Item> &table()
@@ -95,9 +98,9 @@ const QList<Item> &table()
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
         {"video.nextSpeed", Preferences::tr("動画"), Preferences::tr("次の動画の速さ"), "", QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
-        {"video.step", Preferences::tr("動画"), Preferences::tr("戻る・進む の長さ"), "", 5, {{3, Preferences::tr("3 秒")}, {5, Preferences::tr("5 秒")}, {10, Preferences::tr("10 秒")}, {30, Preferences::tr("30 秒")}}},
-        {"video.jump", Preferences::tr("動画"), Preferences::tr("ホイール 1 回で動く量"), Preferences::tr("動画全体の長さに対する割合です。"), 1,
-         {{1, "1%"}, {2, "2%"}, {5, "5%"}, {10, "10%"}}},
+        {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
+        {"video.jump", Preferences::tr("動画"), Preferences::tr("スキップ 2 の量"), Preferences::tr("最初の割り当てはホイールです。"), QStringLiteral("1%"), {}, "%s"},
+        {"video.fine", Preferences::tr("動画"), Preferences::tr("スキップ 3 の量"), Preferences::tr("最初の割り当ては Ctrl + Shift + ホイールです。"), QStringLiteral("0.1%"), {}, "%s"},
         {"video.peek", Preferences::tr("動画"), Preferences::tr("再生位置の線で指した所の絵を出す"), Preferences::tr("指すたびに、動画の中のその場所を読みます。"), true, {}},
         {"video.keepPitch", Preferences::tr("動画"), Preferences::tr("速さを変えても、声の高さを変えない"), Preferences::tr("切なら、テープの早回しのように高さも変わります。"), true, {}},
         {"video.hardware", Preferences::tr("動画"), Preferences::tr("GPU で再生する"), Preferences::tr("軽くなります。絵が乱れる時は切ってください。"), true, {}},
@@ -124,7 +127,7 @@ const QList<Item> &table()
          {{0, Preferences::tr("重ねない")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {6, Preferences::tr("6 秒")}, {8, Preferences::tr("8 秒")}, {12, Preferences::tr("12 秒")}}},
         {"music.shuffle", Preferences::tr("音楽"), Preferences::tr("シャッフル"), Preferences::tr("順番を混ぜて、全部の曲を 1 度ずつ鳴らします。"), false, {}},
         {"music.resumeAfterVideo", Preferences::tr("音楽"), Preferences::tr("動画が終わったら音楽に戻る"), Preferences::tr("動画のために止まった曲だけが、続きから鳴ります。"), true, {}},
-        {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", 5, {{1, "1"}, {2, "2"}, {5, "5"}, {10, "10"}}},
+        {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", QStringLiteral("5%"), {}, "%"},
 
         {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),
          {{QStringLiteral("tab"), Preferences::tr("新しいタブ")}, {QStringLiteral("here"), Preferences::tr("今のタブ")}}},
@@ -158,11 +161,37 @@ const Item *find(const QString &key)
     return nullptr;
 }
 
+// 打ち込まれた量を「5s」「0.1%」の形にそろえる。使えなければ空
+QVariant amount(const QString &typed, const QString &units)
+{
+    static const QRegularExpression plain(QStringLiteral("^(\\d*\\.?\\d+)(%|s|秒)?$"));
+    static const QRegularExpression clock(QStringLiteral("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$"));
+    static const QRegularExpression minutes(QStringLiteral("^(\\d*\\.?\\d+)分(?:(\\d*\\.?\\d+)秒?)?$"));
+    // 全角の数字や ％ も、半角にして読む
+    const QString text = typed.normalized(QString::NormalizationForm_KC).toLower().remove(QLatin1Char(' '));
+    double number = 0;
+    QChar unit = QLatin1Char('s');
+    if (const auto m = plain.match(text); m.hasMatch()) {
+        number = m.captured(1).toDouble();
+        unit = m.captured(2).isEmpty() ? units.front() : m.captured(2) == QLatin1String("%") ? QLatin1Char('%') : QLatin1Char('s');
+    } else if (const auto c = clock.match(text); c.hasMatch()) {
+        number = c.captured(1).toDouble() * 3600 + c.captured(2).toDouble() * 60 + c.captured(3).toDouble();
+    } else if (const auto n = minutes.match(text); n.hasMatch()) {
+        number = n.captured(1).toDouble() * 60 + n.captured(2).toDouble();
+    }
+    number = std::round(number * 100) / 100;
+    if (!units.contains(unit) || number < 0.01 || number > (unit == QLatin1Char('%') ? 100 : 86400))
+        return {};
+    return QString::number(number, 'g', 10) + unit;
+}
+
 // 設定ファイルや JSON からは、文字や小数で返ってくることがある。型をそろえ、使えなければ空を返す
 QVariant accept(const Item &item, QVariant value)
 {
     if (!value.isValid() || !value.convert(item.initial.metaType()))
         return {};
+    if (!item.units.isEmpty())
+        return amount(value.toString(), item.units);
     if (item.options.isEmpty())
         return value;
     const bool known = std::any_of(item.options.cbegin(), item.options.cend(),
@@ -205,7 +234,8 @@ QVariantList Preferences::items() const
                             {QStringLiteral("section"), item.section},
                             {QStringLiteral("label"), item.label},
                             {QStringLiteral("help"), item.help},
-                            {QStringLiteral("options"), options}};
+                            {QStringLiteral("options"), options},
+                            {QStringLiteral("units"), item.units}};
     }
     return list;
 }

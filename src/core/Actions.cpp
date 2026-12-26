@@ -170,14 +170,14 @@ QList<Actions::Action> Actions::defaults()
         {text("playlist.findMissing"), tr("見つからない曲を探す"), Music, {}},
 
         {text("video.toggle"), tr("動画を再生 / 一時停止"), Video, {left}},
-        {text("video.back"), tr("戻る"), Video, {key(Qt::Key_Left)}},
-        {text("video.forward"), tr("進む"), Video, {key(Qt::Key_Right)}},
-        {text("video.jumpBack"), tr("全体の割合で戻る"), Video, {fromWheel(-1, 0)}},
-        {text("video.jumpForward"), tr("全体の割合で進む"), Video, {fromWheel(1, 0)}},
-        {text("video.fineBack"), tr("全体の 0.1% 戻る"), Video, {fromWheel(-1, ctrl)}},
-        {text("video.fineForward"), tr("全体の 0.1% 進む"), Video, {fromWheel(1, ctrl)}},
-        {text("video.volumeUp"), tr("音量を上げる（動画）"), Video, {fromWheel(1, shift)}},
-        {text("video.volumeDown"), tr("音量を下げる（動画）"), Video, {fromWheel(-1, shift)}},
+        {text("video.back"), tr("戻る（スキップ 1）"), Video, {key(Qt::Key_Left)}},
+        {text("video.forward"), tr("進む（スキップ 1）"), Video, {key(Qt::Key_Right)}},
+        {text("video.jumpBack"), tr("戻る（スキップ 2）"), Video, {fromWheel(-1, 0)}},
+        {text("video.jumpForward"), tr("進む（スキップ 2）"), Video, {fromWheel(1, 0)}},
+        {text("video.fineBack"), tr("戻る（スキップ 3）"), Video, {fromWheel(-1, ctrl | shift)}},
+        {text("video.fineForward"), tr("進む（スキップ 3）"), Video, {fromWheel(1, ctrl | shift)}},
+        {text("video.volumeUp"), tr("音量を上げる（動画）"), Video, {fromWheel(1, ctrl | alt)}},
+        {text("video.volumeDown"), tr("音量を下げる（動画）"), Video, {fromWheel(-1, ctrl | alt)}},
         {text("video.restart"), tr("最初から"), Video, {key(Qt::Key_Home)}},
         {text("video.nextSection"), tr("次の区切り"), Video, {key(Qt::Key_PageDown, shift)}},
         {text("video.previousSection"), tr("前の区切り"), Video, {key(Qt::Key_PageUp, shift)}},
@@ -186,8 +186,8 @@ QList<Actions::Action> Actions::defaults()
         {text("video.addSection"), tr("今の位置に区切りを足す"), Video, {key(Qt::Key_G, ctrl)}},
         {text("video.loopPoints"), tr("A-B を繰り返す（始め → 終わり → やめる）"), Video, {key(Qt::Key_I)}},
         {text("video.zoomIn"), tr("拡大（動画）"), Video,
-         {fromWheel(1, alt), fromWheel(1, ctrl | int(Qt::MetaModifier)), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("video.zoomOut"), tr("縮小（動画）"), Video, {fromWheel(-1, alt), fromWheel(-1, ctrl | int(Qt::MetaModifier)), key(Qt::Key_Minus)}},
+         {fromWheel(1, ctrl), fromWheel(1, alt), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+        {text("video.zoomOut"), tr("縮小（動画）"), Video, {fromWheel(-1, ctrl), fromWheel(-1, alt), key(Qt::Key_Minus)}},
         {text("video.fit"), tr("窓に合わせる（動画）"), Video, {key(Qt::Key_0, ctrl)}},
         {text("video.actual"), tr("等倍（動画）"), Video, {key(Qt::Key_1, ctrl)}},
         {text("video.centre"), tr("真ん中に戻す（動画）"), Video, {key(Qt::Key_2, ctrl)}},
@@ -551,7 +551,12 @@ QString Actions::describe(const QString &input)
 QString Actions::scene(const QString &id) const
 {
     const Action *action = find(id);
-    switch (action ? action->context : Common) {
+    return sceneName(action ? action->context : Common);
+}
+
+QString Actions::sceneName(Context context)
+{
+    switch (context) {
     case Video:
         return tr("動画");
     case Image:
@@ -568,6 +573,29 @@ QString Actions::scene(const QString &id) const
         break;
     }
     return tr("いつでも");
+}
+
+Actions::Context Actions::shelf(const QString &id) const
+{
+    const Action *action = find(id);
+    switch (action ? action->context : Common) {
+    case Video:
+    case DiscMenu:
+        return Video;
+    case Image:
+    case ImageEdit:
+        return Image;
+    case Music:
+    case LyricMaking:
+        return Music;
+    case Common:
+        break;
+    }
+    for (const char *word : {"music.", "playlist.", "library.", "lyrics.", "view.lyrics"}) {
+        if (id.startsWith(QLatin1String(word)))
+            return Music;
+    }
+    return id.startsWith(QLatin1String("image.")) ? Image : Common;
 }
 
 QStringList Actions::hiddenBy(const QString &id, const QString &input) const

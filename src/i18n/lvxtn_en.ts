@@ -448,30 +448,6 @@
         <translation>Play / pause video</translation>
     </message>
     <message>
-        <source>戻る</source>
-        <translation>Back</translation>
-    </message>
-    <message>
-        <source>進む</source>
-        <translation>Forward</translation>
-    </message>
-    <message>
-        <source>全体の割合で戻る</source>
-        <translation>Jump back by a percentage</translation>
-    </message>
-    <message>
-        <source>全体の割合で進む</source>
-        <translation>Jump forward by a percentage</translation>
-    </message>
-    <message>
-        <source>全体の 0.1% 戻る</source>
-        <translation>Back 0.1% of the whole</translation>
-    </message>
-    <message>
-        <source>全体の 0.1% 進む</source>
-        <translation>Forward 0.1% of the whole</translation>
-    </message>
-    <message>
         <source>音量を上げる（動画）</source>
         <translation>Volume up (video)</translation>
     </message>
@@ -786,6 +762,30 @@
     <message>
         <source>縮小（画像）</source>
         <translation>Zoom out (image)</translation>
+    </message>
+    <message>
+        <source>戻る（スキップ 1）</source>
+        <translation>Back (skip 1)</translation>
+    </message>
+    <message>
+        <source>進む（スキップ 1）</source>
+        <translation>Forward (skip 1)</translation>
+    </message>
+    <message>
+        <source>戻る（スキップ 2）</source>
+        <translation>Back (skip 2)</translation>
+    </message>
+    <message>
+        <source>進む（スキップ 2）</source>
+        <translation>Forward (skip 2)</translation>
+    </message>
+    <message>
+        <source>戻る（スキップ 3）</source>
+        <translation>Back (skip 3)</translation>
+    </message>
+    <message>
+        <source>進む（スキップ 3）</source>
+        <translation>Forward (skip 3)</translation>
     </message>
     <message>
         <source>実写向けの AI / アニメ向けの AI</source>
@@ -3145,22 +3145,6 @@
         <translation>When off, videos pause when you leave the tab and continue when you return.</translation>
     </message>
     <message>
-        <source>戻る・進む の長さ</source>
-        <translation>Back / forward step</translation>
-    </message>
-    <message>
-        <source>30 秒</source>
-        <translation>30 s</translation>
-    </message>
-    <message>
-        <source>ホイール 1 回で動く量</source>
-        <translation>Amount moved per wheel step</translation>
-    </message>
-    <message>
-        <source>動画全体の長さに対する割合です。</source>
-        <translation>As a share of the whole video.</translation>
-    </message>
-    <message>
         <source>速さを変えても、声の高さを変えない</source>
         <translation>Keep the pitch when the speed changes</translation>
     </message>
@@ -3557,6 +3541,30 @@
         <translation>Goes back to the start at the end. With a playlist, the whole list repeats.</translation>
     </message>
     <message>
+        <source>スキップ 1 の量</source>
+        <translation>Skip 1 amount</translation>
+    </message>
+    <message>
+        <source>最初の割り当ては ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。</source>
+        <translation>Assigned to ← → at first. You can also type a time like 1:30. % is a share of the whole video.</translation>
+    </message>
+    <message>
+        <source>スキップ 2 の量</source>
+        <translation>Skip 2 amount</translation>
+    </message>
+    <message>
+        <source>最初の割り当てはホイールです。</source>
+        <translation>Assigned to the wheel at first.</translation>
+    </message>
+    <message>
+        <source>スキップ 3 の量</source>
+        <translation>Skip 3 amount</translation>
+    </message>
+    <message>
+        <source>最初の割り当ては Ctrl + Shift + ホイールです。</source>
+        <translation>Assigned to Ctrl + Shift + wheel at first.</translation>
+    </message>
+    <message>
         <source>タブを覚えておき、次に開いた時に戻す</source>
         <translation>Remember tabs and bring them back next time</translation>
     </message>
@@ -3791,6 +3799,34 @@
         <translation>Keys and mouse</translation>
     </message>
     <message>
+        <source>動画</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>音楽</source>
+        <translation>Music</translation>
+    </message>
+    <message>
+        <source>画像</source>
+        <translation>Pictures</translation>
+    </message>
+    <message>
+        <source>いつでも</source>
+        <translation>Anywhere</translation>
+    </message>
+    <message>
+        <source>0.01 から 100 までの数を入れてください。</source>
+        <translation>Enter a number from 0.01 to 100.</translation>
+    </message>
+    <message>
+        <source>%1 は使えません。5、0.5%、1:30 のように入れてください（0.01 から）。</source>
+        <translation>%1 cannot be used. Enter something like 5, 0.5% or 1:30 (0.01 or more).</translation>
+    </message>
+    <message>
+        <source>空</source>
+        <translation>Empty</translation>
+    </message>
+    <message>
         <source>「%1」からは外しました。</source>
         <translation>Removed from “%1”.</translation>
     </message>
@@ -3833,6 +3869,14 @@
     <message>
         <source>%1 を最初の値に戻す</source>
         <translation>Reset %1 to its default</translation>
+    </message>
+    <message>
+        <source>秒</source>
+        <translation>sec</translation>
+    </message>
+    <message>
+        <source>%1 の単位</source>
+        <translation>Unit for %1</translation>
     </message>
     <message>
         <source>入</source>

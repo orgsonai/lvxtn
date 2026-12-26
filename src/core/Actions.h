@@ -51,7 +51,10 @@ public:
 
     // 画面に出す言葉
     Q_INVOKABLE static QString describe(const QString &input); // "Ctrl+MouseLeft" → "Ctrl + 左クリック"
+    Q_INVOKABLE static QString sceneName(Context context);
     Q_INVOKABLE QString scene(const QString &id) const;        // "共通"・"動画" など
+    // 設定の画面で、どのタブに並べるか。Video・Music・Image・Common のどれか
+    Q_INVOKABLE Context shelf(const QString &id) const;
     // どこでも効く操作のうち、場面の操作が先に取るもの。その場面では効かない
     Q_INVOKABLE QStringList hiddenBy(const QString &id, const QString &input) const;
 
