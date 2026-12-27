@@ -16,6 +16,8 @@ Rectangle {
     property string peekPath: ""       // 指した所の絵を出す動画。空なら時刻だけ
     property string musicTitle: ""     // 動画を操作している間の、もう 1 つの音楽
     property bool musicPlaying: false
+    property bool song: false          // 音楽のタブを見ている
+    property bool effects: false       // エフェクトが入っている
     property real volume: 100
     property bool muted: false
     readonly property bool held: seek.pressed || loud.pressed // 線をつかんでいる
@@ -134,12 +136,15 @@ Rectangle {
             font.pixelSize: Theme.textSize
             elide: Text.ElideMiddle
         }
-        // 動画を見ている間も、音楽を止めたり鳴らしたりできる
+        // 動画の帯は動画だけのもの。音楽は、音楽のタブへ移って操作する
         FlatButton {
             visible: bar.isVideo && bar.musicTitle && bar.width > 640
             Layout.maximumWidth: 200
-            text: (bar.musicPlaying ? "♪ " : qsTr("音楽を鳴らす: ")) + bar.musicTitle
-            onClicked: bar.run("music.toggle")
+            text: "♪ " + bar.musicTitle
+            Accessible.name: qsTr("音楽のタブへ")
+            ToolTip.visible: hovered
+            ToolTip.text: Accessible.name
+            onClicked: bar.run("music.show")
         }
         FlatButton {
             visible: bar.ready && bar.player.disc && !bar.menu
@@ -205,6 +210,12 @@ Rectangle {
             visible: bar.viewingImage && bar.width > 420
             text: qsTr("編集")
             onClicked: bar.run("edit.open")
+        }
+        FlatButton {
+            visible: bar.song && bar.width > 420
+            text: qsTr("エフェクト")
+            on: bar.effects
+            onClicked: bar.run("effect.open")
         }
         FlatButton {
             visible: bar.colorful && !bar.menu && bar.width > 420

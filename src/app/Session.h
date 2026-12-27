@@ -3,6 +3,7 @@
 #include <functional>
 
 #include "ColorBook.h"
+#include "EffectDeck.h"
 #include "Enhancer.h"
 #include "Equalizer.h"
 #include "LyricMaker.h"
@@ -58,6 +59,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(bool listSteps READ listSteps NOTIFY playbackChanged) // 今の動画から、並びの前後へ動ける
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
+    Q_PROPERTY(EffectDeck *effects READ effects CONSTANT)
     Q_PROPERTY(bool aiRests READ aiRests NOTIFY aiRestsChanged) // 電池で動いているので、AI を休ませている
     Q_PROPERTY(Enhancer *enhancer READ enhancer CONSTANT)
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
@@ -72,8 +74,12 @@ class Session : public QAbstractListModel
     Q_PROPERTY(QString musicSong READ musicSong NOTIFY playbackChanged) // 曲の名前（M3u::Entry::key）
     Q_PROPERTY(QString musicTitle READ musicTitle NOTIFY playbackChanged)
     Q_PROPERTY(QString musicArtist READ musicArtist NOTIFY playbackChanged)
+    Q_PROPERTY(double musicStart READ musicStart NOTIFY playbackChanged) // 1 つのファイルを分けた曲の、ファイルの中での範囲（秒）
+    Q_PROPERTY(double musicEnd READ musicEnd NOTIFY playbackChanged)
     // 下の帯が動画を操作しているか。偽なら音楽
     Q_PROPERTY(bool barIsVideo READ barIsVideo NOTIFY playbackChanged)
+    // メディアキーが動かすのは動画か。見終わった動画のタブで音楽が鳴っている時は、音楽
+    Q_PROPERTY(bool keysAreVideo READ keysAreVideo NOTIFY playbackChanged)
     Q_PROPERTY(QString message READ message WRITE setMessage NOTIFY messageChanged)
     // これから変換する曲と変換中の曲の数。閉じる前の確認に使う
     Q_PROPERTY(int converting READ converting NOTIFY convertingChanged)
@@ -112,6 +118,7 @@ public:
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
+    EffectDeck *effects() { return &m_effects; }
     bool aiRests() const { return m_aiRests; }
     // 画像の先読みに使っている量と上限を、1 文で
     Q_INVOKABLE QString pictureMemory() const;
@@ -134,7 +141,11 @@ public:
     QString musicSong() const { return m_now.key(); }
     QString musicTitle() const;
     QString musicArtist() const;
+    double musicStart() const { return m_now.start; }
+    double musicEnd() const { return m_now.end; }
     bool barIsVideo() const;
+    bool keysAreVideo() const;
+    Q_INVOKABLE void showMusic(); // 音楽のタブへ移る
     QString message() const { return m_message; }
     int converting() const;
     QString playlistHome() const { return m_home; }
@@ -276,7 +287,13 @@ private:
     };
     static bool isVideo(const Tab &tab);
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
-    static QString titleOf(const Tab &tab);
+    QString titleOf(const Tab &tab) const;
+    int songRow() const;  // 曲のタブ。1 つしか無い。無ければ -1
+    int musicRow() const; // 今の音楽の居場所。曲のタブか、鳴らしている並びのプレイリスト。無ければ -1
+    void placeSong(bool go); // 今の曲を、音楽のタブに出す。go ならそこへ移る
+    void endMusic();
+    void openAll(const QStringList &paths, bool newTab);
+    int insertTab(); // 今のタブの次に、空のタブを足す
     int rowOf(int id) const;
     ReadAhead::Settings aheadSettings() const;
     void checkPower();
@@ -312,7 +329,8 @@ private:
     QStringList shuffleKeys(const PlaylistModel *list) const;
     static int rowOfKey(const PlaylistModel *list, const QString &key);
     int nextInList(PlaylistModel *list, int step); // リピートなら端で折り返す。無ければ -1
-    bool playFromList(PlaylistModel *list, int row, int step, bool byUser);
+    // go なら、その曲のタブへ移る
+    bool playFromList(PlaylistModel *list, int row, int step, bool byUser, bool go = false);
     void showListed(PlaylistModel *list, int row); // 並びの動画を画面に出す
     void openedOutside(const QString &path, MediaKind kind); // 並びからではなく、直に開いた
     void followList();
@@ -323,7 +341,7 @@ private:
     void queueNext();
     bool m_overlaps = false;
     QString musicKey() const; // シャッフルが曲を見分ける名前
-    void startCurrentMusic(bool byUser);
+    void startCurrentMusic(bool byUser, bool go = false);
     double currentGain() const;
     void sendStart();
 
@@ -332,6 +350,7 @@ private:
     QString m_home;
     Preferences m_preferences;
     Equalizer m_equalizer{&m_preferences};
+    EffectDeck m_effects{&m_preferences};
     TaskPool m_pool;
     TrackCache m_cache;
     WatchLog m_watched;

@@ -63,6 +63,10 @@ Session::Session(QObject *parent, const QString &dataDir)
     watchList(m_list);
     connect(this, &Session::stageChanged, this, &Session::followList);
     connect(this, &Session::playbackChanged, this, &Session::followList);
+    connect(this, &Session::playbackChanged, this, [this] {
+        if (const int row = musicRow(); row >= 0)
+            emit dataChanged(index(row), index(row), {Qt::DisplayRole, TitleRole, SoundRole});
+    });
 
     m_places = QSettings().value(QStringLiteral("net/places")).toStringList();
     Thumbnailer::setAway(enabled("net.pictures"));
@@ -191,10 +195,10 @@ void Session::restore(const QStringList &paths)
             arrive(true, 0);
         }
     }
-    for (const QString &path : paths) {
-        const Tab &now = m_tabs[m_current];
-        open(Remote::isAddress(path) ? path : QFileInfo(path).absoluteFilePath(), !now.path.isEmpty());
-    }
+    QStringList all;
+    for (const QString &path : paths)
+        all << (Remote::isAddress(path) ? path : QFileInfo(path).absoluteFilePath());
+    openAll(all, !m_tabs[m_current].path.isEmpty());
 }
 
 // ---- 開く
@@ -296,14 +300,14 @@ void Session::open(const QString &path, bool inNewTab)
             setMessage(tr("http で開けるのは、動画と曲だけです: %1").arg(Remote::name(path)));
             return;
         }
-        if (inNewTab)
-            newTab();
         if (kind == MediaKind::Audio) {
             const M3u::Entry song{path, {}, 0, 0, 0, {}, {}, 0};
             openSong(song, {song});
             openedOutside(path, kind);
             return;
         }
+        if (inNewTab || m_current == musicRow())
+            newTab();
         put(path, kind);
         Tab &now = m_tabs[m_current];
         now.hold = false;
@@ -333,13 +337,13 @@ void Session::open(const QString &path, bool inNewTab)
         return;
     }
 
-    if (inNewTab)
-        newTab();
     if (kind == MediaKind::Folder) {
+        if (inNewTab)
+            newTab();
         showFolder(absolute);
         return;
     }
-    if (kind == MediaKind::Audio) {
+    if (kind == MediaKind::Audio) { // 曲は、いつも音楽のタブで開く
         QList<M3u::Entry> all;
         for (const QString &file : FolderModel::files(info.absolutePath(), MediaKind::Audio))
             all << M3u::Entry{file, {}, 0, 0, 0, {}, {}, 0};
@@ -347,6 +351,8 @@ void Session::open(const QString &path, bool inNewTab)
         openedOutside(absolute, kind);
         return;
     }
+    if (inNewTab || m_current == musicRow())
+        newTab(); // 音楽のタブは置き換えない
     Tab &tab = m_tabs[m_current];
     if (!Media::isBlockDevice(absolute)) {
         tab.folder = Book::folderOf(absolute);
@@ -403,10 +409,30 @@ void Session::openUrls(const QList<QUrl> &urls, bool inNewTab)
         setMessage(tr("開けない場所です。"));
         return;
     }
-    reach(paths, [this, inNewTab](const QStringList &ready) {
-        for (qsizetype i = 0; i < ready.size(); ++i)
-            open(ready[i], inNewTab || i > 0);
-    });
+    reach(paths, [this, inNewTab](const QStringList &ready) { openAll(ready, inNewTab); });
+}
+
+// 1 つずつ別のタブで開く。曲は、音楽のタブ 1 つにまとめて、渡された順に鳴らす
+void Session::openAll(const QStringList &paths, bool inNewTab)
+{
+    QList<M3u::Entry> songs;
+    QStringList rest;
+    for (const QString &path : paths) {
+        const bool song = (Remote::isAddress(path) ? Media::kindOfName(path) : Media::kindOfPath(path)) == MediaKind::Audio;
+        if (song && Remote::there(path))
+            songs << M3u::Entry{path, {}, 0, 0, 0, {}, {}, 0};
+        else
+            rest << path;
+    }
+    if (songs.size() < 2)
+        rest = paths;
+    for (qsizetype i = 0; i < rest.size(); ++i)
+        open(rest[i], inNewTab || i > 0);
+    if (songs.size() < 2)
+        return;
+    setMessage({});
+    openSong(songs.first(), songs);
+    openedOutside(songs.first().path, MediaKind::Audio);
 }
 
 void Session::useScreenProfile(const QUrl &file)
@@ -536,7 +562,11 @@ void Session::openNeighbor(int step, bool onlyImages, bool single)
             }
         }
     }
-    const QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : MediaKind::Other);
+    // 音楽のタブでは曲だけ、ほかのタブでは曲のほかをめくる。混ぜると、めくるたびにタブが替わる
+    const bool song = m_current == songRow();
+    QString next = m_folder.neighbor(from, step, onlyImages ? MediaKind::Image : song ? MediaKind::Audio : MediaKind::Other);
+    while (!song && !tab.path.isEmpty() && !next.isEmpty() && Media::kindOfName(next) == MediaKind::Audio)
+        next = m_folder.neighbor(next, step, MediaKind::Other);
     if (!next.isEmpty())
         open(next);
 }
@@ -682,8 +712,10 @@ Stage Session::stageOf(const Tab &tab)
     return Stage::Empty;
 }
 
-QString Session::titleOf(const Tab &tab)
+QString Session::titleOf(const Tab &tab) const
 {
+    if (tab.kind == MediaKind::Audio && m_state.hasMusic)
+        return musicTitle();
     if (tab.playlist)
         return tab.playlist->name();
     if (!tab.path.isEmpty())
@@ -1136,7 +1168,7 @@ void Session::setSplitPart(int line, double part)
     m_save.start();
 }
 
-void Session::newTab()
+int Session::insertTab()
 {
     Tab tab = makeTab();
     tab.folder = m_tabs[m_current].folder;
@@ -1146,7 +1178,12 @@ void Session::newTab()
     beginInsertRows({}, row, row);
     m_tabs.insert(row, tab);
     endInsertRows();
-    activate(row);
+    return row;
+}
+
+void Session::newTab()
+{
+    activate(insertTab());
 }
 
 void Session::close(int index)
@@ -1154,6 +1191,11 @@ void Session::close(int index)
     if (index < 0 || index >= count())
         return;
     const Tab gone = m_tabs[index];
+    // 同じプレイリストのタブがほかにもあれば、音楽はそちらに残る
+    if (index == musicRow() && std::none_of(m_tabs.cbegin(), m_tabs.cend(), [&](const Tab &tab) {
+            return tab.id != gone.id && gone.playlist && tab.playlist == gone.playlist;
+        }))
+        endMusic();
     if (!gone.path.isEmpty()) {
         m_closed << gone;
         if (m_closed.size() > 20)
@@ -1387,9 +1429,10 @@ void Session::sendStart()
     emit startMusic(m_now.path, currentGain(), m_now.start, m_now.end);
 }
 
-void Session::startCurrentMusic(bool byUser)
+void Session::startCurrentMusic(bool byUser, bool go)
 {
     m_song.open(m_now.path, m_now.part());
+    placeSong(go);
     if (byUser) {
         Event event;
         event.kind = Event::OpenMusic;
@@ -1448,23 +1491,81 @@ void Session::queueNext()
     emit queueMusic(coming.path, gain, coming.start, coming.end);
 }
 
+int Session::songRow() const
+{
+    for (int row = 0; row < count(); ++row) {
+        if (m_tabs[row].kind == MediaKind::Audio && !m_tabs[row].path.isEmpty())
+            return row;
+    }
+    return -1;
+}
+
+int Session::musicRow() const
+{
+    if (const int row = songRow(); row >= 0)
+        return row;
+    for (int row = 0; m_source && m_state.hasMusic && row < count(); ++row) {
+        if (m_tabs[row].playlist == m_source)
+            return row;
+    }
+    return -1;
+}
+
+void Session::showMusic()
+{
+    activate(musicRow());
+}
+
+void Session::placeSong(bool go)
+{
+    int row = songRow();
+    if (row < 0 && std::any_of(m_tabs.cbegin(), m_tabs.cend(), [this](const Tab &tab) { return m_source && tab.playlist == m_source; }))
+        return; // プレイリストのタブが、音楽のタブを兼ねる
+    const bool fresh = row < 0;
+    if (fresh)
+        row = m_tabs[m_current].path.isEmpty() ? m_current : insertTab();
+    if (go)
+        m_state.musicHeld = false; // 替わる前の曲が、移る間に一瞬だけ戻らないように
+    if (go && row != m_current)
+        activate(row);
+    Tab &tab = m_tabs[row];
+    if ((go || fresh) && !Remote::isAddress(m_now.path)) {
+        tab.folder = QFileInfo(m_now.path).absolutePath();
+        if (row == m_current)
+            m_folder.open(tab.folder);
+    }
+    tab.path = m_now.path;
+    tab.kind = MediaKind::Audio;
+    if (row == m_current)
+        changedStage();
+    else
+        touchTab(row);
+}
+
+void Session::endMusic()
+{
+    if (!m_state.hasMusic)
+        return;
+    emit queueMusic({}, 0, 0, 0);
+    Event event;
+    event.kind = Event::CloseMusic;
+    if (m_source)
+        m_source->setCurrent(-1);
+    m_source = nullptr;
+    m_queue.clear();
+    m_now = {};
+    apply(event, 0, 0);
+}
+
 void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all)
 {
-    Tab &tab = m_tabs[m_current];
-    if (!Remote::isAddress(song.path)) {
-        tab.folder = QFileInfo(song.path).absolutePath();
-        m_folder.open(tab.folder);
-    }
-    // 画面に何か出ていれば、そのまま残す（§4 の 5・6）
-    if (tab.path.isEmpty() || tab.kind == MediaKind::Audio)
-        put(song.path, MediaKind::Audio);
     if (m_source)
         m_source->setCurrent(-1);
     m_source = nullptr;
     m_queue = all;
     m_now = song;
     m_shuffle.start(musicKey());
-    startCurrentMusic(true);
+    startCurrentMusic(true, true);
 }
 
 void Session::playSongs(const QStringList &songs, const QString &song)
@@ -1550,16 +1651,16 @@ int Session::nextInList(PlaylistModel *list, int step)
     return row < 0 && repeat ? list->playableFrom(step > 0 ? 0 : list->count() - 1, step) : row;
 }
 
-bool Session::playFromList(PlaylistModel *list, int row, int step, bool byUser)
+bool Session::playFromList(PlaylistModel *list, int row, int step, bool byUser, bool go)
 {
     const int found = list->playableFrom(row, step);
     if (found < 0)
         return false;
     if (const QString path = list->entries().at(found).path; Remote::mountable(path)) {
         // 残してあったプレイリストの、NAS の中のもの。つなぐと、同じ NAS の分はまとめて場所が決まる
-        reach({path}, [this, list = QPointer(list), id = list->entries().at(found).id, byUser](const QStringList &) {
+        reach({path}, [this, list = QPointer(list), id = list->entries().at(found).id, byUser, go](const QStringList &) {
             if (const int at = list ? rowOfKey(list, QString::number(id)) : -1; at >= 0)
-                playFromList(list, at, 1, byUser);
+                playFromList(list, at, 1, byUser, go);
         });
         return true;
     }
@@ -1573,7 +1674,7 @@ bool Session::playFromList(PlaylistModel *list, int row, int step, bool byUser)
     list->setCurrent(found);
     const PlaylistModel::Entry &entry = list->entries().at(found);
     m_now = {entry.path, entry.title, entry.duration, entry.start, entry.end, entry.artist, entry.album, entry.track};
-    startCurrentMusic(byUser);
+    startCurrentMusic(byUser, go);
     return true;
 }
 
@@ -1590,7 +1691,7 @@ void Session::showListed(PlaylistModel *list, int row)
         m_queue = {m_now};
         emit queueMusic({}, 0, 0, 0); // 動画の裏で、待っていた曲へ進まないように
     }
-    // 前の動画と同じ画面に出す。無くなっていれば今の画面、ほかのものを見ていれば新しいタブ
+    // 前の動画と同じタブに出す。無くなっていれば今のタブ、ほかのものを見ていれば新しいタブ
     const int at = rowOf(m_listTab);
     if (at >= 0 && at != m_current && isVideo(m_tabs[at]) && (m_tabs[at].apart || m_shown.contains(m_listTab))) {
         if (m_tabs[at].inBackground && m_tabs[at].hasSound) {
@@ -1608,8 +1709,13 @@ void Session::showListed(PlaylistModel *list, int row)
         touchTab(at);
         emit loadVideo(m_listTab, path, false);
     } else {
+        if (at >= 0 && at != m_current && isVideo(m_tabs[at])) {
+            if (!m_tabs[at].inBackground)
+                m_tabs[at].playing = false; // すぐ替わるので、前の動画の続きは動かさない
+            activate(at);
+        }
         const Tab &now = m_tabs[m_current];
-        open(path, !now.path.isEmpty() && !isVideo(now) && now.kind != MediaKind::Audio);
+        open(path, !now.path.isEmpty() && !isVideo(now));
         m_listTab = currentId();
     }
     m_listing = false;
@@ -1720,7 +1826,7 @@ void Session::playListRow(int row)
     setMessage({});
     ownList();
     m_shuffle.start(QString::number(m_list->entries().at(row).id));
-    playFromList(m_list, row, 1, true);
+    playFromList(m_list, row, 1, true, true);
 }
 
 void Session::removeFromList(int row)
@@ -1769,7 +1875,7 @@ void Session::stepMusic(int step)
 {
     if (listSteps() && (barIsVideo() || !m_tabs[m_current].loaded)) { // 読み込みを待たずに続けて押しても進む
         if (const int row = nextInList(m_listed, step); row >= 0)
-            playFromList(m_listed, row, step, true);
+            playFromList(m_listed, row, step, true, true);
         return;
     }
     if (!m_state.hasMusic)
@@ -1831,6 +1937,11 @@ void Session::musicFailed(const QString &reason)
 // ---- 再生のルール
 
 bool Session::barIsVideo() const
+{
+    return m_state.stage == Stage::Video;
+}
+
+bool Session::keysAreVideo() const
 {
     return m_state.stage == Stage::Video && !(m_state.videoEnded && m_state.musicPlaying);
 }
@@ -1934,7 +2045,7 @@ void Session::videoEnded(int id)
             }
             if (counted)
                 apply(event, id, id);
-            playFromList(m_listed, next, 1, true);
+            playFromList(m_listed, next, 1, true, row == m_current);
             return;
         }
     } else if (live && enabled("play.repeat")) {
@@ -2068,7 +2179,7 @@ QVariant Session::data(const QModelIndex &index, int role) const
     case PlaylistRole:
         return QVariant::fromValue(tab.playlist);
     case SoundRole:
-        return tab.inBackground && tab.hasSound;
+        return (tab.inBackground && tab.hasSound) || (m_state.musicPlaying && index.row() == musicRow());
     case ApartRole:
         return tab.apart;
     case SplitRole:

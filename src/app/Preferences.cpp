@@ -127,6 +127,10 @@ const QList<Item> &table()
          {{0, Preferences::tr("重ねない")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {6, Preferences::tr("6 秒")}, {8, Preferences::tr("8 秒")}, {12, Preferences::tr("12 秒")}}},
         {"music.shuffle", Preferences::tr("音楽"), Preferences::tr("シャッフル"), Preferences::tr("順番を混ぜて、全部の曲を 1 度ずつ鳴らします。"), false, {}},
         {"music.resumeAfterVideo", Preferences::tr("音楽"), Preferences::tr("動画が終わったら音楽に戻る"), Preferences::tr("動画のために止まった曲だけが、続きから鳴ります。"), true, {}},
+        {"effect.on", Preferences::tr("音楽"), Preferences::tr("音楽のタブに、エフェクトを流す"), Preferences::tr("曲に合わせて動く映像です。切なら、ジャケットと歌詞を出します。"), true, {}},
+        {"effect.random", Preferences::tr("音楽"), Preferences::tr("エフェクトをランダムに切り替える"), Preferences::tr("音楽のタブの「エフェクト」で入にしたものの中から選びます。"), true, {}},
+        {"effect.seconds", Preferences::tr("音楽"), Preferences::tr("エフェクトが切り替わるまで"), "", 30,
+         {{10, Preferences::tr("10 秒")}, {20, Preferences::tr("20 秒")}, {30, Preferences::tr("30 秒")}, {60, Preferences::tr("1 分")}, {120, Preferences::tr("2 分")}, {300, Preferences::tr("5 分")}}},
         {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", QStringLiteral("5%"), {}, "%"},
 
         {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),
@@ -138,6 +142,9 @@ const QList<Item> &table()
 
         {"lyrics.besideList", "", "", "", true, {}},   // プレイリストの横
         {"lyrics.besideImage", "", "", "", false, {}}, // 画像の横
+        {"lyrics.onEffect", "", "", "", true, {}},     // エフェクトの上
+        {"effect.off", "", "", "", QString(), {}}, // 外したエフェクト。「,」で区切る
+        {"effect.now", "", "", "", QString(), {}}, // 今のエフェクト
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
         {"list.spot", "", "", "", QString(), {}},  // 浮かせた時の場所と大きさ
         {"panel.spot", "", "", "", QString(), {}},

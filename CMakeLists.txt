@@ -45,10 +45,12 @@ qt_add_library(lvxtn_core STATIC
     src/core/Shuffle.cpp src/core/Shuffle.h
     src/core/Spread.cpp src/core/Spread.h
     src/core/UpscalePlan.cpp src/core/UpscalePlan.h
+    src/core/Spectrum.cpp src/core/Spectrum.h
     src/core/SplitTree.cpp src/core/SplitTree.h
     src/core/ViewTransform.cpp src/core/ViewTransform.h
     src/app/ColorBook.cpp src/app/ColorBook.h
     src/app/ColorState.cpp src/app/ColorState.h
+    src/app/EffectDeck.cpp src/app/EffectDeck.h
     src/app/Encoder.cpp src/app/Encoder.h
     src/app/FolderModel.cpp src/app/FolderModel.h
     src/app/ImageState.cpp src/app/ImageState.h
@@ -63,6 +65,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/PictureCache.cpp src/app/PictureCache.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Preferences.cpp src/app/Preferences.h
+    src/app/Rhythm.cpp src/app/Rhythm.h
     src/app/SectionBook.cpp src/app/SectionBook.h
     src/app/Session.cpp src/app/Session.h
     src/app/SongDetails.cpp src/app/SongDetails.h
@@ -97,7 +100,7 @@ qt_add_qml_module(lvxtn
         src/desktop/NasLogin.cpp src/desktop/NasLogin.h
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
-        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
+        src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/EffectView.qml src/ui/EffectPanel.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
         src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/Grip.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
@@ -105,6 +108,9 @@ qt_add_qml_module(lvxtn
         src/ui/Theme.qml
 )
 qt_add_shaders(lvxtn shaders PREFIX /qt/qml/Lvxtn FILES src/shaders/color.frag src/shaders/lut.frag src/shaders/upscale.frag)
+# 音楽のタブに流す映像。1 つが 1 ファイルで、名前は src/app/EffectDeck.cpp の表と合わせる
+file(GLOB LVXTN_EFFECTS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS src/shaders/effects/*.frag)
+qt_add_shaders(lvxtn effects PREFIX /qt/qml/Lvxtn FILES ${LVXTN_EFFECTS})
 # 動画の高画質化。配布元のファイルのまま持ち、使う時に一時置き場へ出して libmpv に渡す
 file(GLOB LVXTN_MPV_SHADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS src/shaders/mpv/*.glsl)
 qt_add_resources(lvxtn mpv_shaders PREFIX /mpv BASE src/shaders/mpv FILES ${LVXTN_MPV_SHADERS})
@@ -141,7 +147,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
@@ -150,6 +156,7 @@ add_executable(fake_enhance tests/fake_enhance.cpp)
 target_include_directories(fake_enhance PRIVATE src/enhance)
 add_dependencies(tst_Enhancer fake_enhance)
 target_compile_definitions(tst_Enhancer PRIVATE FAKE="$<TARGET_FILE:fake_enhance>")
+target_compile_definitions(tst_EffectDeck PRIVATE EFFECTS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/effects")
 target_compile_definitions(tst_UpscalePlan PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/mpv")
 qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
 target_include_directories(tst_AnimatedPicture PRIVATE src/player)

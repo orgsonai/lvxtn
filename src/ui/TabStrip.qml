@@ -165,7 +165,7 @@ Rectangle {
                 anchors.rightMargin: closer.visible ? 0 : 8
                 anchors.leftMargin: map.visible ? 8 : 14
                 anchors.verticalCenter: parent.verticalCenter
-                text: tab.title
+                text: (tab.kind === "audio" ? "♪ " : "") + tab.title
                 textFormat: Text.PlainText
                 color: tab.sounding ? Theme.accent : tab.here ? Theme.ink : Theme.sub
                 font.pixelSize: Theme.textSize

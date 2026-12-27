@@ -140,6 +140,10 @@
         <translation>Play / pause music</translation>
     </message>
     <message>
+        <source>音楽のタブへ移る</source>
+        <translation>Go to the music tab</translation>
+    </message>
+    <message>
         <source>次の曲</source>
         <translation>Next song</translation>
     </message>
@@ -410,6 +414,26 @@
     <message>
         <source>見る場所を動かす（編集）</source>
         <translation>Move the view (editing)</translation>
+    </message>
+    <message>
+        <source>エフェクトを入れる / 切る</source>
+        <translation>Turn effects on / off</translation>
+    </message>
+    <message>
+        <source>エフェクトの欄を出す / 隠す</source>
+        <translation>Show / hide the effects panel</translation>
+    </message>
+    <message>
+        <source>次のエフェクト</source>
+        <translation>Next effect</translation>
+    </message>
+    <message>
+        <source>前のエフェクト</source>
+        <translation>Previous effect</translation>
+    </message>
+    <message>
+        <source>エフェクトをランダムに替える / そのまま</source>
+        <translation>Change effects at random / keep the current one</translation>
     </message>
     <message>
         <source>選んだ曲を鳴らす</source>
@@ -740,6 +764,10 @@
         <translation>Playlist</translation>
     </message>
     <message>
+        <source>音楽のタブ</source>
+        <translation>Music tab</translation>
+    </message>
+    <message>
         <source>歌詞作り</source>
         <translation>Lyrics timing</translation>
     </message>
@@ -1049,8 +1077,8 @@
         <translation>Loading %1%</translation>
     </message>
     <message>
-        <source>音楽を鳴らす: </source>
-        <translation>Play music: </translation>
+        <source>音楽のタブへ</source>
+        <translation>Go to the music tab</translation>
     </message>
     <message>
         <source>ディスクのメニュー</source>
@@ -1099,6 +1127,10 @@
     <message>
         <source>編集</source>
         <translation>Edit</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>Effects</translation>
     </message>
     <message>
         <source>色</source>
@@ -1481,6 +1513,108 @@
     <message>
         <source>上書きする前の画像に戻す</source>
         <translation>Restore the picture from before overwriting</translation>
+    </message>
+</context>
+<context>
+    <name>EffectDeck</name>
+    <message>
+        <source>音の柱</source>
+        <translation>Bars</translation>
+    </message>
+    <message>
+        <source>音の輪</source>
+        <translation>Ring</translation>
+    </message>
+    <message>
+        <source>重なる波</source>
+        <translation>Waves</translation>
+    </message>
+    <message>
+        <source>山なみ</source>
+        <translation>Ridges</translation>
+    </message>
+    <message>
+        <source>オーロラ</source>
+        <translation>Aurora</translation>
+    </message>
+    <message>
+        <source>星雲</source>
+        <translation>Nebula</translation>
+    </message>
+    <message>
+        <source>星の中を進む</source>
+        <translation>Through the stars</translation>
+    </message>
+    <message>
+        <source>トンネル</source>
+        <translation>Tunnel</translation>
+    </message>
+    <message>
+        <source>万華鏡</source>
+        <translation>Kaleidoscope</translation>
+    </message>
+    <message>
+        <source>玉ボケ</source>
+        <translation>Bokeh</translation>
+    </message>
+    <message>
+        <source>水面の波紋</source>
+        <translation>Ripples</translation>
+    </message>
+    <message>
+        <source>花火</source>
+        <translation>Fireworks</translation>
+    </message>
+    <message>
+        <source>溶け合う玉</source>
+        <translation>Melting drops</translation>
+    </message>
+    <message>
+        <source>墨流し</source>
+        <translation>Marbled ink</translation>
+    </message>
+    <message>
+        <source>光の雨</source>
+        <translation>Rain of light</translation>
+    </message>
+    <message>
+        <source>蛍</source>
+        <translation>Fireflies</translation>
+    </message>
+    <message>
+        <source>花の線</source>
+        <translation>Petals</translation>
+    </message>
+    <message>
+        <source>光る升目</source>
+        <translation>Glowing tiles</translation>
+    </message>
+</context>
+<context>
+    <name>EffectPanel</name>
+    <message>
+        <source>エフェクト</source>
+        <translation>Effects</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>Change at random</translation>
+    </message>
+    <message>
+        <source>エフェクトが替わるまで</source>
+        <translation>Time before the effect changes</translation>
+    </message>
+    <message>
+        <source>%1を出す</source>
+        <translation>Show %1</translation>
+    </message>
+    <message>
+        <source>全部入れる</source>
+        <translation>Turn all on</translation>
     </message>
 </context>
 <context>
@@ -2164,6 +2298,22 @@
     <message>
         <source>動く画像は、最初の 1 枚だけを編集します。</source>
         <translation>Only the first frame of an animated picture is edited.</translation>
+    </message>
+    <message>
+        <source>エフェクト: 入</source>
+        <translation>Effects: on</translation>
+    </message>
+    <message>
+        <source>エフェクト: 切</source>
+        <translation>Effects: off</translation>
+    </message>
+    <message>
+        <source>エフェクトをランダムに替える</source>
+        <translation>Changing effects at random</translation>
+    </message>
+    <message>
+        <source>エフェクトをこのまま続ける</source>
+        <translation>Keeping this effect</translation>
     </message>
     <message>
         <source>リピート: 切</source>
@@ -3251,6 +3401,38 @@
     <message>
         <source>動画のために止まった曲だけが、続きから鳴ります。</source>
         <translation>Only music that stopped for the video continues.</translation>
+    </message>
+    <message>
+        <source>音楽のタブに、エフェクトを流す</source>
+        <translation>Show effects in the music tab</translation>
+    </message>
+    <message>
+        <source>曲に合わせて動く映像です。切なら、ジャケットと歌詞を出します。</source>
+        <translation>Visuals that move with the music. When off, the cover and lyrics are shown.</translation>
+    </message>
+    <message>
+        <source>エフェクトをランダムに切り替える</source>
+        <translation>Change effects at random</translation>
+    </message>
+    <message>
+        <source>音楽のタブの「エフェクト」で入にしたものの中から選びます。</source>
+        <translation>Picks from the ones turned on under “Effects” in the music tab.</translation>
+    </message>
+    <message>
+        <source>エフェクトが切り替わるまで</source>
+        <translation>Time before the effect changes</translation>
+    </message>
+    <message>
+        <source>30 秒</source>
+        <translation>30 s</translation>
+    </message>
+    <message>
+        <source>2 分</source>
+        <translation>2 min</translation>
+    </message>
+    <message>
+        <source>5 分</source>
+        <translation>5 min</translation>
     </message>
     <message>
         <source>音量を 1 回で動かす量</source>

@@ -6,6 +6,7 @@
 #include "OneWindow.h"
 #include "PictureCache.h"
 #include "PictureProvider.h"
+#include "Rhythm.h"
 #include "ScreenProfile.h"
 #include "Session.h"
 #include "Shares.h"
@@ -109,6 +110,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<Session>("Lvxtn.Core", 1, 0, "Session");
     qmlRegisterType<ColorState>("Lvxtn.Core", 1, 0, "ColorState");
     qmlRegisterType<ImageState>("Lvxtn.Core", 1, 0, "ImageState");
+    qmlRegisterType<Rhythm>("Lvxtn.Core", 1, 0, "Rhythm");
 
     Session::setConnector([](const QString &url, const Shares::Done &done) {
         SmbStream::learnFrom(url);

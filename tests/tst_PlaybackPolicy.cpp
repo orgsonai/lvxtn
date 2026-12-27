@@ -198,6 +198,16 @@ private slots:
         QCOMPARE(decide(d.state, open(Event::ToggleMusic)).commands, (C{Command::PauseBackground, Command::ResumeMusic}));
     }
 
+    void row17_closingMusicStopsIt()
+    {
+        const auto closed = decide(playing({}, Stage::Image), open(Event::CloseMusic));
+        QCOMPARE(closed.commands, C{Command::PauseMusic});
+        QVERIFY(!closed.state.hasMusic);
+        State s = decide(playing({}), open(Event::OpenVideo, true)).state;
+        s = decide(s, open(Event::CloseMusic)).state; // 動画のために止めている間に閉じた
+        QCOMPARE(decide(s, open(Event::VideoEnded)).commands, C{});
+    }
+
     void finishedMusicDoesNotComeBack()
     {
         State s = decide(playing({}), open(Event::MusicEnded)).state;

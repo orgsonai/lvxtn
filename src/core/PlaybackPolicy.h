@@ -45,6 +45,7 @@ struct Event {
         ToggleVideo,
         ToggleMusic,
         MusicEnded, // 次の曲も無い
+        CloseMusic, // 音楽のタブを閉じた
         VideoEnded,
         BackgroundVideoEnded,
         PlayApart, // 別の窓の動画を再生した

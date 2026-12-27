@@ -22,15 +22,17 @@ ApplicationWindow {
     readonly property bool wide: width >= 640
     readonly property var prefs: core.preferences.values
     property bool settingsShown: false
-    // 歌詞は、プレイリストの横と画像の横で別々に覚える。曲だけの時はいつも出す
+    // 歌詞は、プレイリストの横・画像の横・エフェクトの上で別々に覚える。エフェクトを切った音楽のタブでは、いつも出す
     readonly property string lyricsKey: core.kind === "playlist" ? "lyrics.besideList"
-                                        : core.kind === "image" ? "lyrics.besideImage" : ""
+                                        : core.kind === "image" ? "lyrics.besideImage"
+                                        : effectShown ? "lyrics.onEffect" : ""
+    readonly property bool effectShown: songAlone && core.effects.now !== ""
     readonly property bool songAlone: core.hasMusic && core.kind === "audio"
     readonly property bool lyricsShown: core.hasMusic && (songAlone || (lyricsKey !== "" && prefs[lyricsKey]
         && (core.song.lines.length > 0 || (core.kind === "playlist" && String(core.song.cover) !== ""))))
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
-                                    && core.kind !== "" && core.kind !== "playlist" && core.kind !== "audio"))
+                                    && core.kind !== "" && core.kind !== "playlist" && (core.kind !== "audio" || effectShown)))
     readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered || queueHover.hovered
     // 全画面では、マウスが端に来た時だけ、その端のものを出す。離れたらすぐ消す
     readonly property bool edges: overlay && fullscreen
@@ -172,7 +174,8 @@ ApplicationWindow {
     minimumWidth: 360
     minimumHeight: 320
     visible: true
-    title: core.title ? core.title + " — LVXTN" : "LVXTN"
+    readonly property string caption: songAlone ? core.musicTitle : core.title
+    title: caption ? caption + " — LVXTN" : "LVXTN"
     color: Theme.ground
     palette {
         window: Theme.surface
@@ -301,6 +304,24 @@ ApplicationWindow {
             break
         case "image.slideshow": toggleSlides(); break
         case "music.toggle": core.toggleMusic(); break
+        case "music.show": core.showMusic(); break
+        case "effect.open": side = side === "effects" ? "" : "effects"; break
+        case "effect.toggle":
+            core.effects.on = !core.effects.on
+            flash.show(core.effects.on ? qsTr("エフェクト: 入") : qsTr("エフェクト: 切"))
+            break
+        case "effect.next":
+        case "effect.previous":
+            core.effects.on = true
+            core.effects.step(action === "effect.next" ? 1 : -1)
+            flash.show(core.effects.label)
+            break
+        case "effect.random":
+            if (held)
+                break
+            core.effects.random = !core.effects.random
+            flash.show(core.effects.random ? qsTr("エフェクトをランダムに替える") : qsTr("エフェクトをこのまま続ける"))
+            break
         case "music.next": core.stepMusic(1); break
         case "music.previous": core.stepMusic(-1); break
         case "play.repeat":
@@ -612,6 +633,8 @@ ApplicationWindow {
             context = editing ? Actions.ImageEdit : Actions.Image
         else if (core.kind === "playlist")
             context = Actions.Music
+        else if (core.kind === "audio")
+            context = Actions.Song
         return context
     }
 
@@ -661,7 +684,7 @@ ApplicationWindow {
         core.preferences.set(lyricsKey, on)
         if (on && !core.hasMusic)
             core.message = qsTr("曲を鳴らすと、歌詞が出ます。")
-        else if (on && !lyricsShown)
+        else if (on && core.song.lines.length === 0 && (effectShown || !lyricsShown))
             core.message = qsTr("この曲の歌詞は見つかりませんでした。")
     }
 
@@ -772,7 +795,13 @@ ApplicationWindow {
         }
         onPlaybackChanged: window.passSound()
         onSplitChanged: window.passSound()
+        property string songTab: "" // 音楽のタブで、曲が替わっただけの時を見分ける
         onStageChanged: {
+            const same = core.kind === "audio" ? String(core.currentId) : ""
+            const onlySong = same !== "" && same === songTab
+            songTab = same
+            if (onlySong)
+                return // 打ちかけの文字や、開いている欄をそのままにする
             if (window.editing && core.path !== core.photo.path)
                 core.photo.close()
             // 一覧から別のものを開いた。覆ったままだと、開いたものが見えない
@@ -817,20 +846,23 @@ ApplicationWindow {
     }
     // メディアキーと、デスクトップの音楽の表示。相手がいなければ何も起きない
     Mpris {
-        active: window.sounding
-        playing: window.sounding && !window.barPlayer.paused && !window.barPlayer.ended
-        title: core.barIsVideo ? core.title : core.musicTitle
-        artist: core.barIsVideo ? "" : core.musicArtist
-        cover: core.barIsVideo ? "" : core.song.cover
-        path: core.barIsVideo ? core.path : core.musicPath
-        position: window.sounding ? window.barPlayer.position : 0
-        duration: window.sounding ? window.barPlayer.duration : 0
+        active: sounding
+        id: keys
+        readonly property MpvPlayer player: core.keysAreVideo ? window.barPlayer : core.hasMusic ? music : window.barPlayer
+        readonly property bool sounding: player !== null && player.loaded
+        playing: sounding && !player.paused && !player.ended
+        title: core.keysAreVideo ? core.title : core.musicTitle
+        artist: core.keysAreVideo ? "" : core.musicArtist
+        cover: core.keysAreVideo ? "" : core.song.cover
+        path: core.keysAreVideo ? core.path : core.musicPath
+        position: sounding ? player.position : 0
+        duration: sounding ? player.duration : 0
         volume: window.loudness / 100
-        canStep: core.listSteps || (!core.barIsVideo && core.hasMusic)
+        canStep: core.listSteps || (!core.keysAreVideo && core.hasMusic)
         shuffle: window.prefs["music.shuffle"]
         fullscreen: window.fullscreen
-        onRun: action => window.run(action)
-        onSeekTo: seconds => window.barPlayer?.seekTo(seconds)
+        onRun: action => window.run(action === "play.toggle" && player === music ? "music.toggle" : action)
+        onSeekTo: seconds => player?.seekTo(seconds)
         onVolumeAsked: value => window.setVolume(value * 100)
         onRaise: {
             window.raise()
@@ -923,7 +955,8 @@ ApplicationWindow {
             anchors.leftMargin: listPlace.beside && listPlace.now === "left" ? listPlace.dockWidth : 0
             anchors.rightMargin: listPlace.beside && listPlace.now === "right" ? listPlace.dockWidth : 0
             // 横に並べている欄の幅。映像はその分だけ狭くする
-            readonly property real sideWidth: panelPlace.beside ? panelPlace.width : songView.beside ? songView.width : 0
+            readonly property real sideWidth: panelPlace.beside ? panelPlace.width : songView.beside ? lyricWidth : 0
+            readonly property real lyricWidth: Math.round(Math.min(420, width * 0.4))
             readonly property real leftSide: panelPlace.beside && panelPlace.now === "left" ? panelPlace.width : 0
             readonly property real rightSide: sideWidth - leftSide
             // 分けた所の、画面での場所。area は全体を 1 とした割合
@@ -1127,6 +1160,21 @@ ApplicationWindow {
                             }
                         }
                         Loader {
+                            anchors.fill: parent
+                            active: tab.kind === "audio" && tab.shown && core.hasMusic && core.effects.now !== ""
+                            layer.enabled: window.screenProfile !== ""
+                            layer.effect: ScreenLayer { profile: window.screenProfile }
+                            sourceComponent: EffectView {
+                                deck: core.effects
+                                player: music
+                                song: core.musicPath
+                                songStart: core.musicStart
+                                songEnd: core.musicEnd
+                                seconds: window.prefs["effect.seconds"]
+                                visible: tab.shown && !window.settingsShown && window.visibility !== Window.Minimized
+                            }
+                        }
+                        Loader {
                             id: playlistLoader
                             anchors.fill: parent
                             z: 1 // 曲を選べるよう、下のマウスの受け皿より前に出す
@@ -1142,8 +1190,9 @@ ApplicationWindow {
                     Text {
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, parent.width - 32)
-                        visible: !tab.here && (tab.kind === "" || tab.kind === "audio")
-                        text: qsTr("ここに落とすか、押してから一覧で選びます")
+                        visible: !tab.here && (tab.kind === "" || (tab.kind === "audio" && core.effects.now === ""))
+                        text: tab.kind === "audio" ? tab.title : qsTr("ここに落とすか、押してから一覧で選びます")
+                        textFormat: Text.PlainText
                         color: Theme.sub
                         font.pixelSize: Theme.textSize
                         wrapMode: Text.Wrap
@@ -1329,10 +1378,18 @@ ApplicationWindow {
                 readonly property bool beside: visible && !large && screen.width >= 640
                 x: large ? screen.here.x : screen.width - width
                 y: large ? screen.here.y : 0
-                width: large ? screen.here.width : screen.width < 640 ? parent.width : Math.round(Math.min(420, parent.width * 0.4))
+                width: large ? screen.here.width : screen.width < 640 ? parent.width : screen.lyricWidth
                 height: large ? screen.here.height : parent.height
-                visible: window.lyricsShown && !colors.visible && !editor.visible
+                visible: (window.lyricsShown && !colors.visible && !editor.visible) || window.effectShown
                 large: window.songAlone
+                over: window.effectShown
+                words: window.prefs["lyrics.onEffect"]
+                awake: idle.running
+                covered: {
+                    const under = screen.x + x + width - panelPlace.x
+                    return effectPane.visible && under > 0 && under < width * 0.7 ? under : 0
+                }
+                artist: core.musicArtist
                 song: core.song
                 onMakeAsked: window.run("lyrics.make")
                 player: music
@@ -1560,10 +1617,10 @@ ApplicationWindow {
         Placer {
             id: panelPlace
             readonly property Item panel: editor.visible ? editor : tracks.visible ? tracks : parts.visible ? parts
-                                          : colors.visible ? colors : soundPane.visible ? soundPane : null
+                                          : colors.visible ? colors : soundPane.visible ? soundPane : effectPane.visible ? effectPane : null
             readonly property real ceiling: !window.overlay || (window.edges && window.tabsOut) ? tabs.height : 0
             // 広ければ映像の横に並べる。字幕を見ながら、ずれや大きさを直せるように
-            readonly property bool beside: panel !== null && panel !== soundPane && docked
+            readonly property bool beside: panel !== null && panel !== soundPane && panel !== effectPane && docked
             visible: panel !== null
             place: window.prefs["panel.place"]
             spot: window.prefs["panel.spot"]
@@ -1619,6 +1676,18 @@ ApplicationWindow {
                 if (visible)
                     window.readOutputs() // 後からつないだものも出す
             }
+            preferences: core.preferences
+            onClosed: {
+                window.side = ""
+                stage.forceActiveFocus()
+            }
+        }
+        EffectPanel {
+            id: effectPane
+            anchors.fill: panelPlace
+            placer: panelPlace
+            visible: window.side === "effects" && window.songAlone && !window.making && !window.batching && !window.settingsShown
+            deck: core.effects
             preferences: core.preferences
             onClosed: {
                 window.side = ""
@@ -1786,6 +1855,8 @@ ApplicationWindow {
             title: core.barIsVideo ? core.title : core.musicTitle
             musicTitle: core.hasMusic ? core.musicTitle : ""
             musicPlaying: core.musicPlaying
+            song: window.songAlone && !window.making
+            effects: core.effects.on
             volume: window.loudness
             muted: window.muted
             shuffle: window.prefs["music.shuffle"]

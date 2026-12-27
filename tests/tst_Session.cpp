@@ -65,11 +65,99 @@ private slots:
         openFile(QStringLiteral("a.jpg"));
         openFile(QStringLiteral("1.mp3"));
         QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
+        QCOMPARE(m_session->kind(), QStringLiteral("audio")); // 音楽のタブへ移り、画像は元のタブに残る
+        QCOMPARE(m_session->count(), 2);
+        m_session->activate(0);
         QCOMPARE(m_session->kind(), QStringLiteral("image"));
         m_session->openNeighbor(1, true);
         QVERIFY(m_session->path().endsWith(QStringLiteral("b.jpg")));
         QVERIFY(asked().isEmpty());
         QVERIFY(m_session->musicPlaying());
+    }
+
+    void musicHasOneTab()
+    {
+        const auto title = [this](int row) { return m_session->index(row).data(Session::TitleRole).toString(); };
+        const auto sounding = [this](int row) { return m_session->index(row).data(Session::SoundRole).toBool(); };
+        openFile(QStringLiteral("1.mp3"));
+        QCOMPARE(m_session->count(), 1);
+        QCOMPARE(title(0), QStringLiteral("1.mp3"));
+        QVERIFY(sounding(0));
+        openFile(QStringLiteral("a.jpg")); // 音楽のタブは置き換えない
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->current(), 1);
+        m_session->musicEnded(); // 自分で次へ進んでも、見ているタブは動かさない
+        QCOMPARE(m_session->current(), 1);
+        QCOMPARE(title(0), QStringLiteral("2.mp3"));
+        m_session->stepMusic(1);
+        QCOMPARE(m_session->current(), 1);
+        QCOMPARE(title(0), QStringLiteral("10.mp3"));
+        openFile(QStringLiteral("1.mp3"), true); // 新しいタブで開いても、音楽のタブは 1 つ
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->current(), 0);
+        m_session->openNeighbor(1); // ここでは曲だけをめくる
+        QCOMPARE(title(0), QStringLiteral("2.mp3"));
+        m_session->activate(1);
+        m_session->showMusic();
+        QCOMPARE(m_session->current(), 0);
+        asked();
+
+        m_session->activate(1);
+        m_session->close(0);
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause")});
+        QVERIFY(!m_session->hasMusic());
+        QCOMPARE(m_session->kind(), QStringLiteral("image"));
+        m_session->reopen();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 2.mp3")});
+        QCOMPARE(m_session->count(), 2);
+    }
+
+    void neighborsSkipSongs()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("b.jpg"));
+        m_session->openNeighbor(1); // 間に曲があっても、動画へ
+        QVERIFY(m_session->path().endsWith(QStringLiteral("v.mp4")));
+        QCOMPARE(m_session->count(), 1);
+        QVERIFY(!m_session->hasMusic());
+    }
+
+    void songsTogetherGoInOneTab()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        m_session->openUrls({QUrl::fromLocalFile(at(QStringLiteral("10.mp3"))), QUrl::fromLocalFile(at(QStringLiteral("1.mp3")))});
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 10.mp3")});
+        m_session->musicEnded();
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
+    }
+
+    void playlistTabIsTheMusicTab()
+    {
+        m_session->newPlaylist({at(QStringLiteral("10.mp3")), at(QStringLiteral("1.mp3"))});
+        m_session->playRow(0);
+        m_session->musicEnded();
+        QCOMPARE(m_session->count(), 1);
+        openFile(QStringLiteral("a.jpg"));
+        QCOMPARE(m_session->count(), 2);
+        m_session->showMusic();
+        QCOMPARE(m_session->kind(), QStringLiteral("playlist"));
+        asked();
+        m_session->close(m_session->current());
+        QCOMPARE(asked(), QStringList{QStringLiteral("pause")});
+    }
+
+    void openingASongOverAVideo()
+    {
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+        openFile(QStringLiteral("2.mp3")); // 前の曲が、一瞬戻ったりしない
+        QCOMPARE(asked(), (QStringList{QStringLiteral("pause%1").arg(id), QStringLiteral("start 2.mp3")}));
+        QCOMPARE(m_session->count(), 2);
+        QVERIFY(!m_session->barIsVideo());
     }
 
     void showsTwoPages()
@@ -146,7 +234,8 @@ private slots:
         QVERIFY(m_session->barIsVideo());
         m_session->videoEnded(id);
         QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
-        QVERIFY(!m_session->barIsVideo());
+        QVERIFY(m_session->barIsVideo()); // 動画のタブの帯は、いつも動画
+        QVERIFY(!m_session->keysAreVideo());
     }
 
     void nextSongDoesNotStopASilentVideo()
@@ -251,11 +340,11 @@ private slots:
         QCOMPARE(asked(), QStringList());
         QCOMPARE(m_session->count(), 2);
         QCOMPARE(m_session->stripCount(), 1);
-        QVERIFY(apart(0));
-        QCOMPARE(m_session->path(), QString());
-        m_session->activate(0); // 今のタブにはならない
+        QVERIFY(apart(1));
+        QCOMPARE(m_session->kind(), QStringLiteral("audio"));
+        m_session->activate(1); // 今のタブにはならない
         m_session->activateNext(1);
-        QCOMPARE(m_session->current(), 1);
+        QCOMPARE(m_session->current(), 0);
 
         m_session->toggleApart(id);
         QCOMPARE(asked(), QStringList{QStringLiteral("pause%1").arg(id)});
@@ -270,13 +359,13 @@ private slots:
 
         // 元の窓のタブを閉じても、切り離したものは動かない
         openFile(QStringLiteral("a.jpg"));
-        m_session->close(1);
+        m_session->close(m_session->current());
         QCOMPARE(m_session->stripCount(), 1);
-        QCOMPARE(m_session->path(), QString());
+        QCOMPARE(m_session->kind(), QStringLiteral("audio"));
         QCOMPARE(asked(), QStringList());
 
         m_session->attach(id);
-        QCOMPARE(m_session->count(), 1); // 空のタブは残らない
+        QCOMPARE(m_session->count(), 2);
         QCOMPARE(m_session->currentId(), id);
         QCOMPARE(asked(), QStringList());
         QVERIFY(m_session->state().videoPlaying);
@@ -403,7 +492,9 @@ private slots:
         openFile(QStringLiteral("1.mp3"));
         openFile(QStringLiteral("a.jpg"));
         const int a = m_session->currentId();
-        m_session->splitNext(false);
+        m_session->newTab();
+        const int empty = m_session->currentId();
+        m_session->splitTabs(empty, a, 1);
         openFile(QStringLiteral("v.mp4"));
         const int v = m_session->currentId();
         m_session->activateId(a); // 読み込みが終わる前に、となりを選んだ
@@ -527,16 +618,16 @@ private slots:
         m_session->musicEnded();
         QCOMPARE(asked(), QStringList{QStringLiteral("load%1").arg(id)});
         QCOMPARE(m_session->list()->current(), 0);
-        QCOMPARE(m_session->count(), 1);
+        QCOMPARE(m_session->count(), 2); // 音楽のタブと、動画のタブ。行き来しても増えない
 
         // 並びに無いものを開いても、並びは残る
         openFile(QStringLiteral("a.jpg"));
         QCOMPARE(names(), QStringLiteral("v.mp4 w.mp4 2.mp3"));
         m_session->playListRow(1); // 画像を見ている時は、新しいタブ
-        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->count(), 3);
         m_session->stepMusic(-1);
         QVERIFY(m_session->path().endsWith(QStringLiteral("v.mp4")));
-        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->count(), 3);
 
         QVERIFY(m_session->list()->keepAs(QStringLiteral("旅")));
         m_session->clearList();
@@ -888,9 +979,9 @@ private slots:
         QVERIFY(!m_session->musicPlaying());
 
         m_session->playRow(0);
-        m_session->close(m_session->current()); // 閉じても続く
+        m_session->close(m_session->current()); // 音楽のタブを兼ねているので、閉じると止まる
         m_session->musicEnded();
-        QCOMPARE(asked(), (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("start 10.mp3")}));
+        QCOMPARE(asked(), (QStringList{QStringLiteral("start 1.mp3"), QStringLiteral("pause")}));
     }
 };
 

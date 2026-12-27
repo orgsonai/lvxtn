@@ -80,6 +80,7 @@ QList<Actions::Action> Actions::defaults()
         {text("color.hue.down"), tr("色合いを戻す側へ回す"), Common, {}},
         {text("color.hue.up"), tr("色合いを進む側へ回す"), Common, {}},
         {text("music.toggle"), tr("音楽を再生 / 一時停止"), Common, {}},
+        {text("music.show"), tr("音楽のタブへ移る"), Common, {}},
         {text("music.next"), tr("次の曲"), Common, {}},
         {text("music.previous"), tr("前の曲"), Common, {}},
         {text("music.shuffle"), tr("シャッフルを入れる / 切る"), Common, {}},
@@ -159,6 +160,12 @@ QList<Actions::Action> Actions::defaults()
         {text("edit.zoomOut"), tr("縮小（編集）"), ImageEdit, {fromWheel(-1, ctrl), fromWheel(-1, 0), key(Qt::Key_Minus)}},
         {text("edit.fit"), tr("窓に合わせる（編集）"), ImageEdit, {key(Qt::Key_0)}},
         {text("edit.pan"), tr("見る場所を動かす（編集）"), ImageEdit, {fromDrag(int(Qt::RightButton), 0), fromDrag(int(Qt::MiddleButton), 0)}},
+
+        {text("effect.toggle"), tr("エフェクトを入れる / 切る"), Song, {key(Qt::Key_V)}},
+        {text("effect.open"), tr("エフェクトの欄を出す / 隠す"), Song, {key(Qt::Key_G)}},
+        {text("effect.next"), tr("次のエフェクト"), Song, {key(Qt::Key_N)}},
+        {text("effect.previous"), tr("前のエフェクト"), Song, {key(Qt::Key_N, shift)}},
+        {text("effect.random"), tr("エフェクトをランダムに替える / そのまま"), Song, {key(Qt::Key_R)}},
 
         {text("playlist.play"), tr("選んだ曲を鳴らす"), Music, {key(Qt::Key_Return), key(Qt::Key_Enter)}},
         {text("playlist.selectUp"), tr("上の曲を選ぶ"), Music, {key(Qt::Key_Up)}},
@@ -565,6 +572,8 @@ QString Actions::sceneName(Context context)
         return tr("画像の編集");
     case Music:
         return tr("プレイリスト");
+    case Song:
+        return tr("音楽のタブ");
     case LyricMaking:
         return tr("歌詞作り");
     case DiscMenu:
@@ -586,6 +595,7 @@ Actions::Context Actions::shelf(const QString &id) const
     case ImageEdit:
         return Image;
     case Music:
+    case Song:
     case LyricMaking:
         return Music;
     case Common:
