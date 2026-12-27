@@ -731,7 +731,7 @@ ApplicationWindow {
     function openOutside(paths) {
         if (paths.length > 0)
             core.openUrls(paths.map(p => /^[a-z][a-z0-9+.-]*:\/\//i.test(p) ? p : "file://" + p.split("/").map(encodeURIComponent).join("/")),
-                          prefs["open.outside"] === "tab" && core.path !== "")
+                          freshTab)
         if (visibility === Window.Minimized)
             show()
         raise()

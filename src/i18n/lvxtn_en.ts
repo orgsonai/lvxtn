@@ -3625,28 +3625,20 @@
         <translation>Tabs</translation>
     </message>
     <message>
-        <source>一覧や「開く」でファイルを選んだ時</source>
-        <translation>When you pick a file in the list or with Open</translation>
+        <source>ファイルを開く時</source>
+        <translation>When opening a file</translation>
+    </message>
+    <message>
+        <source>ほかのアプリから開いた時も、一覧で選んだ時も同じです。曲は、いつも音楽のタブで開きます。音楽のタブを見ている時は、音楽を止めないように、上書きせず新しいタブで開きます。一覧では、Ctrl を押しながらのクリックでもう片方になります。</source>
+        <translation>Applies whether you open it from another app or pick it in the list. Songs always open in the music tab. While you are on the music tab, a new tab is used instead of replacing it, so the music keeps playing. In the list, Ctrl+click does the opposite.</translation>
     </message>
     <message>
         <source>今のタブに上書き</source>
         <translation>Replace the current tab</translation>
     </message>
     <message>
-        <source>ほかのアプリからファイルを開いた時</source>
-        <translation>When another app opens a file</translation>
-    </message>
-    <message>
-        <source>ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。</source>
-        <translation>Such as double-clicking in a file manager. An empty tab is used if there is one.</translation>
-    </message>
-    <message>
         <source>新しいタブ</source>
         <translation>New tab</translation>
-    </message>
-    <message>
-        <source>今のタブ</source>
-        <translation>Current tab</translation>
     </message>
     <message>
         <source>変換</source>
@@ -3935,10 +3927,6 @@
     <message>
         <source>一覧で開いている側（フォルダかプレイリスト）を混ぜて、全部を 1 度ずつ再生します。</source>
         <translation>Mixes the side open in the list (folder or playlist) and plays everything once.</translation>
-    </message>
-    <message>
-        <source>画面に落とした時も同じです（分割中は、落とした所に出ます）。一覧では、Ctrl を押しながらのクリックでもう片方になります。中クリックは、いつも新しいタブです。</source>
-        <translation>Also applies to files dropped on the view (in a split view, they open where you drop them). In the list, Ctrl+click does the opposite. Middle-click always opens a new tab.</translation>
     </message>
     <message>
         <source>タブを覚えておき、次に開いた時に戻す</source>
