@@ -2,6 +2,7 @@
 
 #include "Spectrum.h"
 
+#include <QMatrix4x4>
 #include <QObject>
 #include <QVector4D>
 
@@ -18,6 +19,16 @@ class Rhythm : public QObject
     Q_PROPERTY(QVector4D high READ high NOTIFY moved)
     Q_PROPERTY(QVector4D top READ top NOTIFY moved)
     Q_PROPERTY(QVector4D pulse READ pulse NOTIFY moved) // 低い音・真ん中・高い音・拍（打った時に 1 へ跳ね、すぐ下がる）
+    Q_PROPERTY(QMatrix4x4 crest READ crest NOTIFY moved) // 16 段それぞれの、最近の頂点。少し残ってから下がる
+    // 今の波の形。64 点を、前から 16 点ずつ
+    Q_PROPERTY(QMatrix4x4 wave0 READ wave0 NOTIFY moved)
+    Q_PROPERTY(QMatrix4x4 wave1 READ wave1 NOTIFY moved)
+    Q_PROPERTY(QMatrix4x4 wave2 READ wave2 NOTIFY moved)
+    Q_PROPERTY(QMatrix4x4 wave3 READ wave3 NOTIFY moved)
+    Q_PROPERTY(QMatrix4x4 haze READ haze NOTIFY moved) // 波の大きさの名残。横に 16 段
+    // 花火の 8 発。列 0・1 が打ち上げてからの秒（無ければ負）、列 2・3 が種類を決める数。
+    // 曲を先に読んであるので、上がる時間だけ早く打ち、音の出だしちょうどで開く
+    Q_PROPERTY(QMatrix4x4 shots READ shots NOTIFY moved)
     Q_PROPERTY(double flow READ flow NOTIFY moved)      // 音が大きいほど速く進む時の流れ。曲が替わっても戻らない
     Q_PROPERTY(bool still READ still NOTIFY stillChanged) // 止まっていて、もう動くものが無い
 
@@ -35,6 +46,14 @@ public:
     QVector4D high() const { return part(8); }
     QVector4D top() const { return part(12); }
     QVector4D pulse() const { return m_pulse; }
+    QMatrix4x4 crest() const { return pack(m_crest.data()); }
+    QMatrix4x4 wave0() const { return pack(m_wave.data()); }
+    QMatrix4x4 wave1() const { return pack(m_wave.data() + 16); }
+    QMatrix4x4 wave2() const { return pack(m_wave.data() + 32); }
+    QMatrix4x4 wave3() const { return pack(m_wave.data() + 48); }
+    QMatrix4x4 haze() const { return pack(m_haze.data()); }
+    QMatrix4x4 shots() const { return pack(m_shots.data()); }
+    static constexpr double kClimb = 0.7; // 花火が上がって、開くまで（秒）
     double flow() const { return m_flow; }
     bool still() const { return m_still; }
     double known() const { return m_spectrum.length(); } // 調べ終えた所（秒）
@@ -46,6 +65,8 @@ signals:
 
 private:
     QVector4D part(int from) const;
+    static QMatrix4x4 pack(const float *values); // 列ごとに 4 つずつ
+    void launch(double seconds, bool playing);
     void take();
     void stop();
 
@@ -61,4 +82,10 @@ private:
     double m_flow = 0;
     double m_idle = 0;     // 中身が分からない間の、ゆるやかな動き
     bool m_still = true;
+    std::array<float, 16> m_crest{}, m_crestAge{}, m_haze{};
+    Spectrum::Wave m_wave{};
+    std::array<float, 16> m_shots; // 前の 8 つが秒、後の 8 つが種類。整数の部分は勢い（0〜9）
+    float m_waveTop = 0.08f; // 最近の一番大きい波。小さい曲でも見えるように、これで割る
+    float m_riseCalm = 0;  // 音の立ち上がりの、ならした強さ
+    double m_sinceShot = 0;
 };

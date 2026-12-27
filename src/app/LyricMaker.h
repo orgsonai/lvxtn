@@ -13,7 +13,7 @@ class LyricMaker : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString path READ path NOTIFY opened) // 作っている曲。していなければ空
-    Q_PROPERTY(int stage READ stage WRITE setStage NOTIFY changed) // 0 歌詞を書く、1 行の頭、2 文字ごと
+    Q_PROPERTY(int stage READ stage WRITE setStage NOTIFY changed) // 0 歌詞を書く、1 行の頭、2 文字ごと、3 なぞる
     Q_PROPERTY(int count READ count NOTIFY changed)
     Q_PROPERTY(int row READ row NOTIFY changed)  // 次に時刻を付ける行
     Q_PROPERTY(int unit READ unit NOTIFY changed)
@@ -38,6 +38,16 @@ public:
     Q_INVOKABLE void go(int row, int unit = 0);
     Q_INVOKABLE void step(int rows);
     Q_INVOKABLE void undo();
+
+    // なぞる: 今の行の from〜to のまとまりを、seconds 秒かけて歌う。始まりは、前になぞった所の終わり
+    Q_INVOKABLE bool trace(int from, int to, double seconds);
+    // なぞった所を、実際に決められる範囲に直す: {from, to, start, length}。まだ長さが無ければ length は負
+    Q_INVOKABLE QVariantMap reach(int from, int to) const;
+    Q_INVOKABLE double startOf(int row) const; // 歌い出し。まだなら前の行の終わり。それも無ければ負
+    Q_INVOKABLE void setStart(double seconds); // 今の行の歌い出し。もう付いた所は、一緒にずれる
+    // 今の行のまとまり: [{text, traced}]
+    Q_INVOKABLE QVariantList units() const;
+    Q_INVOKABLE double sung(int row, double seconds) const; // その時に歌い終えている、まとまりの数（端数は途中）
     Q_INVOKABLE double resumeAt() const; // 聴き直す位置。今の所の少し前
 
     Q_INVOKABLE QString timeOf(int row) const;
@@ -80,6 +90,7 @@ private:
         QString text() const;
         bool blank() const { return units.isEmpty(); }
         bool complete() const;
+        bool traced() const { return !units.isEmpty() && units.first().start >= 0 && end >= 0; }
         bool operator==(const Row &) const = default;
     };
     struct State {
@@ -87,6 +98,10 @@ private:
         int row = 0;
         int unit = 0;
     };
+    static void shift(Row &row, qint64 by);
+    bool finished(const Row &row) const; // 今の段で、する事が残っていない
+    // まとまり i の始まり。i が数と同じなら、行の終わり。分からなければ -1
+    static qint64 edge(const Row &row, int i);
     static Row makeRow(const QString &text);
     int next(int row, int step = 1) const; // 空の行を飛ばす。無ければ行の数か -1
     void remember();

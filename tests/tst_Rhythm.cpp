@@ -46,6 +46,13 @@ private slots:
         QCOMPARE(spectrum.at(1.5), Spectrum::Levels{});
         QVERIFY(loudest(spectrum.at(2.5)) >= 11);
         QCOMPARE(spectrum.at(9), Spectrum::Levels{});
+
+        QVERIFY(std::max({spectrum.rise(2.0), spectrum.rise(2.02), spectrum.rise(2.04)}) > 0.025f); // 音が出た所
+        QVERIFY(spectrum.rise(0.5) < 0.01f && spectrum.rise(1.5) < 0.01f);
+        const Spectrum::Wave wave = spectrum.wave(0.5);
+        QVERIFY(std::abs(*std::max_element(wave.cbegin(), wave.cend()) - 0.5f) < 0.03f);
+        QVERIFY(std::abs(wave[0]) < 0.05f && wave[8] > 0.2f); // 0 から上がる所で始まる
+        QCOMPARE(spectrum.wave(1.5), Spectrum::Wave{});
     }
 
     void readsASongAndFollowsThePosition()
@@ -85,10 +92,25 @@ private slots:
         QVERIFY(rhythm.pulse().x() > 0.2f);
         QVERIFY(!rhythm.still());
         const double flow = rhythm.flow();
-        for (int i = 0; i < 10; ++i)
+        QVERIFY(rhythm.haze()(0, 1) > 0.5f);
+        QVERIFY(rhythm.crest()(0, 0) > 0.2f);
+        for (int i = 0; i < 12; ++i)
             run(1.7, false);
         QVERIFY(rhythm.still()); // 止めると、おさまる
         QVERIFY(rhythm.flow() > flow);
+
+        // 花火は、音の出だし（1 秒の所）でちょうど開くように、先に上がる
+        Rhythm sky;
+        sky.open(file.fileName());
+        QSignalSpy ready(&sky, &Rhythm::read);
+        QVERIFY(ready.wait(8000));
+        double opened = -1;
+        for (int i = 0; i < 75 && opened < 0; ++i) {
+            sky.advance(1.0 / 60, i / 60.0, true);
+            if (sky.shots()(0, 0) >= Rhythm::kClimb)
+                opened = i / 60.0;
+        }
+        QVERIFY2(std::abs(opened - 1) < 0.08, qPrintable(QString::number(opened)));
 
         rhythm.open(file.fileName(), 1, 1.5); // ファイルの一部だけ
         QVERIFY(read.wait(8000));

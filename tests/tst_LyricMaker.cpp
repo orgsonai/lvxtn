@@ -41,6 +41,54 @@ private slots:
         QCOMPARE(units.join(QString()), text);
     }
 
+    void tracing()
+    {
+        LyricMaker maker(at("lyrics.json"));
+        maker.open(at("朝.flac"), {});
+        maker.setText(QStringLiteral("夜の海を歩く\n朝\n道"));
+        maker.setStage(3);
+        QVERIFY(!maker.trace(0, 1, 0.8)); // 歌い出しがまだ
+        maker.setStart(12);
+        QVERIFY(maker.trace(0, 1, 0.8));  // 夜の
+        QCOMPARE(maker.row(), 0);
+        const QVariantMap rest = maker.reach(3, 5); // 間を飛ばしてなぞっても、続きの所から
+        QCOMPARE(rest.value(QStringLiteral("from")).toInt(), 2);
+        QCOMPARE(rest.value(QStringLiteral("start")).toDouble(), 12.8);
+        QVERIFY(rest.value(QStringLiteral("length")).toDouble() < 0);
+        QVERIFY(maker.trace(2, 3, 1));    // 海を
+        QCOMPARE(maker.left(), 3);
+        QVERIFY(maker.trace(4, 5, 1.2));  // 歩く
+        QCOMPARE(maker.left(), 2);
+        QCOMPARE(maker.row(), 1);
+        QCOMPARE(maker.startOf(1), 15.0); // 前の行の終わりから
+        QVERIFY(maker.trace(0, 0, 0.5));
+        const QString first = QStringLiteral("[00:12.00]<00:12.00>夜の<00:12.80>海を<00:13.80>歩く<00:15.00>\n");
+        QCOMPARE(maker.lyrics().toLrc(), first + QStringLiteral("[00:15.00]<00:15.00>朝<00:15.50>\n道\n"));
+        QCOMPARE(maker.sung(0, 12.4), 1.0); // 決めた長さの半分で、半分まで
+        QCOMPARE(maker.sung(0, 99), 6.0);
+
+        // 前の所を直すと、その行の後ろも一緒にずれる。次の行は動かない
+        maker.go(0);
+        QCOMPARE(maker.reach(0, 1).value(QStringLiteral("length")).toDouble(), 0.8);
+        QVERIFY(maker.trace(0, 1, 1));
+        QCOMPARE(maker.lyrics().lines[0].end, 15200);
+        QCOMPARE(maker.lyrics().lines[1].start, 15000);
+        // もう決めた所の途中を、なぞり直す
+        QVERIFY(maker.trace(0, 0, 0.3));
+        QCOMPARE(maker.lyrics().lines[0].parts.size(), 4);
+        QCOMPARE(maker.lyrics().lines[0].parts[1].start, 12300);
+        QVERIFY(!maker.trace(0, 0, 0));
+        for (int i = 0; i < 2; ++i)
+            maker.undo();
+        QCOMPARE(maker.lyrics().toLrc(), first + QStringLiteral("[00:15.00]<00:15.00>朝<00:15.50>\n道\n"));
+        maker.go(0);
+        maker.setStart(10); // 歌い出しを動かすと、行ごと動く
+        QCOMPARE(maker.lyrics().lines[0].end, 13000);
+        maker.clearHere();
+        QCOMPARE(maker.lyrics().lines[0].end, -1);
+        QCOMPARE(maker.startOf(0), 10.0);
+    }
+
     void linesThenLetters()
     {
         LyricMaker maker(at("lyrics.json"));

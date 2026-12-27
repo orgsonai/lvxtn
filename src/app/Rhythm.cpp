@@ -3,6 +3,7 @@
 #include "Remote.h"
 
 #include <QProcess>
+#include <QRandomGenerator>
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,7 @@ float toward(double seconds, double half)
 Rhythm::Rhythm(QObject *parent)
     : QObject(parent)
 {
+    m_shots.fill(-1);
 }
 
 Rhythm::~Rhythm()
@@ -84,6 +86,47 @@ QVector4D Rhythm::part(int from) const
     return {m_levels[size_t(from)], m_levels[size_t(from) + 1], m_levels[size_t(from) + 2], m_levels[size_t(from) + 3]};
 }
 
+QMatrix4x4 Rhythm::pack(const float *values)
+{
+    QMatrix4x4 matrix;
+    std::copy_n(values, 16, matrix.data());
+    return matrix;
+}
+
+void Rhythm::launch(double seconds, bool playing)
+{
+    constexpr float life = kClimb + 3;
+    for (size_t i = 0; i < 8; ++i) {
+        if (m_shots[i] >= 0 && (m_shots[i] += float(seconds)) > life)
+            m_shots[i] = -1;
+    }
+    m_sinceShot += seconds;
+    if (!playing)
+        return;
+    int count = 0;
+    float strength = 0.3f;
+    const double ahead = m_clock + kClimb;
+    if (ahead <= m_spectrum.length()) {
+        const float rise = m_spectrum.rise(ahead);
+        if (rise > m_riseCalm * 1.7f + 0.035f && m_sinceShot > 0.28) {
+            strength = std::clamp((rise - m_riseCalm) * 4, 0.f, 1.f);
+            count = strength > 0.8f ? 3 : strength > 0.5f ? 2 : 1;
+        }
+        m_riseCalm += (rise - m_riseCalm) * toward(seconds, 0.5);
+    }
+    if (count == 0 && m_sinceShot > (m_clock > m_spectrum.length() ? 1.1 : 2.2))
+        count = 1; // 静かな所や、中身が分からない間も、ときどき上げる
+    if (count > 0)
+        m_sinceShot = 0;
+    for (size_t i = 0; i < 8 && count > 0; ++i) {
+        if (m_shots[i] >= 0 && m_shots[i] < kClimb + 2)
+            continue; // まだよく見えている
+        m_shots[i] = 0;
+        m_shots[i + 8] = std::floor(strength * 9) + float(QRandomGenerator::global()->bounded(0.98));
+        --count;
+    }
+}
+
 void Rhythm::advance(double seconds, double position, bool playing)
 {
     seconds = std::clamp(seconds, 0.0, 0.1);
@@ -128,6 +171,36 @@ void Rhythm::advance(double seconds, double position, bool playing)
     const float beat = std::max(struck, m_pulse.w() * (1 - toward(seconds, 0.14)));
     m_pulse = {bass, mean(4, 10), mean(10, 16), beat};
     m_flow += seconds * double((playing ? 0.35f : 0.f) + 1.3f * mean(0, 16) + 0.5f * beat);
+    for (size_t i = 0; i < m_crest.size(); ++i) {
+        m_crestAge[i] += float(seconds);
+        if (m_levels[i] >= m_crest[i])
+            m_crestAge[i] = 0;
+        m_crest[i] = std::max(m_levels[i], m_crest[i] - (m_crestAge[i] > 0.35f ? float(seconds) * 0.55f : 0));
+        rest = std::max(rest, m_crest[i]);
+    }
+
+    const bool known = m_clock <= m_spectrum.length();
+    Spectrum::Wave shape = playing && known ? m_spectrum.wave(m_clock) : Spectrum::Wave{};
+    if (playing && !known) {
+        for (size_t i = 0; i < shape.size(); ++i)
+            shape[i] = 0.25f * float(std::sin(double(i) * 0.21 + m_idle * 3) * std::sin(double(i) * 0.05 + m_idle));
+    }
+    float highest = 0;
+    for (const float value : shape)
+        highest = std::max(highest, std::abs(value));
+    m_waveTop = std::max({0.08f, highest, m_waveTop - (m_waveTop - highest) * toward(seconds, 3)});
+    for (size_t i = 0; i < shape.size(); ++i)
+        m_wave[i] += (shape[i] / m_waveTop - m_wave[i]) * toward(seconds, playing ? 0.008 : 0.12);
+    for (size_t i = 0; i < m_haze.size(); ++i) {
+        float most = 0;
+        for (size_t k = i * 4; k < i * 4 + 4; ++k)
+            most = std::max(most, std::abs(m_wave[k]));
+        m_haze[i] = std::max(most, m_haze[i] * (1 - toward(seconds, 0.18)));
+        rest = std::max(rest, m_haze[i]);
+    }
+    launch(seconds, playing);
+    for (size_t i = 0; i < 8; ++i)
+        rest = std::max(rest, m_shots[i]); // 上がった花火は、消えるまで見せる
     emit moved();
 
     const bool still = !playing && rest < 0.004f && beat < 0.004f;

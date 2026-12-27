@@ -28,7 +28,7 @@ Rectangle {
     readonly property bool hasCover: String(song.cover) !== ""
     readonly property int now: song.timed && player ? song.lineAt(player.position) : -1
 
-    color: !over ? Theme.ground : words && hasLyrics ? Qt.rgba(0, 0, 0, 0.42) : "transparent"
+    color: !over ? Theme.ground : view.words && hasLyrics ? Qt.rgba(0, 0, 0, 0.42) : "transparent"
 
     // 下の画面へ通さない
     MouseArea {
@@ -134,7 +134,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.rightMargin: 8
             y: (heading.font.pixelSize * 1.4 - height) / 2
-            visible: view.title !== "" && !view.over
+            visible: view.title !== "" && (!view.over || view.awake)
             text: view.song.timed ? qsTr("時刻を直す") : qsTr("歌詞を作る")
             onClicked: view.makeAsked()
         }

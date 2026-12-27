@@ -125,6 +125,7 @@ public:
     // 今のプレイリスト。ファイルを持たず、保存もしない。残す時だけ、名前を付けて置き場へ書く
     void setLoose() { m_loose = true; }
     void keepOnly(const M3u::Entry &entry); // これ 1 つだけにする。場所が空なら、空にする
+    void forget() { m_save.stop(); } // ファイルを捨てた後に、書き戻さない
     Q_INVOKABLE bool keepAs(const QString &name);
     Q_INVOKABLE void removeAt(int row);
     // NAS につながった。同じ所のものを、つないだ先の場所に書き替える

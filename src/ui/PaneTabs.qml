@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Lvxtn
 
-// 一覧の一番上。フォルダと、今のプレイリストを切り替える
+// 一覧の一番上。フォルダと、プレイリストを切り替える
 RowLayout {
     id: tabs
 
@@ -22,7 +22,7 @@ RowLayout {
     }
     FlatButton {
         id: other
-        text: tabs.session.list.count > 1 ? qsTr("プレイリスト %1").arg(tabs.session.list.count) : qsTr("プレイリスト")
+        text: qsTr("プレイリスト")
         on: tabs.listing
         Accessible.role: Accessible.PageTab
         onClicked: tabs.picked(true)
@@ -32,7 +32,7 @@ RowLayout {
             anchors.fill: parent
             onDropped: event => {
                 if (event.hasUrls)
-                    tabs.session.addUrlsToList(event.urls)
+                    tabs.session.addUrlsToShown(event.urls)
             }
         }
         Rectangle {

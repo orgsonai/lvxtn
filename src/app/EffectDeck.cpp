@@ -13,6 +13,8 @@ const QList<Effect> &table()
 {
     static const QList<Effect> all{
         {"bars", EffectDeck::tr("音の柱")},
+        {"analyzer", EffectDeck::tr("スペクトラムアナライザー")},
+        {"blurscope", EffectDeck::tr("ブラースコープ")},
         {"ring", EffectDeck::tr("音の輪")},
         {"waves", EffectDeck::tr("重なる波")},
         {"ridges", EffectDeck::tr("山なみ")},
@@ -24,8 +26,7 @@ const QList<Effect> &table()
         {"bokeh", EffectDeck::tr("玉ボケ")},
         {"ripples", EffectDeck::tr("水面の波紋")},
         {"fireworks", EffectDeck::tr("花火")},
-        {"drops", EffectDeck::tr("溶け合う玉")},
-        {"ink", EffectDeck::tr("墨流し")},
+        {"city", EffectDeck::tr("夜景")},
         {"rain", EffectDeck::tr("光の雨")},
         {"fireflies", EffectDeck::tr("蛍")},
         {"petals", EffectDeck::tr("花の線")},

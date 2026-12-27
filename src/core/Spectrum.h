@@ -21,11 +21,21 @@ public:
     double length() const { return m_frames.size() / kBands * kStepSeconds; } // 調べ終えた所（秒）
     // その時の強さ。間は前後からならす。まだ調べていない所は、全部 0
     Levels at(double seconds) const;
+    // その時の、音の立ち上がりの強さ。打楽器や、音の出だしで大きくなる
+    float rise(double seconds) const;
+
+    static constexpr int kPoints = 64;
+    using Wave = std::array<float, kPoints>;
+    // その時から約 0.012 秒ぶんの波の形。-1〜1。形が落ち着いて見えるように、上向きに 0 をよぎる所から始める
+    Wave wave(double seconds) const;
 
 private:
     static constexpr int kWindow = 1024;
     void measure();
 
     QByteArray m_rest;       // まだ使っていない音
+    static constexpr int kThin = 4;
+    QByteArray m_wave;       // 波の形。4 つごとの平均を 1 バイトで
+    int m_sum = 0, m_summed = 0;
     QByteArray m_frames;     // kBands 個ずつ。1 つ 1 バイト
 };

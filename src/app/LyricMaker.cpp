@@ -98,7 +98,24 @@ QString LyricMaker::Row::text() const
 
 bool LyricMaker::Row::complete() const
 {
-    return std::all_of(units.cbegin(), units.cend(), [](const Unit &unit) { return unit.start >= 0; });
+    return traced() || std::all_of(units.cbegin(), units.cend(), [](const Unit &unit) { return unit.start >= 0; });
+}
+
+void LyricMaker::shift(Row &row, qint64 by)
+{
+    const auto move = [by](qint64 &time) {
+        if (time >= 0)
+            time = std::max<qint64>(0, time + by);
+    };
+    move(row.start);
+    move(row.end);
+    for (Unit &unit : row.units)
+        move(unit.start);
+}
+
+bool LyricMaker::finished(const Row &row) const
+{
+    return m_stage == 3 ? row.traced() : m_stage == 2 ? row.complete() : row.start >= 0;
 }
 
 LyricMaker::Row LyricMaker::makeRow(const QString &text)
@@ -191,13 +208,13 @@ int LyricMaker::next(int row, int step) const
 
 void LyricMaker::setStage(int stage)
 {
-    m_stage = std::clamp(stage, 0, 2);
+    m_stage = std::clamp(stage, 0, 3);
     // まだ付いていない最初の所から始める
     m_now.unit = 0;
     m_now.row = next(-1);
     for (int i = 0; i < count(); ++i) {
         const Row &row = m_now.lines[i];
-        if (!row.blank() && (m_stage == 2 ? !row.complete() : row.start < 0)) {
+        if (!row.blank() && !finished(row)) {
             m_now.row = i;
             if (m_stage == 2 && row.units.first().start >= 0) {
                 while (row.units[m_now.unit].start >= 0)
@@ -213,7 +230,7 @@ void LyricMaker::setStage(int stage)
 int LyricMaker::left() const
 {
     return int(std::count_if(m_now.lines.cbegin(), m_now.lines.cend(), [this](const Row &row) {
-        return !row.blank() && (m_stage == 2 ? !row.complete() : row.start < 0);
+        return !row.blank() && !finished(row);
     }));
 }
 
@@ -258,6 +275,10 @@ void LyricMaker::setText(const QString &text)
 
 void LyricMaker::mark(double seconds)
 {
+    if (m_stage == 3) {
+        setStart(seconds);
+        return;
+    }
     if (!valid() || m_stage == 0 || m_now.lines[m_now.row].blank())
         return;
     remember();
@@ -331,21 +352,153 @@ void LyricMaker::nudge(double seconds)
     remember();
     Row &row = m_now.lines[at];
     const qint64 by = std::llround(seconds * 1000);
-    const auto shift = [by](qint64 &time) {
-        if (time >= 0)
-            time = std::max<qint64>(0, time + by);
-    };
-    if (m_stage == 1) {
-        shift(row.start);
-        shift(row.end);
-        for (Unit &one : row.units)
-            shift(one.start);
+    if (m_stage != 2) {
+        shift(row, by);
     } else {
-        shift(row.units[unit].start);
+        qint64 &start = row.units[unit].start;
+        if (start >= 0)
+            start = std::max<qint64>(0, start + by);
         if (unit == 0)
             row.start = row.units[0].start;
     }
     touch();
+}
+
+// ---- なぞる
+
+qint64 LyricMaker::edge(const Row &row, int i)
+{
+    const int count = int(row.units.size());
+    if (i <= 0)
+        return row.units.isEmpty() ? row.start : std::max(row.start, row.units.first().start);
+    int before = std::min(i, count);
+    while (before > 0 && (before == count ? row.end : row.units[before].start) < 0)
+        --before;
+    const qint64 from = before == count ? row.end : before == 0 ? edge(row, 0) : row.units[before].start;
+    if (before == i || from < 0)
+        return from;
+    int after = i + 1;
+    while (after < count && row.units[after].start < 0)
+        ++after;
+    const qint64 to = after >= count ? row.end : row.units[after].start;
+    if (to < 0)
+        return -1;
+    // 1 度になぞった所の途中。字の数で割る
+    const auto letters = [&row](int first, int last) {
+        qsizetype sum = 0;
+        for (int n = first; n < last; ++n)
+            sum += row.units[n].text.size();
+        return double(sum);
+    };
+    return from + std::llround(double(to - from) * letters(before, i) / letters(before, std::min(after, count)));
+}
+
+double LyricMaker::startOf(int row) const
+{
+    if (row < 0 || row >= count())
+        return -1;
+    if (m_now.lines[row].start >= 0)
+        return double(m_now.lines[row].start) / 1000;
+    const int before = next(row, -1);
+    return before >= 0 && m_now.lines[before].end >= 0 ? double(m_now.lines[before].end) / 1000 : -1;
+}
+
+void LyricMaker::setStart(double seconds)
+{
+    if (!valid() || m_now.lines[m_now.row].blank())
+        return;
+    remember();
+    Row &row = m_now.lines[m_now.row];
+    if (row.start >= 0)
+        shift(row, ms(seconds) - row.start);
+    row.start = ms(seconds);
+    touch();
+}
+
+QVariantMap LyricMaker::reach(int from, int to) const
+{
+    if (!valid() || m_now.lines[m_now.row].blank())
+        return {};
+    const Row &row = m_now.lines[m_now.row];
+    const int last = int(row.units.size()) - 1;
+    if (from > to)
+        std::swap(from, to);
+    from = std::clamp(from, 0, last);
+    to = std::clamp(to, 0, last);
+    while (from > 0 && edge(row, from) < 0)
+        --from; // まだ決めていない所を飛ばせないので、続きの所から
+    const double start = from == 0 ? startOf(m_now.row) : double(edge(row, from)) / 1000;
+    const qint64 end = edge(row, to + 1);
+    const bool known = end >= 0 && row.units.first().start >= 0;
+    return {{QStringLiteral("from"), from}, {QStringLiteral("to"), to}, {QStringLiteral("start"), start},
+            {QStringLiteral("length"), known ? double(end) / 1000 - start : -1.0}};
+}
+
+bool LyricMaker::trace(int from, int to, double seconds)
+{
+    const QVariantMap found = reach(from, to);
+    const qint64 length = std::llround(seconds * 1000);
+    if (found.isEmpty() || length < 10 || found.value(QStringLiteral("start")).toDouble() < 0)
+        return false;
+    from = found.value(QStringLiteral("from")).toInt();
+    to = found.value(QStringLiteral("to")).toInt();
+    remember();
+    Row &row = m_now.lines[m_now.row];
+    const int count = int(row.units.size());
+    const qint64 start = ms(found.value(QStringLiteral("start")).toDouble());
+    const qint64 before = found.value(QStringLiteral("length")).toDouble() < 0 ? -1 : edge(row, to + 1);
+    const qint64 end = start + length;
+    // 後ろにもう付いている分は、延びた・縮んだ分だけずらす
+    if (before >= 0) {
+        for (int i = to + 1; i < count; ++i) {
+            if (row.units[i].start >= 0)
+                row.units[i].start += end - before;
+        }
+        if (row.end >= 0)
+            row.end += end - before;
+    }
+    if (from == 0)
+        row.start = start;
+    row.units[from].start = start;
+    for (int i = from + 1; i <= to; ++i)
+        row.units[i].start = -1;
+    if (to + 1 < count) {
+        row.units[to + 1].start = end;
+    } else {
+        row.end = end;
+        if (const int after = next(m_now.row); before < 0 && after < this->count())
+            m_now.row = after;
+    }
+    touch();
+    return true;
+}
+
+QVariantList LyricMaker::units() const
+{
+    QVariantList list;
+    if (!valid())
+        return list;
+    const Row &row = m_now.lines[m_now.row];
+    for (int i = 0; i < row.units.size(); ++i)
+        list << QVariantMap{{QStringLiteral("text"), row.units[i].text},
+                            {QStringLiteral("traced"), row.units.first().start >= 0 && edge(row, i + 1) >= 0}};
+    return list;
+}
+
+double LyricMaker::sung(int index, double seconds) const
+{
+    if (index < 0 || index >= count() || m_now.lines[index].blank() || m_now.lines[index].units.first().start < 0)
+        return 0;
+    const Row &row = m_now.lines[index];
+    const qint64 at = ms(seconds);
+    for (int i = 0; i < row.units.size(); ++i) {
+        const qint64 from = edge(row, i), to = edge(row, i + 1);
+        if (from < 0 || at < from || to < 0)
+            return i;
+        if (at < to)
+            return i + double(at - from) / double(to - from);
+    }
+    return double(row.units.size());
 }
 
 void LyricMaker::clearHere()
@@ -430,7 +583,7 @@ QString LyricMaker::shown(int index, const QColor &done, const QColor &rest) con
     QString html;
     for (int i = 0; i < row.units.size(); ++i) {
         const Unit &unit = row.units[i];
-        const bool marked = m_stage == 2 ? unit.start >= 0 : row.start >= 0;
+        const bool marked = m_stage == 3 ? row.units.first().start >= 0 && edge(row, i + 1) >= 0 : m_stage == 2 ? unit.start >= 0 : row.start >= 0;
         QString words = unit.text.toHtmlEscaped();
         if (m_stage == 2 && index == m_now.row && i == m_now.unit)
             words = QStringLiteral("<u>") + words + QStringLiteral("</u>");

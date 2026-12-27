@@ -16,6 +16,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 treble;
     vec4 pulse;   // 低い音・真ん中・高い音・拍
     vec2 size;
+    mat4 crest;   // 16 段の、最近の頂点
+    mat4 wave0;   // 今の波の形。64 点を 16 点ずつ
+    mat4 wave1;
+    mat4 wave2;
+    mat4 wave3;
+    mat4 haze;    // 波の大きさの名残。横に 16 段
+    mat4 shots;   // 花火の 8 発
 };
 
 const float PI = 3.14159265;
@@ -28,6 +35,16 @@ float level(float x)
     vec4 none = vec4(0.0);
     return dot(low, max(none, 1.0 - abs(at - near))) + dot(mid, max(none, 1.0 - abs(at - near - 4.0)))
          + dot(high, max(none, 1.0 - abs(at - near - 8.0))) + dot(treble, max(none, 1.0 - abs(at - near - 12.0)));
+}
+
+// 行列に 4 つずつ詰めた 16 個から、x = 0〜1 の所の値
+float spread(mat4 m, float x)
+{
+    float at = clamp(x, 0.0, 1.0) * 15.0;
+    vec4 near = vec4(0.0, 1.0, 2.0, 3.0);
+    vec4 none = vec4(0.0);
+    return dot(m[0], max(none, 1.0 - abs(at - near))) + dot(m[1], max(none, 1.0 - abs(at - near - 4.0)))
+         + dot(m[2], max(none, 1.0 - abs(at - near - 8.0))) + dot(m[3], max(none, 1.0 - abs(at - near - 12.0)));
 }
 
 float hash(vec2 p)
@@ -86,7 +103,7 @@ void main()
 {
     vec2 p = (qt_TexCoord0 - 0.5) * 2.0 * vec2(size.x / size.y, -1.0);
     vec3 color = max(draw(p), 0.0);
-    color = 1.0 - exp(-color * 2.6);                       // 明るい所が白くつぶれないように
+    color = 1.0 - exp(-color * 2.0);                       // 明るい所が白くつぶれないように
     color *= 1.0 - 0.28 * smoothstep(0.5, 2.2, length(p)); // 端を少し落とす
     color += (hash(gl_FragCoord.xy) - 0.5) / 255.0;         // 暗い所の色の段を消す
     float order = fbm(p * 1.4 + seed);

@@ -47,6 +47,8 @@ void Spectrum::clear()
 {
     m_rest.clear();
     m_frames.clear();
+    m_wave.clear();
+    m_sum = m_summed = 0;
 }
 
 void Spectrum::feed(const QByteArray &samples)
@@ -55,6 +57,13 @@ void Spectrum::feed(const QByteArray &samples)
     if (m_rest.isEmpty() && m_frames.isEmpty())
         m_rest.fill('\0', kWindow);
     m_rest += samples;
+    for (qsizetype i = 0; i + 1 < samples.size(); i += 2) {
+        m_sum += qFromLittleEndian<qint16>(samples.constData() + i);
+        if (++m_summed == kThin) {
+            m_wave += char(m_sum / kThin / 256);
+            m_sum = m_summed = 0;
+        }
+    }
     qsizetype used = 0;
     const QByteArray all = std::exchange(m_rest, {});
     for (; all.size() - used >= kWindow * 2; used += kStep * 2) {
@@ -110,4 +119,30 @@ Spectrum::Levels Spectrum::at(double seconds) const
         levels[size_t(band)] = a + (b - a) * std::min(part, 1.f);
     }
     return levels;
+}
+
+float Spectrum::rise(double seconds) const
+{
+    const Levels now = at(seconds), before = at(seconds - 0.05);
+    float sum = 0;
+    for (size_t i = 0; i < now.size(); ++i)
+        sum += std::max(0.f, now[i] - before[i]) * (i < 4 ? 1.6f : 1.f);
+    return seconds < 0.05 ? 0 : sum / kBands;
+}
+
+Spectrum::Wave Spectrum::wave(double seconds) const
+{
+    Wave wave{};
+    qsizetype from = qsizetype(seconds * kRate / kThin);
+    if (from < 0 || from + kPoints * 2 >= m_wave.size())
+        return wave;
+    for (qsizetype i = from; i < from + kPoints; ++i) {
+        if (m_wave[i] < 0 && m_wave[i + 1] >= 0) {
+            from = i;
+            break;
+        }
+    }
+    for (int i = 0; i < kPoints; ++i)
+        wave[size_t(i)] = float(static_cast<signed char>(m_wave[from + i])) / 128;
+    return wave;
 }

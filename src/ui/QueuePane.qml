@@ -6,17 +6,20 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import Lvxtn
 
-// 今のプレイリスト。初めは再生中のものだけが入っていて、足すと、その順に続けて再生する
+// プレイリスト。上に並びの名前、下に選んだ並びの中身。
+// 「今のプレイリスト」は、初めは再生中のものだけが入っていて、足すと、その順に続けて再生する
 Rectangle {
     id: pane
 
     required property var session
-    readonly property var list: session.list
-    readonly property var prefs: session.preferences.values
+    readonly property var list: session.shown
+    readonly property bool basic: list === session.list // 今のプレイリストを出している
+    readonly property bool owned: !basic || session.listOwn
     property Placer placer: null // 見出しを引いて動かす、置き場所
     signal done
     signal picked(bool listing)
     signal run(string action)
+    signal opened(string file) // タブで開く
 
     implicitWidth: 280
     color: Theme.surface
@@ -25,14 +28,22 @@ Rectangle {
         id: addFiles
         title: qsTr("足す動画と曲を選ぶ")
         fileMode: FileDialog.OpenFiles
-        onAccepted: pane.session.addUrlsToList(selectedFiles)
+        onAccepted: pane.session.addUrlsToShown(selectedFiles)
     }
     FolderDialog {
         id: addFolder
         title: qsTr("足すフォルダを選ぶ")
-        onAccepted: pane.session.addUrlsToList([selectedFolder])
+        onAccepted: pane.session.addUrlsToShown([selectedFolder])
     }
 
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        onDropped: event => {
+            if (event.hasUrls)
+                pane.session.addUrlsToShown(event.urls)
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.rightMargin: 1
@@ -48,36 +59,57 @@ Rectangle {
             listing: true
             onPicked: listing => pane.picked(listing)
         }
+        // 並びの名前。多ければ、この中で送る
+        ListView {
+            id: names
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight, Math.max(Theme.target * 3, pane.height * 0.34))
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: pane.session.kept
+            ScrollBar.vertical: ScrollBar {}
+            header: NameRow { label: qsTr("今のプレイリスト"); file: ""; here: pane.basic }
+            delegate: NameRow {
+                required property var modelData
+                label: modelData.name
+                file: modelData.path
+                here: !pane.basic && pane.list.file === file
+            }
+        }
         RowLayout {
             Layout.leftMargin: 6
             Layout.rightMargin: 6
             spacing: 0
-            FlatButton { text: qsTr("足す"); onClicked: adding.popup() }
             FlatButton {
-                text: qsTr("開く")
-                onClicked: {
-                    kept.lists = pane.session.playlists()
-                    kept.popup()
-                }
+                text: qsTr("新しく作る")
+                on: naming.visible && naming.what === "new"
+                onClicked: naming.ask("new", "", "")
             }
             FlatButton {
-                text: qsTr("残す")
+                visible: pane.basic
+                text: qsTr("名前を付けて残す")
                 enabled: rows.count > 0
-                on: naming.visible
-                onClicked: {
-                    naming.visible = !naming.visible
-                    if (naming.visible)
-                        naming.forceActiveFocus()
-                }
-            }
-            FlatButton {
-                text: qsTr("空にする")
-                enabled: pane.session.listOwn
-                onClicked: pane.session.clearList()
+                on: naming.visible && naming.what === "keep"
+                onClicked: naming.ask("keep", "", "")
             }
         }
         Field {
             id: naming
+            property string what: "" // new・keep・rename
+            property string file: ""
+            function ask(kind, target, words) {
+                if (visible && what === kind && file === target) {
+                    visible = false
+                    pane.done()
+                    return
+                }
+                what = kind
+                file = target
+                text = words
+                visible = true
+                forceActiveFocus()
+                selectAll()
+            }
             Layout.fillWidth: true
             Layout.leftMargin: 12
             Layout.rightMargin: 12
@@ -86,15 +118,46 @@ Rectangle {
             placeholderText: qsTr("名前を付けて Enter")
             Accessible.name: qsTr("プレイリストの名前")
             onAccepted: {
-                if (pane.list.keepAs(text)) {
+                if (text.trim() === "")
+                    return
+                const made = what === "new" ? pane.session.createKept(text) !== ""
+                           : what === "keep" ? pane.session.keepList(text)
+                                             : pane.session.renameKept(file, text)
+                if (made) {
                     visible = false
-                    text = ""
                     pane.done()
                 }
             }
             Keys.onEscapePressed: {
                 visible = false
                 pane.done()
+            }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
+        RowLayout {
+            Layout.leftMargin: 6
+            Layout.rightMargin: 14
+            spacing: 0
+            FlatButton { text: qsTr("足す"); onClicked: adding.popup() }
+            FlatButton {
+                visible: pane.basic
+                text: qsTr("空にする")
+                enabled: pane.session.listOwn
+                onClicked: pane.session.clearList()
+            }
+            FlatButton {
+                visible: !pane.basic
+                text: qsTr("タブで開く")
+                onClicked: pane.opened(pane.list.file)
+            }
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                text: rows.count > 0 ? qsTr("%1 個　%2").arg(rows.count).arg(Theme.clock(pane.list.duration)) : ""
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+                font.features: { "tnum": 1 }
+                elide: Text.ElideRight
             }
         }
         Text {
@@ -146,7 +209,7 @@ Rectangle {
                 HoverHandler { id: hover }
                 TapHandler {
                     onTapped: {
-                        pane.session.playListRow(row.index)
+                        pane.session.playShownRow(row.index)
                         pane.done()
                     }
                 }
@@ -210,19 +273,19 @@ Rectangle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 36
-                        visible: hover.hovered && pane.session.listOwn
+                        visible: hover.hovered && pane.owned
                         text: qsTr("外す")
                         glyph: "M8 8l8 8M16 8l-8 8"
                         focusPolicy: Qt.NoFocus
-                        onClicked: pane.session.removeFromList(row.index)
+                        onClicked: pane.session.removeFromShown(row.index)
                     }
                 }
             }
 
             footer: Item {
                 width: rows.width
-                height: pane.session.listOwn ? 0 : hint.height
-                visible: !pane.session.listOwn
+                height: visible ? hint.height : 0
+                visible: !pane.owned || rows.count === 0
                 Text {
                     id: hint
                     width: parent.width
@@ -235,44 +298,86 @@ Rectangle {
             }
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
-        RowLayout {
-            Layout.leftMargin: 6
-            Layout.rightMargin: 14
-            spacing: 0
-            FlatButton {
-                text: qsTr("リピート")
-                on: pane.prefs["play.repeat"]
-                Accessible.role: Accessible.CheckBox
-                Accessible.checked: on
-                onClicked: pane.run("play.repeat")
-            }
-            FlatButton {
-                text: qsTr("シャッフル")
-                on: pane.prefs["music.shuffle"]
-                Accessible.role: Accessible.CheckBox
-                Accessible.checked: on
-                onClicked: pane.run("music.shuffle")
-            }
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                text: pane.list.duration > 0 ? Theme.clock(pane.list.duration) : ""
-                color: Theme.sub
-                font.pixelSize: Theme.smallSize
-                font.features: { "tnum": 1 }
-            }
+        ModeRow {
+            Layout.fillWidth: true
+            session: pane.session
+            onRun: action => pane.run(action)
         }
     }
 
-    DropArea {
-        id: drop
-        anchors.fill: parent
-        onDropped: event => {
-            if (event.hasUrls)
-                pane.session.addUrlsToList(event.urls)
+    component NameRow: Rectangle {
+        id: name
+        property string label
+        property string file
+        property bool here: false
+        width: names.width
+        height: Theme.target
+        color: here ? Theme.raised : nameHover.hovered ? Theme.ground : "transparent"
+        Accessible.role: Accessible.ListItem
+        Accessible.name: label
+        HoverHandler { id: nameHover }
+        TapHandler {
+            onTapped: {
+                naming.visible = false
+                pane.session.showKept(name.file)
+            }
+        }
+        TapHandler {
+            enabled: name.file !== ""
+            acceptedButtons: Qt.RightButton
+            onTapped: {
+                nameMenu.file = name.file
+                nameMenu.label = name.label
+                nameMenu.popup()
+            }
+        }
+        Text {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: more.visible ? 44 : 14
+            verticalAlignment: Text.AlignVCenter
+            text: name.label
+            textFormat: Text.PlainText
+            color: Theme.ink
+            font.pixelSize: Theme.textSize
+            elide: Text.ElideRight
+        }
+        FlatButton {
+            id: more
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            width: 36
+            visible: name.file !== "" && (nameHover.hovered || name.here)
+            text: qsTr("名前を変える・捨てる")
+            glyph: "M6 12h.01M12 12h.01M18 12h.01"
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                nameMenu.file = name.file
+                nameMenu.label = name.label
+                nameMenu.popup()
+            }
+        }
+        // 一覧や外から引いて来たものを、名前の上へ落としても足せる
+        DropArea {
+            id: nameDrop
+            anchors.fill: parent
+            onDropped: event => {
+                if (event.hasUrls) {
+                    pane.session.showKept(name.file)
+                    pane.session.addUrlsToShown(event.urls)
+                }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: nameDrop.containsDrag
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.ink
         }
     }
+
     Rectangle {
         anchors.fill: parent
         visible: drop.containsDrag
@@ -287,26 +392,12 @@ Rectangle {
         MenuItem { text: qsTr("フォルダを足す"); onTriggered: addFolder.open() }
     }
     Menu {
-        id: kept
-        property var lists: []
-        width: 260
-        Instantiator {
-            model: kept.lists
-            delegate: MenuItem {
-                required property var modelData
-                text: modelData.name
-                onTriggered: pane.session.loadList(modelData.path)
-            }
-            onObjectAdded: (index, object) => kept.insertItem(index, object as MenuItem)
-            onObjectRemoved: (index, object) => kept.removeItem(object as MenuItem)
-        }
-        MenuItem {
-            text: qsTr("残したもののフォルダを見る")
-            onTriggered: {
-                pane.session.showFolder(pane.session.playlistHome)
-                pane.picked(false)
-            }
-        }
+        id: nameMenu
+        property string file: ""
+        property string label: ""
+        MenuItem { text: qsTr("タブで開く"); onTriggered: pane.opened(nameMenu.file) }
+        MenuItem { text: qsTr("名前を変える"); onTriggered: naming.ask("rename", nameMenu.file, nameMenu.label) }
+        MenuItem { text: qsTr("ゴミ箱へ移す"); onTriggered: pane.session.deleteKept(nameMenu.file) }
     }
 
     Rectangle {

@@ -88,7 +88,8 @@ const QList<Item> &table()
 
         {"video.afterEnd", Preferences::tr("動画"), Preferences::tr("動画が終わったら"), "", QStringLiteral("stop"),
          {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")}}},
-        {"play.repeat", Preferences::tr("動画"), Preferences::tr("リピート"), Preferences::tr("最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。"), false, {}},
+        {"play.repeat", Preferences::tr("動画"), Preferences::tr("リピート"), Preferences::tr("全体は、一覧で開いている側（フォルダかプレイリスト）の全部です。"), QStringLiteral("off"),
+         {{QStringLiteral("off"), Preferences::tr("切")}, {QStringLiteral("all"), Preferences::tr("全体")}, {QStringLiteral("one"), Preferences::tr("この 1 つ")}}},
         {"video.resume", Preferences::tr("動画"), Preferences::tr("前に止めた所から始める"), Preferences::tr("どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。"), true, {}},
         {"video.keepInBackground", Preferences::tr("動画"), Preferences::tr("見ていないタブの動画も続ける"), Preferences::tr("切なら、タブを離れると止まり、戻ると続きから再生します。"),
          true, {}},
@@ -125,7 +126,7 @@ const QList<Item> &table()
         {"music.playNext", Preferences::tr("音楽"), Preferences::tr("曲が終わったら次の曲へ"), "", true, {}},
         {"music.crossfade", Preferences::tr("音楽"), Preferences::tr("曲と曲を重ねてつなぐ"), Preferences::tr("前の曲を小さくしながら、次の曲を大きくします。1 つのファイルを分けた曲（CUE シート）は、重ねずにそのままつなぎます。"), 0,
          {{0, Preferences::tr("重ねない")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {6, Preferences::tr("6 秒")}, {8, Preferences::tr("8 秒")}, {12, Preferences::tr("12 秒")}}},
-        {"music.shuffle", Preferences::tr("音楽"), Preferences::tr("シャッフル"), Preferences::tr("順番を混ぜて、全部の曲を 1 度ずつ鳴らします。"), false, {}},
+        {"music.shuffle", Preferences::tr("音楽"), Preferences::tr("シャッフル"), Preferences::tr("一覧で開いている側（フォルダかプレイリスト）を混ぜて、全部を 1 度ずつ再生します。"), false, {}},
         {"music.resumeAfterVideo", Preferences::tr("音楽"), Preferences::tr("動画が終わったら音楽に戻る"), Preferences::tr("動画のために止まった曲だけが、続きから鳴ります。"), true, {}},
         {"effect.on", Preferences::tr("音楽"), Preferences::tr("音楽のタブに、エフェクトを流す"), Preferences::tr("曲に合わせて動く映像です。切なら、ジャケットと歌詞を出します。"), true, {}},
         {"effect.random", Preferences::tr("音楽"), Preferences::tr("エフェクトをランダムに切り替える"), Preferences::tr("音楽のタブの「エフェクト」で入にしたものの中から選びます。"), true, {}},
@@ -219,7 +220,10 @@ Preferences::Preferences(QObject *parent)
     }
     // 前の版では、動画が終わった後の選び方の 1 つだった
     if (!saved.contains(QStringLiteral("play.repeat")) && saved.value(QStringLiteral("video.afterEnd")).toString() == QLatin1String("repeat"))
-        m_values.insert(QStringLiteral("play.repeat"), true);
+        m_values.insert(QStringLiteral("play.repeat"), QStringLiteral("one"));
+    // その次の版では、入か切だけだった
+    if (saved.value(QStringLiteral("play.repeat")).toString() == QLatin1String("true"))
+        m_values.insert(QStringLiteral("play.repeat"), QStringLiteral("all"));
     // 前の版では、続けるかどうかだけだった
     if (!saved.contains(QStringLiteral("color.next")) && saved.value(QStringLiteral("color.keep")).toBool())
         m_values.insert(QStringLiteral("color.next"), QStringLiteral("keep"));

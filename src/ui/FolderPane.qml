@@ -13,6 +13,7 @@ Rectangle {
     required property var session
     property Placer placer: null // 見出しを引いて動かす、置き場所
     signal done // 画面へ戻る
+    signal run(string action)
     function askPlace() { places.begin() }
     signal searchAsked // 曲を探したい
     signal picked(bool listing) // プレイリストへ切り替えたい
@@ -223,6 +224,11 @@ Rectangle {
                 color: Theme.sub
                 font.pixelSize: Theme.textSize
             }
+        }
+        ModeRow {
+            Layout.fillWidth: true
+            session: pane.session
+            onRun: action => pane.run(action)
         }
     }
 

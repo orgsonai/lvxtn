@@ -55,6 +55,14 @@ class Session : public QAbstractListModel
     Q_PROPERTY(Preferences *preferences READ preferences CONSTANT)
     Q_PROPERTY(QStringList places READ places NOTIFY placesChanged) // 前に開いた、ネットワークの場所
     Q_PROPERTY(PlaylistModel *list READ list CONSTANT)      // 今のプレイリスト
+    Q_PROPERTY(PlaylistModel *shown READ shown NOTIFY shownChanged) // 一覧に中身を出している並び。list か、残したもの
+    Q_PROPERTY(QVariantList kept READ playlists NOTIFY keptChanged) // 残したもの: [{name, path}]
+    // シャッフルとリピート。開いている側にかかっている時だけ、入に見える（設計書 §4）
+    Q_PROPERTY(bool listSide READ listSide WRITE setListSide NOTIFY modesChanged) // 一覧は、プレイリストの側を開いている
+    Q_PROPERTY(bool shuffle READ shuffle NOTIFY modesChanged)
+    Q_PROPERTY(QString repeat READ repeat NOTIFY modesChanged) // off・all・one
+    Q_PROPERTY(QString rangeName READ rangeName NOTIFY modesChanged) // 開いている側の範囲
+    Q_PROPERTY(bool canStep READ canStep NOTIFY modesChanged) // 今の動画から、範囲の前後へ動ける
     Q_PROPERTY(bool listOwn READ listOwn NOTIFY playbackChanged)   // 自分で足した並びになっている
     Q_PROPERTY(bool listSteps READ listSteps NOTIFY playbackChanged) // 今の動画から、並びの前後へ動ける
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
@@ -106,6 +114,15 @@ public:
     PlaylistModel *playlist() const { return m_tabs[m_current].playlist; }
     FolderModel *folder() { return &m_folder; }
     PlaylistModel *list() const { return m_list; }
+    PlaylistModel *shown() const { return m_shownList; }
+    bool listSide() const { return m_listSide; }
+    void setListSide(bool on);
+    bool shuffle() const { return rangeHere() && enabled("music.shuffle"); }
+    QString repeat() const;
+    QString rangeName() const;
+    bool canStep() const { return listSteps() || (isVideo(m_tabs[m_current]) && clips().size() > 1); }
+    Q_INVOKABLE void toggleShuffle();
+    Q_INVOKABLE void cycleRepeat(); // 全体 → この 1 つ → 切
     // NAS などを、フォルダとしてつなぐ係。結果は、見える場所か、だめだった訳
     using Connector = std::function<void(const QString &url, const std::function<void(const QString &local, const QString &error)> &done)>;
     static void setConnector(const Connector &connector);
@@ -216,15 +233,26 @@ public:
     // 今のプレイリスト。何も足していなければ、再生中のものだけが入っている
     Q_INVOKABLE void addToList(const QStringList &songs);
     Q_INVOKABLE void addUrlsToList(const QList<QUrl> &urls);
-    Q_INVOKABLE void loadList(const QString &file); // 残したプレイリストに入れ替えて、頭から再生する
     Q_INVOKABLE void playListRow(int row);
     Q_INVOKABLE void removeFromList(int row);
     Q_INVOKABLE void clearList();
 
+    // 残したプレイリスト。file が空なら、今のプレイリスト
+    Q_INVOKABLE void showKept(const QString &file);
+    Q_INVOKABLE QString createKept(const QString &name, const QStringList &songs = {}); // 作ったファイル。できなければ空
+    Q_INVOKABLE bool keepList(const QString &name); // 今のプレイリストを、名前を付けて残す
+    Q_INVOKABLE bool renameKept(const QString &file, const QString &name);
+    Q_INVOKABLE bool deleteKept(const QString &file); // ゴミ箱へ
+    // 一覧に出している並びへの操作
+    Q_INVOKABLE void playShownRow(int row);
+    Q_INVOKABLE void addUrlsToShown(const QList<QUrl> &urls);
+    Q_INVOKABLE void removeFromShown(int row);
+
     // 帯に出ているものを再生・一時停止
     Q_INVOKABLE void toggle();
     Q_INVOKABLE void toggleMusic();
-    Q_INVOKABLE void stepMusic(int step);
+    // onlyMusic なら、動画を見ていても音楽の方を動かす
+    Q_INVOKABLE void stepMusic(int step, bool onlyMusic = false);
 
     // 再生側からの知らせ
     Q_INVOKABLE void videoLoaded(int id, bool hasSound);
@@ -252,6 +280,9 @@ signals:
     void playbackChanged();
     void messageChanged();
     void convertingChanged();
+    void shownChanged();
+    void keptChanged();
+    void modesChanged();
     void aiRestsChanged();
 
     // 再生側への頼みごと。id はタブの番号
@@ -328,6 +359,17 @@ private:
     void rememberPlace(const QString &place);
     QStringList shuffleKeys(const PlaylistModel *list) const;
     static int rowOfKey(const PlaylistModel *list, const QString &key);
+    PlaylistModel *sideList() const;  // 開いている側の並び。フォルダの側なら無し
+    PlaylistModel *rangeList() const; // 今鳴らしている範囲の並び。フォルダなら無し
+    bool rangeHere() const;
+    void moveRange(); // 今のものはそのまま、次からは開いている側へ
+    void startShuffle();
+    void leaveList(PlaylistModel *list); // その並びから鳴らすのをやめる。今の曲は続く
+    bool repeats(const char *how) const { return m_preferences.value(QStringLiteral("play.repeat")).toString() == QLatin1String(how); }
+    qsizetype nextInQueue(int step);  // フォルダの側の nextInList
+    QStringList clips() const;        // 今の動画と同じフォルダの動画
+    QString nextClip(int step);
+    void openClip(const QString &path);
     int nextInList(PlaylistModel *list, int step); // リピートなら端で折り返す。無ければ -1
     // go なら、その曲のタブへ移る
     bool playFromList(PlaylistModel *list, int row, int step, bool byUser, bool go = false);
@@ -382,6 +424,11 @@ private:
     QStringList m_climbed; // 上がって来たフォルダ。最後が、いちばん近い
     int m_reaching = 0; // つなぐのを待つ間に、別のものを頼まれたら、前の分は捨てる
     bool m_own = false;
+    PlaylistModel *m_shownList = nullptr;
+    PlaylistModel *m_joined = nullptr; // 次から、この並びの頭へ入る。今の曲は、並びに無い
+    bool m_listSide = false;
+    mutable QStringList m_clipFiles;
+    Shuffle m_clipOrder;
     PlaylistModel *m_listed = nullptr; // 画面の動画が、どの並びのものか
     int m_listTab = 0;                 // その動画のタブ
     bool m_listing = false;            // 並びから開いている途中

@@ -213,6 +213,10 @@ ApplicationWindow {
             core.makeLyrics()
             break
         case "making.mark":
+            if (core.lyricMaker.stage === 3) {
+                lyricPane.markHere()
+                break
+            }
             if (!music.paused && !music.ended)
                 core.lyricMaker.mark(music.exactPosition())
             else
@@ -327,14 +331,19 @@ ApplicationWindow {
         case "play.repeat":
             if (held)
                 break
-            core.preferences.set(action, !prefs[action])
-            flash.show(!prefs[action] ? qsTr("リピート: 切")
-                       : core.list.count > 1 ? qsTr("リピート: 入（プレイリスト全体）") : qsTr("リピート: 入"))
+            core.cycleRepeat()
+            flash.show(core.repeat === "off" ? qsTr("リピート: 切")
+                       : core.repeat === "one" ? qsTr("リピート: この 1 つ") : qsTr("リピート: 全体 — %1").arg(core.rangeName), 2000)
             break
         case "list.switch":
             showList(!(listing && paneShown))
             break
-        case "music.shuffle": core.preferences.set("music.shuffle", !prefs["music.shuffle"]); break
+        case "music.shuffle":
+            if (held)
+                break
+            core.toggleShuffle()
+            flash.show(core.shuffle ? qsTr("シャッフル: 入 — %1").arg(core.rangeName) : qsTr("シャッフル: 切"), 2000)
+            break
         case "volume.mute":
             muted = !muted
             flash.show(muted ? qsTr("消音") : qsTr("音量 %1").arg(Math.round(volume)), muted ? 1500 : Theme.glance)
@@ -858,10 +867,18 @@ ApplicationWindow {
         position: sounding ? player.position : 0
         duration: sounding ? player.duration : 0
         volume: window.loudness / 100
-        canStep: core.listSteps || (!core.keysAreVideo && core.hasMusic)
-        shuffle: window.prefs["music.shuffle"]
+        canStep: core.canStep || (!core.keysAreVideo && core.hasMusic)
+        shuffle: core.shuffle
         fullscreen: window.fullscreen
-        onRun: action => window.run(action === "play.toggle" && player === music ? "music.toggle" : action)
+        onRun: action => {
+            // 動画を見終わって音楽が鳴っている間は、音楽の方を動かす
+            if (player === music && action === "play.toggle")
+                window.run("music.toggle")
+            else if (player === music && (action === "music.next" || action === "music.previous"))
+                core.stepMusic(action === "music.next" ? 1 : -1, true)
+            else
+                window.run(action)
+        }
         onSeekTo: seconds => player?.seekTo(seconds)
         onVolumeAsked: value => window.setVolume(value * 100)
         onRaise: {
@@ -870,6 +887,7 @@ ApplicationWindow {
         }
         onQuit: window.close()
     }
+    Binding { target: core; property: "listSide"; value: window.listing }
     Binding {
         target: music
         property: "volume"
@@ -1513,6 +1531,7 @@ ApplicationWindow {
             HoverHandler { id: paneHover }
             onPicked: listing => window.showList(listing)
             onSearchAsked: window.run("library.open")
+            onRun: action => window.run(action)
             onDone: {
                 window.paneHeld = false
                 stage.forceActiveFocus()
@@ -1531,6 +1550,7 @@ ApplicationWindow {
             onPicked: listing => window.showList(listing)
             onRun: action => window.run(action)
             onDone: pane.done()
+            onOpened: file => core.open(file, core.path !== "")
         }
 
         LibraryPane {
@@ -1859,9 +1879,10 @@ ApplicationWindow {
             effects: core.effects.on
             volume: window.loudness
             muted: window.muted
-            shuffle: window.prefs["music.shuffle"]
-            steps: core.listSteps
-            repeat: window.prefs["play.repeat"]
+            shuffle: core.shuffle
+            steps: core.canStep
+            repeat: core.repeat
+            range: core.rangeName
             // 編集中は、見せ方のボタンを引っ込める。編集の欄に同じものがある
             look: window.editing ? null : window.look
             animation: window.editing ? null : window.animation

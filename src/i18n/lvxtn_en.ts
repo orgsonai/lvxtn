@@ -1057,12 +1057,24 @@
         <translation>Next video</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Shuffle</translation>
+        <source>シャッフル: 入</source>
+        <translation>Shuffle: on</translation>
     </message>
     <message>
-        <source>リピート</source>
-        <translation>Repeat</translation>
+        <source>シャッフル: 切</source>
+        <translation>Shuffle: off</translation>
+    </message>
+    <message>
+        <source>リピート: この 1 つ</source>
+        <translation>Repeat: this one</translation>
+    </message>
+    <message>
+        <source>リピート: 全体</source>
+        <translation>Repeat: all</translation>
+    </message>
+    <message>
+        <source>リピート: 切</source>
+        <translation>Repeat: off</translation>
     </message>
     <message>
         <source>メニュー</source>
@@ -1522,6 +1534,14 @@
         <translation>Bars</translation>
     </message>
     <message>
+        <source>スペクトラムアナライザー</source>
+        <translation>Spectrum analyzer</translation>
+    </message>
+    <message>
+        <source>ブラースコープ</source>
+        <translation>Blurscope</translation>
+    </message>
+    <message>
         <source>音の輪</source>
         <translation>Ring</translation>
     </message>
@@ -1566,12 +1586,8 @@
         <translation>Fireworks</translation>
     </message>
     <message>
-        <source>溶け合う玉</source>
-        <translation>Melting drops</translation>
-    </message>
-    <message>
-        <source>墨流し</source>
-        <translation>Marbled ink</translation>
+        <source>夜景</source>
+        <translation>City lights</translation>
     </message>
     <message>
         <source>光の雨</source>
@@ -2221,6 +2237,10 @@
         <translation>Each character</translation>
     </message>
     <message>
+        <source>なぞる</source>
+        <translation>Trace</translation>
+    </message>
+    <message>
         <source>曲の速さ</source>
         <translation>Song speed</translation>
     </message>
@@ -2249,6 +2269,10 @@
         <translation>Every line has a time.</translation>
     </message>
     <message>
+        <source>歌い出しを決め、上の歌詞を引いてなぞり、秒を入れて Enter。流しながら %1 を押すと、今までの長さが入ります。</source>
+        <translation>Set where the line starts, drag across the words above, type the seconds and press Enter. While playing, %1 uses the time sung so far. </translation>
+    </message>
+    <message>
         <source>行の歌い出しで %1 を押します。</source>
         <translation>Press %1 when each line starts.</translation>
     </message>
@@ -2263,6 +2287,14 @@
     <message>
         <source>時刻を付ける</source>
         <translation>Mark time</translation>
+    </message>
+    <message>
+        <source>ここまで歌う</source>
+        <translation>Sung up to here</translation>
+    </message>
+    <message>
+        <source>ここから歌う</source>
+        <translation>Starts here</translation>
     </message>
     <message>
         <source>歌い終わり</source>
@@ -2287,6 +2319,53 @@
     <message>
         <source>文字ごとの時刻も書く</source>
         <translation>Write times for each character too</translation>
+    </message>
+</context>
+<context>
+    <name>LyricTracer</name>
+    <message>
+        <source>先に、この行の歌い出しを決めてください</source>
+        <translation>Set where this line starts first</translation>
+    </message>
+    <message>
+        <source>長さを秒で入れてください</source>
+        <translation>Type the length in seconds</translation>
+    </message>
+    <message>
+        <source>引いてなぞる歌詞</source>
+        <translation>Lyrics to drag across</translation>
+    </message>
+    <message>
+        <source>歌い出し</source>
+        <translation>Starts at</translation>
+    </message>
+    <message>
+        <source>この行の歌い出し</source>
+        <translation>Start of this line</translation>
+    </message>
+    <message>
+        <source>1:23.45 か、秒で入れてください</source>
+        <translation>Type it as 1:23.45 or in seconds</translation>
+    </message>
+    <message>
+        <source>なぞった所の長さ</source>
+        <translation>Length of the traced part</translation>
+    </message>
+    <message>
+        <source>なぞった所の長さ（秒）</source>
+        <translation>Length of the traced part (seconds)</translation>
+    </message>
+    <message>
+        <source>秒</source>
+        <translation>sec</translation>
+    </message>
+    <message>
+        <source>決める</source>
+        <translation>Set</translation>
+    </message>
+    <message>
+        <source>この行を聴く</source>
+        <translation>Play this line</translation>
     </message>
 </context>
 <context>
@@ -2318,14 +2397,6 @@
     <message>
         <source>リピート: 切</source>
         <translation>Repeat: off</translation>
-    </message>
-    <message>
-        <source>リピート: 入（プレイリスト全体）</source>
-        <translation>Repeat: on (whole playlist)</translation>
-    </message>
-    <message>
-        <source>リピート: 入</source>
-        <translation>Repeat: on</translation>
     </message>
     <message>
         <source>消音</source>
@@ -2464,6 +2535,22 @@
         <translation>AI: off</translation>
     </message>
     <message>
+        <source>リピート: この 1 つ</source>
+        <translation>Repeat: this one</translation>
+    </message>
+    <message>
+        <source>リピート: 全体 — %1</source>
+        <translation>Repeat: all — %1</translation>
+    </message>
+    <message>
+        <source>シャッフル: 入 — %1</source>
+        <translation>Shuffle: on — %1</translation>
+    </message>
+    <message>
+        <source>シャッフル: 切</source>
+        <translation>Shuffle: off</translation>
+    </message>
+    <message>
         <source>AI で描き直す（この大きさでは、元の絵で足りています）</source>
         <translation>AI: on (not needed at this size)</translation>
     </message>
@@ -2525,6 +2612,21 @@
     </message>
 </context>
 <context>
+    <name>ModeRow</name>
+    <message>
+        <source>シャッフル</source>
+        <translation>Shuffle</translation>
+    </message>
+    <message>
+        <source>リピート 1</source>
+        <translation>Repeat 1</translation>
+    </message>
+    <message>
+        <source>リピート</source>
+        <translation>Repeat</translation>
+    </message>
+</context>
+<context>
     <name>MpvPlayer</name>
     <message>
         <source>再生の部品（libmpv）を始められませんでした。</source>
@@ -2560,10 +2662,6 @@
     <message>
         <source>フォルダ</source>
         <translation>Folder</translation>
-    </message>
-    <message>
-        <source>プレイリスト %1</source>
-        <translation>Playlist %1</translation>
     </message>
     <message>
         <source>プレイリスト</source>
@@ -3279,6 +3377,22 @@
         <translation>Next video in the folder</translation>
     </message>
     <message>
+        <source>全体は、一覧で開いている側（フォルダかプレイリスト）の全部です。</source>
+        <translation>“All” is everything on the side open in the list (folder or playlist).</translation>
+    </message>
+    <message>
+        <source>切</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <source>全体</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>この 1 つ</source>
+        <translation>This one</translation>
+    </message>
+    <message>
         <source>前に止めた所から始める</source>
         <translation>Continue where you left off</translation>
     </message>
@@ -3389,10 +3503,6 @@
     <message>
         <source>シャッフル</source>
         <translation>Shuffle</translation>
-    </message>
-    <message>
-        <source>順番を混ぜて、全部の曲を 1 度ずつ鳴らします。</source>
-        <translation>Mixes the order and plays every song once.</translation>
     </message>
     <message>
         <source>動画が終わったら音楽に戻る</source>
@@ -3719,10 +3829,6 @@
         <translation>Repeat</translation>
     </message>
     <message>
-        <source>最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。</source>
-        <translation>Goes back to the start at the end. With a playlist, the whole list repeats.</translation>
-    </message>
-    <message>
         <source>スキップ 1 の量</source>
         <translation>Skip 1 amount</translation>
     </message>
@@ -3745,6 +3851,10 @@
     <message>
         <source>最初の割り当ては Ctrl + Shift + ホイールです。</source>
         <translation>Assigned to Ctrl + Shift + wheel at first.</translation>
+    </message>
+    <message>
+        <source>一覧で開いている側（フォルダかプレイリスト）を混ぜて、全部を 1 度ずつ再生します。</source>
+        <translation>Mixes the side open in the list (folder or playlist) and plays everything once.</translation>
     </message>
     <message>
         <source>タブを覚えておき、次に開いた時に戻す</source>
@@ -3778,14 +3888,6 @@
         <translation>Add</translation>
     </message>
     <message>
-        <source>開く</source>
-        <translation>Open</translation>
-    </message>
-    <message>
-        <source>残す</source>
-        <translation>Save</translation>
-    </message>
-    <message>
         <source>空にする</source>
         <translation>Clear</translation>
     </message>
@@ -3794,8 +3896,28 @@
         <translation>Name it and press Enter</translation>
     </message>
     <message>
+        <source>今のプレイリスト</source>
+        <translation>Current playlist</translation>
+    </message>
+    <message>
+        <source>新しく作る</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <source>名前を付けて残す</source>
+        <translation>Save as…</translation>
+    </message>
+    <message>
         <source>プレイリストの名前</source>
         <translation>Playlist name</translation>
+    </message>
+    <message>
+        <source>タブで開く</source>
+        <translation>Open in tab</translation>
+    </message>
+    <message>
+        <source>%1 個&#x3000;%2</source>
+        <translation>%1 items&#x3000;%2</translation>
     </message>
     <message>
         <source>外す</source>
@@ -3806,12 +3928,16 @@
         <translation>Drop videos, songs or folders here to play them one after another.</translation>
     </message>
     <message>
-        <source>リピート</source>
-        <translation>Repeat</translation>
+        <source>名前を変える・捨てる</source>
+        <translation>Rename or delete</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Shuffle</translation>
+        <source>名前を変える</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>ゴミ箱へ移す</source>
+        <translation>Move to trash</translation>
     </message>
     <message>
         <source>動画と曲を足す</source>
@@ -3820,10 +3946,6 @@
     <message>
         <source>フォルダを足す</source>
         <translation>Add folder</translation>
-    </message>
-    <message>
-        <source>残したもののフォルダを見る</source>
-        <translation>Show the folder of saved playlists</translation>
     </message>
 </context>
 <context>
@@ -3926,6 +4048,34 @@
         <translation>Up to 8 panes can be shown.</translation>
     </message>
     <message>
+        <source>今のプレイリスト（%1）</source>
+        <translation>Current playlist (%1)</translation>
+    </message>
+    <message>
+        <source>「%1」（%2）</source>
+        <translation>“%1” (%2)</translation>
+    </message>
+    <message>
+        <source>この動画</source>
+        <translation>This video</translation>
+    </message>
+    <message>
+        <source>フォルダ「%1」の動画（%2）</source>
+        <translation>Videos in “%1” (%2)</translation>
+    </message>
+    <message>
+        <source>選んだ曲（%1）</source>
+        <translation>Chosen songs (%1)</translation>
+    </message>
+    <message>
+        <source>このフォルダ</source>
+        <translation>This folder</translation>
+    </message>
+    <message>
+        <source>フォルダ「%1」の曲（%2）</source>
+        <translation>Songs in “%1” (%2)</translation>
+    </message>
+    <message>
         <source>プレイリスト</source>
         <translation>Playlist</translation>
     </message>
@@ -3936,6 +4086,18 @@
     <message>
         <source>「%1」に足しました。</source>
         <translation>Added to “%1”.</translation>
+    </message>
+    <message>
+        <source>「%1」は変換の途中です。終わってから捨ててください。</source>
+        <translation>“%1” is being converted. Delete it after that finishes.</translation>
+    </message>
+    <message>
+        <source>ゴミ箱へ移せませんでした: %1</source>
+        <translation>Could not move to trash: %1</translation>
+    </message>
+    <message>
+        <source>「%1」をゴミ箱へ移しました。</source>
+        <translation>Moved “%1” to trash.</translation>
     </message>
     <message>
         <source>%1 を鳴らせませんでした（%2）</source>

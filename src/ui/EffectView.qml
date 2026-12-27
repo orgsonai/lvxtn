@@ -70,6 +70,13 @@ Rectangle {
         readonly property vector4d high: rhythm.high
         readonly property vector4d treble: rhythm.top
         readonly property vector4d pulse: rhythm.pulse
+        readonly property matrix4x4 crest: rhythm.crest
+        readonly property matrix4x4 wave0: rhythm.wave0
+        readonly property matrix4x4 wave1: rhythm.wave1
+        readonly property matrix4x4 wave2: rhythm.wave2
+        readonly property matrix4x4 wave3: rhythm.wave3
+        readonly property matrix4x4 haze: rhythm.haze
+        readonly property matrix4x4 shots: rhythm.shots
         readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
         anchors.fill: parent
         visible: effect !== ""

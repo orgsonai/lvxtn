@@ -23,7 +23,8 @@ Rectangle {
     readonly property bool held: seek.pressed || loud.pressed // 線をつかんでいる
     property bool shuffle: false
     property bool steps: false  // 動画を、並びの前後へ動かせる
-    property bool repeat: false
+    property string repeat: "off"      // off・all・one
+    property string range: ""          // シャッフルとリピートのかかる範囲
     property AnimatedPicture animation: null // 動く画像を見ている間だけ
     property bool sound: false         // 音の出るものがある
     property bool shaped: false        // イコライザーがかかっている
@@ -94,7 +95,7 @@ Rectangle {
             }
             FlatButton {
                 visible: (!bar.isVideo || bar.steps) && bar.width > 520
-                text: qsTr("シャッフル")
+                text: (bar.shuffle ? qsTr("シャッフル: 入") : qsTr("シャッフル: 切")) + (bar.range ? " — " + bar.range : "")
                 glyph: "M4 7h3.5l9 10H20M17 14l3 3-3 3M4 17h3.5l2.6-2.9M13.6 10.2L16.5 7H20M17 4l3 3-3 3"
                 on: bar.shuffle
                 Accessible.role: Accessible.CheckBox
@@ -103,11 +104,12 @@ Rectangle {
             }
             FlatButton {
                 visible: bar.width > 520
-                text: qsTr("リピート")
-                glyph: "M5 11V9.5A2.5 2.5 0 0 1 7.500 7H19M16 4l3 3-3 3M19 13v1.5A2.500 2.500 0 0 1 16.500 17H5M8 14l-3 3 3 3"
-                on: bar.repeat
+                text: bar.repeat === "one" ? qsTr("リピート: この 1 つ")
+                      : (bar.repeat === "all" ? qsTr("リピート: 全体") : qsTr("リピート: 切")) + (bar.range ? " — " + bar.range : "")
+                glyph: "M5 11V9.5A2.5 2.5 0 0 1 7.500 7H19M16 4l3 3-3 3M19 13v1.5A2.500 2.500 0 0 1 16.500 17H5M8 14l-3 3 3 3" + (bar.repeat === "one" ? "M11 10.8l1.4-.9v4.4" : "")
+                on: bar.repeat !== "off"
                 Accessible.role: Accessible.CheckBox
-                Accessible.checked: bar.repeat
+                Accessible.checked: on
                 onClicked: bar.run("play.repeat")
             }
         }

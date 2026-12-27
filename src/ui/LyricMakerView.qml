@@ -26,6 +26,7 @@ Rectangle {
         const all = actions.inputs(action)
         return all.length > 0 ? actions.describe(all[0]) : ""
     }
+    function markHere() { tracer.markHere() }
     function commit() {
         if (maker.stage === 0)
             maker.setText(words.text)
@@ -115,7 +116,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [qsTr("歌詞を書く"), qsTr("行の頭"), qsTr("文字ごと")]
+                model: [qsTr("歌詞を書く"), qsTr("行の頭"), qsTr("文字ごと"), qsTr("なぞる")]
                 delegate: FlatButton {
                     required property int index
                     required property string modelData
@@ -223,11 +224,23 @@ Rectangle {
             }
         }
 
+        LyricTracer {
+            id: tracer
+            Layout.fillWidth: true
+            visible: view.maker.stage === 3
+            maker: view.maker
+            player: view.player
+            onSaid: text => view.said(text)
+            onToggled: view.run("making.toggle")
+            onDone: view.done()
+        }
         Text {
             Layout.fillWidth: true
             visible: view.maker.stage > 0
             text: (view.maker.left > 0 ? qsTr("あと %1 行。").arg(view.maker.left) : qsTr("全部の行に付きました。"))
-                + (view.maker.stage === 1
+                + (view.maker.stage === 3
+                   ? qsTr("歌い出しを決め、上の歌詞を引いてなぞり、秒を入れて Enter。流しながら %1 を押すと、今までの長さが入ります。").arg(view.key("making.mark"))
+                   : view.maker.stage === 1
                    ? qsTr("行の歌い出しで %1 を押します。").arg(view.key("making.mark"))
                    : qsTr("下線の文字を歌う時に %1、間が空く前の歌い終わりで %2 を押します。").arg(view.key("making.mark")).arg(view.key("making.finish")))
                 + qsTr("間違えたら %1。ずれは %2 と %3 で直せます。").arg(view.key("making.undo")).arg(view.key("making.earlier")).arg(view.key("making.later"))
@@ -241,7 +254,7 @@ Rectangle {
             FlatButton {
                 visible: view.maker.stage > 0
                 framed: true
-                text: qsTr("時刻を付ける")
+                text: view.maker.stage !== 3 ? qsTr("時刻を付ける") : tracer.chosen ? qsTr("ここまで歌う") : qsTr("ここから歌う")
                 focusPolicy: Qt.NoFocus // 押した後も、キーで続けられるように
                 onPressed: view.run("making.mark") // 離した時ではなく、押した瞬間
             }
