@@ -4,7 +4,7 @@
 
 // 音の出だしで開く花火。種類は 20
 // 0 菊、1 牡丹、2 冠（金のしだれ）、3 柳、4 椰子、5 千輪、6 芯入り、7 土星、8 ハート、9 星、10 蝶、
-// 11 蜂、12 点滅、13 色の変わる菊、14 はじける星、15 花束、
+// 11 雪の結晶、12 点滅、13 色の変わる菊、14 はじける星、15 花束、
 // 16 ゴースト（光が端から端へ流れる）、17 渦巻き、18 交差する輪、19 ひまわり
 float is(float kind, float n)
 {
@@ -76,6 +76,21 @@ vec3 burst(vec2 q, float t, float seed, float power)
     float d = length(q);
     float angle = atan(q.y, q.x);
 
+    if (is(kind, 11.0) > 0.5) { // 雪の結晶。6 本の枝に、小枝が 2 段
+        float a = mod(angle + h.x * 2.0, PI / 3.0) - PI / 6.0;
+        vec2 v = d * vec2(cos(a), abs(sin(a)));
+        for (int k = 0; k < 3; ++k) {
+            vec2 from = vec2(k == 0 ? 0.0 : k == 1 ? 0.42 : 0.70, 0.0) * open;
+            vec2 way = k == 0 ? vec2(1.0, 0.0) : vec2(0.5, 0.866);
+            float dots = k == 0 ? 15.0 : k == 1 ? 5.0 : 3.0;
+            float gap = open / 15.0;
+            vec2 o = v - from;
+            float near = clamp(floor(dot(o, way) / gap + 0.5), k == 0 ? 0.0 : 1.0, dots);
+            vec3 ink = k == 0 ? mix(paint, vec3(1.0), 0.65) : mix(paint, vec3(1.0), 0.25);
+            color += ink * fade * spark(o - way * near * gap, 0.00011) * 1.5;
+        }
+        return color;
+    }
     if (is(kind, 17.0) > 0.5) { // 渦巻き。3 本の腕が、回りながら広がる
         float s = (angle + 4.2 * d / max(open, 0.001) - t * 1.1) / (2.0 * PI) * 3.0;
         float beads = (fract(d / max(open, 0.001) * 15.0) - 0.5) / 15.0 * open;
@@ -124,11 +139,9 @@ vec3 burst(vec2 q, float t, float seed, float power)
         float turns = angle / (2.0 * PI) * count + h.x * 5.0 * n;
         float slot = floor(turns);
         float r1 = hash(vec2(mod(slot, count), n + seed * 13.0));
-        float wobble = is(kind, 11.0) * 0.55 * sin(t * (9.0 + 8.0 * r1) + r1 * 30.0);
         float together = is(kind, 15.0) * 0.32 * sin(slot * 2.1);     // 花束は、何本かずつ寄る
-        float side = (fract(turns) - 0.5 + wobble * 0.6 + together) / count * 2.0 * PI * d;
+        float side = (fract(turns) - 0.5 + together) / count * 2.0 * PI * d;
         float reach = open * ring * outline * mix(0.86 + 0.24 * r1, 1.0, drawn);
-        reach *= 1.0 + is(kind, 11.0) * 0.18 * sin(t * 11.0 + r1 * 20.0);
         float along = d - reach;
         vec2 o = vec2(side, along);
         float split = is(kind, 14.0) * smoothstep(0.30, 0.75, u) * 0.075; // 途中で 4 つにはじける
