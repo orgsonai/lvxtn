@@ -9,7 +9,17 @@ Item {
     property string place: "left"  // 覚えている置き方: left / right / float
     property string spot: ""       // 浮かせた時の場所と大きさ "x,y,幅,高さ"
     property rect room             // 使ってよい所
-    property real dockWidth: 280
+    property bool stretches: false // 横に付けている時、端を引いて幅を変えられる
+    property real wanted: 280      // 覚えている幅
+    property real pulled: 0        // 引いている間の幅
+    readonly property bool pulling: edge.pressed
+    property real dockWidth: stretches ? fitted(pulling && pulled > 0 ? pulled : wanted) : 280
+    readonly property real least: Math.round(236 * Theme.scale) // 見出しのボタンが収まる幅
+    signal stretched(real width)
+    // 中の字が読める幅を残し、画面の側もつぶさない
+    function fitted(width: real): real {
+        return Math.round(Math.max(least, Math.min(width, Math.max(least, room.width - 320))))
+    }
     property bool sheet: false     // 窓が細くて選べない時。大きさは sheetSize で、右下に出す
     property size sheetSize
     property bool movable: true
@@ -77,6 +87,46 @@ Item {
             visible: !placer.sheet
             color: "transparent"
             border.color: Theme.line
+        }
+        // 横に付けている時の、幅を変える端。ダブルクリックで元の幅
+        MouseArea {
+            id: edge
+            property real grip: 0 // 端と、押した所のずれ
+            readonly property bool onLeft: placer.now === "left"
+            x: onLeft ? parent.width - 4 : -5
+            width: 9
+            height: parent.height
+            visible: placer.stretches && placer.docked
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: Qt.SplitHCursor
+            function reach(x: real): real {
+                const at = mapToItem(placer.parent, x, 0).x
+                return onLeft ? at - placer.room.x : placer.room.x + placer.room.width - at
+            }
+            onPressed: mouse => {
+                placer.pulled = 0
+                grip = placer.dockWidth - reach(mouse.x)
+            }
+            onPositionChanged: mouse => {
+                if (pressed)
+                    placer.pulled = placer.fitted(reach(mouse.x) + grip)
+            }
+            onReleased: {
+                if (placer.pulled > 0)
+                    placer.stretched(placer.pulled)
+            }
+            onDoubleClicked: {
+                placer.pulled = 0
+                placer.stretched(280)
+            }
+            Rectangle {
+                x: edge.onLeft ? 3 : 4
+                width: 2
+                height: parent.height
+                visible: edge.containsMouse || edge.pressed
+                color: Theme.sub
+            }
         }
         // 浮かせている時の、大きさを変える角
         Item {

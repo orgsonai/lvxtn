@@ -169,7 +169,7 @@ Rectangle {
                 textFormat: Text.PlainText
                 color: tab.sounding ? Theme.accent : tab.here ? Theme.ink : Theme.sub
                 font.pixelSize: Theme.textSize
-                elide: Text.ElideMiddle
+                elide: Theme.cut
             }
             FlatButton {
                 id: closer

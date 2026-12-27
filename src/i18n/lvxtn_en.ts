@@ -3201,6 +3201,22 @@
         <translation>These can be dragged by their header too.</translation>
     </message>
     <message>
+        <source>長い名前の省き方</source>
+        <translation>Shorten long names</translation>
+    </message>
+    <message>
+        <source>一覧・タブ・下の帯に入りきらない名前の、どこを「…」にするか。</source>
+        <translation>Which part of a name becomes “…” when it does not fit in the list, tabs or bottom bar.</translation>
+    </message>
+    <message>
+        <source>後ろを省く</source>
+        <translation>At the end</translation>
+    </message>
+    <message>
+        <source>真ん中を省く</source>
+        <translation>In the middle</translation>
+    </message>
+    <message>
         <source>文字と間隔</source>
         <translation>Text and spacing</translation>
     </message>

@@ -137,7 +137,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: Theme.ink
             font.pixelSize: Theme.textSize
-            elide: Text.ElideMiddle
+            elide: Theme.cut
         }
         // 動画の帯は動画だけのもの。音楽は、音楽のタブへ移って操作する
         FlatButton {

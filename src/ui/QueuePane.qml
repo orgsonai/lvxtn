@@ -249,7 +249,7 @@ Rectangle {
                     textFormat: Text.PlainText
                     color: row.missing ? Theme.danger : row.playing ? Theme.accent : Theme.ink
                     font.pixelSize: Theme.textSize
-                    elide: Text.ElideMiddle
+                    elide: Theme.cut
                 }
                 Item {
                     id: end

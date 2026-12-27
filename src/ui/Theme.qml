@@ -29,6 +29,8 @@ QtObject {
     readonly property int fade: 120
     readonly property int glance: 700 // 位置や音量を変えた時に、値を出しておく長さ
 
+    property int cut: Text.ElideRight // 入りきらない名前の省き方（設定）
+
     function clock(seconds: real): string {
         const t = Math.max(0, Math.floor(seconds))
         const h = Math.floor(t / 3600)

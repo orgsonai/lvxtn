@@ -68,7 +68,7 @@ ApplicationWindow {
         const far = paneSide === "right" ? width - 1 - at.x : at.x // 一覧の側の端からの距離
         tabsOut = here && (at.y < 4 || (tabsOut && at.y < tabs.height))
         barOut = here && (at.y >= stage.height - 4 || (barOut && at.y >= bar.y - Theme.barSlack)) || bar.held
-        paneOut = here && !(tabsOut && at.y < tabs.height) && (far < 4 || (paneOut && far < listPlace.width))
+        paneOut = here && !(tabsOut && at.y < tabs.height) && (far < 4 || (paneOut && (far < listPlace.width || listPlace.pulling)))
     }
     Connections {
         target: window.Overlay.overlay
@@ -777,6 +777,11 @@ ApplicationWindow {
         property: "dark"
         value: window.prefs["look.theme"] === "system" ? Application.styleHints.colorScheme !== Qt.ColorScheme.Light
                                                        : window.prefs["look.theme"] === "dark"
+    }
+    Binding {
+        target: Theme
+        property: "cut"
+        value: window.prefs["list.cut"] === "middle" ? Text.ElideMiddle : Text.ElideRight
     }
     Binding {
         target: Theme
@@ -1516,6 +1521,9 @@ ApplicationWindow {
             place: window.edges ? window.paneSide : window.prefs["list.place"]
             spot: window.prefs["list.spot"]
             room: Qt.rect(0, stage.ceiling, stage.width, stage.floor - stage.ceiling)
+            stretches: true
+            wanted: window.prefs["list.width"]
+            onStretched: width => core.preferences.set("list.width", width)
             sheet: !window.wide
             sheetSize: Qt.size(room.width, room.height)
             movable: !window.edges

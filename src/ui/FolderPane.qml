@@ -52,7 +52,7 @@ Rectangle {
                 textFormat: Text.PlainText
                 color: Theme.ink
                 font.pixelSize: Theme.textSize
-                elide: Text.ElideMiddle
+                elide: Theme.cut
             }
             FlatButton {
                 text: qsTr("ネットワークの場所を開く")
@@ -213,7 +213,7 @@ Rectangle {
                     textFormat: Text.PlainText
                     color: row.sounding ? Theme.accent : Theme.ink
                     font.pixelSize: Theme.textSize
-                    elide: Text.ElideMiddle
+                    elide: Theme.cut
                 }
             }
 

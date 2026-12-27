@@ -45,6 +45,8 @@ const QList<Item> &table()
          {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
         {"panel.place", Preferences::tr("見た目"), Preferences::tr("色・字幕・音・編集の欄の場所"), Preferences::tr("こちらも、見出しを引いて動かせます。"), QStringLiteral("right"),
          {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
+        {"list.cut", Preferences::tr("見た目"), Preferences::tr("長い名前の省き方"), Preferences::tr("一覧・タブ・下の帯に入りきらない名前の、どこを「…」にするか。"), QStringLiteral("end"),
+         {{QStringLiteral("end"), Preferences::tr("後ろを省く")}, {QStringLiteral("middle"), Preferences::tr("真ん中を省く")}}},
         {"look.scale", Preferences::tr("見た目"), Preferences::tr("文字と間隔"), "", 1.0,
          {{0.9, Preferences::tr("小さい")}, {1.0, Preferences::tr("ふつう")}, {1.15, Preferences::tr("大きい")}, {1.3, Preferences::tr("とても大きい")}}},
         {"look.hideAfter", Preferences::tr("見た目"), Preferences::tr("一覧と帯が消えるまで"), Preferences::tr("一覧を重ねている時に効きます。全画面では、マウスの矢印が消えるまでの長さです。"), 2,
@@ -151,6 +153,7 @@ const QList<Item> &table()
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ
         {"list.spot", "", "", "", QString(), {}},  // 浮かせた時の場所と大きさ
         {"panel.spot", "", "", "", QString(), {}},
+        {"list.width", "", "", "", 280.0, {}},     // 横に付けた時の幅
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
         {"look.screenProfile", "", "", "", QString(), {}}, // モニターの色のファイルの場所。この PC だけのものなので書き出さない
