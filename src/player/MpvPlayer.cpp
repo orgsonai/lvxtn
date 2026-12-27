@@ -279,6 +279,7 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
         mpv_set_property_string(m_core->handle(), "dvd-device", device.constData());
     }
     setFlag("pause", paused);
+    m_pendingPaused = paused;
     // 音量はファイルごとの設定として渡す。鳴っている曲の音量は、替わる瞬間まで動かない
     m_part = m_wanted;
     updateTimes();
@@ -1155,8 +1156,12 @@ void MpvPlayer::processEvents()
         case MPV_EVENT_NONE:
             return;
         case MPV_EVENT_START_FILE: {
-            if (!std::exchange(m_advancing, false))
+            if (!std::exchange(m_advancing, false)) {
+                // 前のものが最後で止まっていると、keep-open が「再生」を取り消していることがある
+                if (m_rest == Rest::No)
+                    setFlag("pause", m_pendingPaused);
                 break;
+            }
             m_queued = false;
             m_part = m_nextPart;
             m_overlapAsked = false;

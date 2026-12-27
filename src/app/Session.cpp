@@ -2455,16 +2455,15 @@ double Session::resumeAt(const QString &path) const
     return enabled("video.resume") ? m_watched.at(Remote::steady(path)) : 0;
 }
 
-void Session::videoEnded(int id, bool passed)
+void Session::videoEnded(int id)
 {
     const int row = rowOf(id);
     if (row < 0)
         return;
     Tab &tab = m_tabs[row];
-    const bool again = repeats("one") && !passed;
     const QString after = m_preferences.value(QStringLiteral("video.afterEnd")).toString();
     const bool live = row == m_current || tab.inBackground;
-    if (live && m_listed && id == m_listTab && !again && (m_listed->current() >= 0 || m_joined == m_listed)) {
+    if (live && m_listed && id == m_listTab && !repeats("one") && (m_listed->current() >= 0 || m_joined == m_listed)) {
         const int now = m_listed->current();
         const int next = nextInList(m_listed, 1);
         if (next == now) {
@@ -2490,7 +2489,7 @@ void Session::videoEnded(int id, bool passed)
             playFromList(m_listed, next, 1, true, row == m_current);
             return;
         }
-    } else if (live && (again || (repeats("all") && row != m_current))) {
+    } else if (live && (repeats("one") || (repeats("all") && row != m_current))) {
         emit playVideo(id); // 終わった所からの再生は、頭からになる
         return;
     } else if (row == m_current && (after == QLatin1String("next") || enabled("music.shuffle") || repeats("all"))) {

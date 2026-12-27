@@ -244,8 +244,6 @@ Item {
         jumpTarget = Math.max(0, Math.min(movie.duration, from + way * (share ? movie.duration * number / 100 : number)))
         jumping.restart()
         passed = jumpTarget >= movie.duration
-        if (view)
-            view.passed = passed
         movie.seekTo(jumpTarget)
         // 細かく動く時は、動いたことが分かる桁まで出す
         const digits = !share || number >= 1 ? 0 : number >= 0.1 ? 1 : 2
