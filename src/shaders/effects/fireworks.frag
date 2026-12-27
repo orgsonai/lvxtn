@@ -2,9 +2,10 @@
 #extension GL_GOOGLE_include_directive : enable
 #include "common.glsl"
 
-// 音の出だしで開く花火。種類は 18
+// 音の出だしで開く花火。種類は 20
 // 0 菊、1 牡丹、2 冠（金のしだれ）、3 柳、4 椰子、5 千輪、6 芯入り、7 土星、8 ハート、9 星、10 蝶、
-// 11 蜂、12 点滅、13 色の変わる菊、14 はじける星、15 笑顔、16 ナイアガラ、17 花束
+// 11 蜂、12 点滅、13 色の変わる菊、14 はじける星、15 花束、
+// 16 ゴースト（光が端から端へ流れる）、17 渦巻き、18 交差する輪、19 ひまわり
 float is(float kind, float n)
 {
     return step(abs(kind - n), 0.5);
@@ -17,7 +18,7 @@ float spark(vec2 q, float big)
 
 float kindOf(float seed)
 {
-    return floor(fract(seed * 7.31 + hash(vec2(seed * 91.0, 3.0))) * 18.0);
+    return floor(fract(seed * 7.31 + hash(vec2(seed * 91.0, 3.0))) * 20.0);
 }
 
 vec3 burst(vec2 q, float t, float seed, float power)
@@ -26,32 +27,20 @@ vec3 burst(vec2 q, float t, float seed, float power)
     vec2 h2 = hash2(vec2(seed * 57.0, 8.0));
     float kind = kindOf(seed);
     float slow = is(kind, 2.0) + is(kind, 3.0);          // 長く残って、しだれる
-    float drawn = is(kind, 8.0) + is(kind, 9.0) + is(kind, 10.0) + is(kind, 15.0); // 形を描く
+    float drawn = is(kind, 8.0) + is(kind, 9.0) + is(kind, 10.0) + is(kind, 19.0); // 形を描く
     float u = clamp(t / (2.0 + 0.9 * slow), 0.0, 1.0);
     if (t < 0.0 || u >= 1.0)
         return vec3(0.0);
     float size1 = (0.36 + 0.16 * h.y + 0.16 * power) * (1.0 + 0.15 * slow);
-    if (dot(q, q) > 2.2 && kind != 16.0)
+    if (dot(q, q) > 2.2)
         return vec3(0.0);
     vec3 paint = tint(h.x * 2.6);
     vec3 other = tint(h.x * 2.6 + 0.9 + h2.x);
     vec3 gold = vec3(1.0, 0.70, 0.30);
     paint = mix(paint, gold, max(is(kind, 2.0), 0.8 * is(kind, 4.0)));
     paint = mix(paint, vec3(1.0, 0.35, 0.45), 0.7 * is(kind, 8.0));
+    paint = mix(paint, vec3(1.0, 0.78, 0.12), is(kind, 19.0));
     float fade = pow(1.0 - u, 1.3);
-
-    if (kind > 15.5 && kind < 16.5) { // ナイアガラ。横に並んだ火が、滝のように落ちる
-        float from = 0.0;
-        float x = q.x * 30.0;
-        float run = hash(vec2(floor(x), 2.0));
-        float fall = from - q.y;
-        float reach = min(t * (0.40 + 0.35 * run), 0.75);
-        float line = exp(-pow((fract(x) - 0.5) * 3.4, 2.0));
-        float grain = 0.45 + 0.55 * noise(vec2(floor(x) * 3.0, q.y * 26.0 + t * 24.0));
-        float veil = step(0.0, fall) * smoothstep(reach, reach * 0.35, fall) * smoothstep(size.x / size.y * 0.8, size.x / size.y * 0.5, abs(q.x));
-        veil *= 0.35 + 0.65 * exp(-fall * 2.5);
-        return mix(gold, vec3(1.0, 0.95, 0.88), 0.55) * veil * line * grain * fade * 1.3;
-    }
 
     float grow = 1.0 - pow(1.0 - min(u * 1.05, 1.0), 4.0);
     float open = size1 * grow;
@@ -76,11 +65,36 @@ vec3 burst(vec2 q, float t, float seed, float power)
 
     // 重さで、先の方ほど下へ曲がる
     float droop = 0.13 + 0.62 * is(kind, 3.0) + 0.42 * is(kind, 2.0) + 0.24 * is(kind, 4.0) - 0.08 * drawn;
-    float out1 = min(length(q) / size1, 3.0);
-    q.y += droop * u * u * (0.25 + 0.75 * out1 * out1);
+    // 下の方は曲がり方を頭打ちにする。2 乗のままだと途中で折り返し、逆さの花火が水面に映ったように出る
+    float sag = droop * u * u;
+    float low = max(-q.y, 0.0);
+    float bend = 0.5 * size1 * size1 / max(1.5 * sag, 0.001); // ここから下は、まっすぐ伸ばす
+    float deep = low < bend ? low * low : bend * (2.0 * low - bend);
+    float high = max(q.y, 0.0);
+    q.y += sag * (0.25 + 0.75 * (q.x * q.x + high * high + deep) / (size1 * size1));
     q = mix(q, turn((h2.y - 0.5) * 0.7) * q, drawn);
     float d = length(q);
     float angle = atan(q.y, q.x);
+
+    if (is(kind, 17.0) > 0.5) { // 渦巻き。3 本の腕が、回りながら広がる
+        float s = (angle + 4.2 * d / max(open, 0.001) - t * 1.1) / (2.0 * PI) * 3.0;
+        float beads = (fract(d / max(open, 0.001) * 15.0) - 0.5) / 15.0 * open;
+        float side = (fract(s) - 0.5) / 3.0 * 2.0 * PI * d * 0.45;
+        float r = d / max(open, 0.001);
+        vec3 ink = mix(other, paint, smoothstep(0.2, 0.9, r));
+        return color + ink * fade * spark(vec2(side, beads), 0.00016) * smoothstep(0.03, 0.18, r) * smoothstep(1.08, 0.98, r) * 1.7;
+    }
+    if (is(kind, 18.0) > 0.5) { // 交差する輪
+        for (int k = 0; k < 3; ++k) {
+            vec2 o = turn(float(k) * PI / 3.0 + h.x * 3.0 + t * 0.12) * q;
+            o.y *= 2.9;
+            float s = atan(o.y, o.x) / (2.0 * PI) * 44.0;
+            float r = length(o);
+            vec3 ink = k == 0 ? paint : k == 1 ? other : mix(paint, vec3(1.0), 0.55);
+            color += ink * fade * spark(vec2((fract(s) - 0.5) / 44.0 * 2.0 * PI * r, r - open), 0.00016) * 1.6;
+        }
+        return color + mix(paint, vec3(1.0), 0.5) * fade * spark(q, 0.0005);
+    }
 
     float outline = 1.0;
     if (is(kind, 8.0) > 0.5) {
@@ -91,10 +105,12 @@ vec3 burst(vec2 q, float t, float seed, float power)
         outline = 0.46 / mix(0.46, 1.0, 1.0 - 2.0 * s);
     } else if (is(kind, 10.0) > 0.5) {
         outline = 0.28 + 0.85 * pow(abs(sin(angle * 2.0)), 0.7) * (0.80 + 0.35 * step(0.0, q.y));
+    } else if (is(kind, 19.0) > 0.5) {
+        outline = 0.62 + 0.38 * pow(abs(cos(angle * 5.0)), 0.8);
     }
 
-    float tail = 0.10 + 0.55 * is(kind, 0.0) + 0.55 * is(kind, 13.0) + 0.95 * slow + 0.90 * is(kind, 4.0) + 0.45 * is(kind, 17.0) + 0.25 * is(kind, 6.0);
-    tail *= 1.0 - is(kind, 1.0) - drawn;
+    float tail = 0.10 + 0.55 * is(kind, 0.0) + 0.55 * is(kind, 13.0) + 0.95 * slow + 0.90 * is(kind, 4.0) + 0.45 * is(kind, 15.0) + 0.25 * is(kind, 6.0);
+    tail *= 1.0 - is(kind, 1.0) - drawn - is(kind, 16.0);
     float big = 0.00010 + 0.00010 * is(kind, 1.0) + 0.00012 * is(kind, 4.0) + 0.00004 * drawn;
     for (int k = 0; k < 3; ++k) {
         float n = float(k);
@@ -109,7 +125,7 @@ vec3 burst(vec2 q, float t, float seed, float power)
         float slot = floor(turns);
         float r1 = hash(vec2(mod(slot, count), n + seed * 13.0));
         float wobble = is(kind, 11.0) * 0.55 * sin(t * (9.0 + 8.0 * r1) + r1 * 30.0);
-        float together = is(kind, 17.0) * 0.32 * sin(slot * 2.1);     // 花束は、何本かずつ寄る
+        float together = is(kind, 15.0) * 0.32 * sin(slot * 2.1);     // 花束は、何本かずつ寄る
         float side = (fract(turns) - 0.5 + wobble * 0.6 + together) / count * 2.0 * PI * d;
         float reach = open * ring * outline * mix(0.86 + 0.24 * r1, 1.0, drawn);
         reach *= 1.0 + is(kind, 11.0) * 0.18 * sin(t * 11.0 + r1 * 20.0);
@@ -121,6 +137,10 @@ vec3 burst(vec2 q, float t, float seed, float power)
         blink = mix(blink, 2.2 * step(0.62, hash(vec2(slot + n * 50.0, floor(t * 13.0 + r1 * 4.0)))), is(kind, 12.0) * smoothstep(0.15, 0.3, u));
         vec3 ink = mix(paint, other, is(kind, 6.0) * step(0.5, n) + is(kind, 13.0) * smoothstep(0.28, 0.45, u) + 0.35 * step(1.5, n) * (1.0 - slow));
         ink = mix(ink, vec3(1.0), is(kind, 12.0) * 0.6);
+        float sweep = (0.5 + 0.5 * cos(angle - h.x * 2.0 * PI)) * 0.8 - t * 0.9; // 光の帯が渡っていく
+        float lit = pow(0.5 + 0.5 * cos(sweep * 2.0 * PI), 2.0);
+        blink *= mix(1.0, 2.4 * lit, is(kind, 16.0));
+        ink = mix(ink, mix(paint, other, step(0.5, fract(sweep * 0.5))), is(kind, 16.0));
         float trail = smoothstep(-tail * open - 0.01, 0.0, along) * step(along, 0.0) * exp(-abs(side) * mix(190.0, 90.0, is(kind, 4.0)));
         trail *= mix(1.0, 0.35 + 1.1 * hash(floor(vec2(d * 70.0 + t * 9.0, slot))), max(slow, is(kind, 4.0))); // 金の粉
         color += ink * used * fade * (spark(o, big) * blink * 1.5 + trail * tail * 1.1);
@@ -132,11 +152,12 @@ vec3 burst(vec2 q, float t, float seed, float power)
         float r = length(o);
         color += other * fade * spark(vec2((fract(s) - 0.5) / 40.0 * 2.0 * PI * r, r - open * 1.15), 0.00016) * 1.6;
     }
-    if (is(kind, 15.0) > 0.5) { // 笑顔の目と口
-        vec2 e = vec2(abs(q.x) - open * 0.34, q.y - open * 0.28);
-        color += other * fade * spark(e, 0.0007) * 1.3;
-        float s = angle / (2.0 * PI) * 40.0;
-        color += other * fade * smoothstep(-0.25, -0.45, q.y / max(d, 0.001)) * spark(vec2((fract(s) - 0.5) / 40.0 * 2.0 * PI * d, d - open * 0.60), 0.00012) * 1.6;
+    if (is(kind, 19.0) > 0.5) { // ひまわりの真ん中
+        for (int k = 0; k < 3; ++k) {
+            float count = 20.0 - float(k) * 6.0;
+            float s = angle / (2.0 * PI) * count + float(k) * 0.5;
+            color += vec3(1.0, 0.40, 0.10) * fade * spark(vec2((fract(s) - 0.5) / count * 2.0 * PI * d, d - open * (0.44 - float(k) * 0.14)), 0.00012) * 1.5;
+        }
     }
     return color;
 }
@@ -153,7 +174,6 @@ vec3 draw(vec2 p)
         float power = floor(code) / 9.0;
         vec2 h = hash2(vec2(seed * 71.0, 1.0));
         vec2 centre = vec2((h.x - 0.5) * 1.5 * size.x / size.y, 0.02 + 0.56 * h.y);
-        centre = mix(centre, vec2(0.0, -0.22), is(kindOf(seed), 16.0)); // ナイアガラは、いつも低い所に横いっぱい
         float rise = clamp(age / 0.7, 0.0, 1.0);
         vec2 rocket = p - vec2(centre.x + 0.02 * sin(age * 22.0) * (1.0 - rise), mix(-1.1, centre.y, 1.0 - (1.0 - rise) * (1.0 - rise)));
         color += vec3(1.0, 0.80, 0.50) * step(age, 0.7) * step(rocket.y, 0.0) * exp(-abs(rocket.x) * 150.0) * smoothstep(-0.30, 0.0, rocket.y) * 0.7;
