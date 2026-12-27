@@ -176,7 +176,7 @@ ApplicationWindow {
     height: 700
     minimumWidth: 360
     minimumHeight: 320
-    visible: true
+    // 前の大きさと場所にしてから出すので、出すのは WindowPlace
     readonly property string caption: songAlone ? core.musicTitle : core.title
     title: caption ? caption + " — LVXTN" : "LVXTN"
     color: Theme.ground

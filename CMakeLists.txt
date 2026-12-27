@@ -97,6 +97,7 @@ qt_add_qml_module(lvxtn
         src/desktop/Mpris.cpp src/desktop/Mpris.h
         src/desktop/OneWindow.cpp src/desktop/OneWindow.h
         src/desktop/TabCarrier.cpp src/desktop/TabCarrier.h
+        src/desktop/WindowPlace.cpp src/desktop/WindowPlace.h
         src/desktop/Shares.cpp src/desktop/Shares.h
         src/desktop/NasLogin.cpp src/desktop/NasLogin.h
     QML_FILES
@@ -123,6 +124,15 @@ qt_add_translations(lvxtn
     LUPDATE_OPTIONS -source-language ja -target-language en -locations none -no-obsolete
 )
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
+# Wayland で窓の場所を戻すには、Qt の中だけの部品が要る。無ければ、大きさだけを戻す
+if(Qt6_VERSION VERSION_GREATER_EQUAL 6.12)
+    set(QT_NO_PRIVATE_MODULE_WARNING ON)
+    find_package(Qt6 QUIET OPTIONAL_COMPONENTS GuiPrivate)
+    if(TARGET Qt6::GuiPrivate)
+        target_link_libraries(lvxtn PRIVATE Qt6::GuiPrivate)
+        target_compile_definitions(lvxtn PRIVATE LVXTN_PLACE_SESSION)
+    endif()
+endif()
 target_compile_definitions(lvxtn PRIVATE LVXTN_VERSION="${PROJECT_VERSION}" LVXTN_APP_ID="${LVXTN_APP_ID}")
 target_link_libraries(lvxtn PRIVATE
     lvxtn_core Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::OpenGL Qt6::DBus PkgConfig::MPV)

@@ -13,6 +13,7 @@
 #include "SmbStream.h"
 #include "TabCarrier.h"
 #include "ThumbProvider.h"
+#include "WindowPlace.h"
 
 #include <QCommandLineParser>
 #include <QFont>
@@ -25,7 +26,9 @@
 #include <QSettings>
 #include <QTranslator>
 
+#include <algorithm>
 #include <clocale>
+#include <cstring>
 
 namespace {
 
@@ -74,7 +77,9 @@ bool wantsEnglish()
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
+    const bool carriedWindow = std::any_of(argv + 1, argv + argc, [](const char *a) { return std::strncmp(a, "--tab", 5) == 0; });
+    WindowPlace place(argc, argv, carriedWindow);
+    QGuiApplication app(place.count(), place.arguments());
     // libmpv を窓の中に描くには OpenGL が要る。必ず QGuiApplication の後で決める。
     // KDE の部品は、その中で自分の設定（kdeglobals の SceneGraphBackend）に替えてしまう
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -141,6 +146,7 @@ int main(int argc, char *argv[])
     engine.loadFromModule("Lvxtn", "Main");
     if (!engine.rootObjects().isEmpty()) {
         QObject *window = engine.rootObjects().constFirst();
+        place.show(qobject_cast<QWindow *>(window));
         QObject::connect(&one, &OneWindow::asked, window, [window](const QStringList &asked) {
             QMetaObject::invokeMethod(window, "openOutside", Q_ARG(QVariant, asked));
         });

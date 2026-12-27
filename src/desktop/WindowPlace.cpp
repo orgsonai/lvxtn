@@ -1,0 +1,161 @@
+#include "WindowPlace.h"
+
+#include <QEvent>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QWindow>
+
+#ifdef LVXTN_PLACE_SESSION
+#include <QtGui/qpa/qplatformwindow_p.h>
+#endif
+
+#include <algorithm>
+#include <cstring>
+
+namespace {
+const QString kSize = QStringLiteral("window/size");
+const QString kSpot = QStringLiteral("window/spot");
+const QString kLarge = QStringLiteral("window/maximized");
+const QString kFull = QStringLiteral("window/fullscreen");
+const QString kSession = QStringLiteral("window/session");
+
+bool wayland()
+{
+    return QGuiApplication::platformName().startsWith(QLatin1String("wayland"));
+}
+
+QString lockFile()
+{
+    QString folder = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (folder.isEmpty())
+        folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    return folder + QStringLiteral("/lvxtn-window.lock");
+}
+} // namespace
+
+WindowPlace::WindowPlace(int argc, char **argv, bool carried)
+    : m_arguments(argv, argv + argc)
+    , m_lock(lockFile())
+    , m_carried(carried)
+{
+    m_later.setSingleShot(true);
+    m_later.setInterval(500);
+    connect(&m_later, &QTimer::timeout, this, &WindowPlace::write);
+    m_lock.setStaleLockTime(0); // 動いているかどうかだけで見分ける
+    m_first = !carried && m_lock.tryLock(0);
+#ifdef LVXTN_PLACE_SESSION
+    const bool given = std::any_of(m_arguments.cbegin(), m_arguments.cend(), [](const char *a) { return std::strcmp(a, "-session") == 0; });
+    const QByteArray platform = qgetenv("QT_QPA_PLATFORM");
+    if (m_first && !given && qEnvironmentVariableIsSet("WAYLAND_DISPLAY") && (platform.isEmpty() || platform.startsWith("wayland"))) {
+        // まだ QGuiApplication が無いので、設定の置き場の名前をここで渡す
+        m_session = QSettings(QStringLiteral("lvxtn"), QStringLiteral("lvxtn")).value(kSession).toByteArray();
+        if (!m_session.isEmpty()) {
+            static char name[] = "-session";
+            m_session += "_0"; // Qt は「印_鍵」の形で受け取る
+            m_arguments.insert(m_arguments.begin() + 1, {name, m_session.data()});
+        }
+    }
+#endif
+    m_count = int(m_arguments.size());
+    m_arguments.push_back(nullptr);
+}
+
+void WindowPlace::show(QWindow *window)
+{
+    m_window = window;
+    const QSettings saved;
+    QSize size = saved.value(kSize).toSize();
+    if (size.isValid()) {
+        QSize most;
+        for (const QScreen *screen : QGuiApplication::screens())
+            most = most.expandedTo(screen->availableSize());
+        window->resize(size.boundedTo(most).expandedTo(window->minimumSize()));
+    }
+    if (m_first && !wayland() && saved.contains(kSpot)) {
+        // 外したモニターの上には出さない
+        const QRect spot(saved.value(kSpot).toPoint(), window->size());
+        const auto screens = QGuiApplication::screens();
+        if (std::any_of(screens.cbegin(), screens.cend(), [&](const QScreen *screen) { return screen->availableGeometry().contains(spot.center()); }))
+            window->setPosition(spot.topLeft());
+    }
+#ifdef LVXTN_PLACE_SESSION
+    // Qt の中だけの部品なので、組み立てた時と同じ版の時だけ使う
+    if (m_first && std::strcmp(qVersion(), QT_VERSION_STR) == 0) {
+        window->create();
+        if (auto *native = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>())
+            native->setSessionRestoreId(QStringLiteral("main"));
+    }
+#endif
+    if (saved.value(kLarge).toBool())
+        window->showMaximized();
+    else
+        window->show();
+    if (!m_carried && saved.value(kFull).toBool()) // やめた時に戻る姿も覚えるので、画面側の関数を通す
+        QMetaObject::invokeMethod(window, "setFullscreen", Q_ARG(bool, true));
+    window->installEventFilter(this);
+    const auto later = [this] { m_later.start(); };
+    connect(window, &QWindow::widthChanged, this, later);
+    connect(window, &QWindow::heightChanged, this, later);
+    connect(window, &QWindow::xChanged, this, later);
+    connect(window, &QWindow::yChanged, this, later);
+    connect(window, &QWindow::windowStateChanged, this, [this](Qt::WindowState state) {
+        // 最大化してすぐ全画面にしても、戻る姿を残す
+        if (!m_closing && (state == Qt::WindowMaximized || state == Qt::WindowNoState))
+            QSettings().setValue(kLarge, state == Qt::WindowMaximized);
+        m_later.start();
+    });
+    m_later.start();
+}
+
+bool WindowPlace::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::Close && !m_closing) {
+        write();
+        if (leaveFirst()) {
+            event->ignore();
+            return true;
+        }
+    }
+    return QObject::eventFilter(object, event);
+}
+
+// 画面の側は、閉じた時の場所を覚える。全画面のままだと元の場所が残らないので、やめてから閉じる
+bool WindowPlace::leaveFirst()
+{
+    if (!m_first || !wayland() || qGuiApp->sessionId().isEmpty() || !(m_window->windowStates() & Qt::WindowFullScreen))
+        return false;
+    m_closing = true;
+    m_later.stop();
+    QMetaObject::invokeMethod(m_window, "setFullscreen", Q_ARG(bool, false));
+    QTimer::singleShot(120, m_window, [this] {
+        m_window->close();
+        m_closing = false; // 閉じるのを断られた時は、また初めから
+    });
+    return true;
+}
+
+void WindowPlace::write()
+{
+    if (!m_window || m_closing || !m_window->isVisible())
+        return;
+    QSettings saved;
+    // 全画面と、しまっている時は、大きさと場所は、その前のものを覚えたままにする
+    const Qt::WindowStates now = m_window->windowStates();
+    if (!(now & Qt::WindowMinimized))
+        saved.setValue(kFull, bool(now & Qt::WindowFullScreen));
+    if (!(now & (Qt::WindowFullScreen | Qt::WindowMinimized))) {
+        const bool large = now & Qt::WindowMaximized;
+        saved.setValue(kLarge, large);
+        if (!large) {
+            saved.setValue(kSize, m_window->size());
+            if (!wayland())
+                saved.setValue(kSpot, m_window->position());
+        }
+    }
+    if (m_first && wayland()) {
+        if (const QString id = qGuiApp->sessionId(); !id.isEmpty())
+            saved.setValue(kSession, id);
+    }
+}
