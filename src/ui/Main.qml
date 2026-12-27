@@ -23,6 +23,7 @@ ApplicationWindow {
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool wide: width >= 640
     readonly property var prefs: core.preferences.values
+    readonly property bool freshTab: prefs["open.inside"] === "tab" && core.path !== "" // 選んだものを、新しいタブで開く
     property bool settingsShown: false
     // 歌詞は、プレイリストの横・画像の横・音楽のタブで別々に覚える
     readonly property string lyricsKey: core.kind === "playlist" ? "lyrics.besideList"
@@ -207,7 +208,7 @@ ApplicationWindow {
             showList(false)
             pane.askPlace()
             break
-        case "file.openDisc": core.open("/dev/sr0"); break
+        case "file.openDisc": core.open("/dev/sr0", freshTab); break
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
         case "lyrics.make":
@@ -590,7 +591,7 @@ ApplicationWindow {
                 rest.push(url)
         }
         if (rest.length > 0)
-            core.openUrls(rest)
+            core.openUrls(rest, freshTab && core.split === 0) // 分けた画面では、落とした所に出す
     }
 
     // original なら元の画のまま。画像と、画面に何も無い時は、見たままだけ
@@ -1056,7 +1057,7 @@ ApplicationWindow {
         id: fileDialog
         title: qsTr("ファイルを開く")
         fileMode: FileDialog.OpenFiles
-        onAccepted: core.openUrls(selectedFiles)
+        onAccepted: core.openUrls(selectedFiles, window.freshTab)
     }
 
     Item {

@@ -145,17 +145,20 @@ Rectangle {
                     dragThreshold: 6
                     grabPermissions: PointerHandler.CanTakeOverFromAnything
                 }
+                // フォルダは、設定に関わらず今のタブで移る。何も開いていないタブがあれば、そこに開く
+                readonly property bool fresh: kind !== "folder" && pane.session.path !== ""
+                    && pane.session.preferences.values["open.inside"] === "tab"
                 function openIn(newTab: bool) {
                     pane.session.open(path, newTab)
                     pane.done()
                 }
                 TapHandler {
                     acceptedModifiers: Qt.NoModifier
-                    onTapped: row.openIn(false)
+                    onTapped: row.openIn(row.fresh)
                 }
                 TapHandler {
                     acceptedModifiers: Qt.ControlModifier
-                    onTapped: row.openIn(true)
+                    onTapped: row.openIn(!row.fresh)
                 }
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton

@@ -138,6 +138,8 @@ const QList<Item> &table()
          {{0.0, Preferences::tr("ぴったり")}, {0.1, Preferences::tr("0.1 秒")}, {0.2, Preferences::tr("0.2 秒")}, {0.3, Preferences::tr("0.3 秒")}, {0.4, Preferences::tr("0.4 秒")}, {0.5, Preferences::tr("0.5 秒")}, {0.7, Preferences::tr("0.7 秒")}, {1.0, Preferences::tr("1 秒")}, {1.5, Preferences::tr("1.5 秒")}, {2.0, Preferences::tr("2 秒")}, {3.0, Preferences::tr("3 秒")}}},
         {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", QStringLiteral("5%"), {}, "%"},
 
+        {"open.inside", Preferences::tr("タブ"), Preferences::tr("一覧や「開く」でファイルを選んだ時"), Preferences::tr("画面に落とした時も同じです（分割中は、落とした所に出ます）。一覧では、Ctrl を押しながらのクリックでもう片方になります。中クリックは、いつも新しいタブです。"), QStringLiteral("current"),
+         {{QStringLiteral("current"), Preferences::tr("今のタブに上書き")}, {QStringLiteral("tab"), Preferences::tr("新しいタブ")}}},
         {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),
          {{QStringLiteral("tab"), Preferences::tr("新しいタブ")}, {QStringLiteral("here"), Preferences::tr("今のタブ")}}},
         {"tabs.restore", Preferences::tr("タブ"), Preferences::tr("タブを覚えておき、次に開いた時に戻す"), Preferences::tr("動画は止まった状態で戻ります。切ると、覚えた分も消します。"), false, {}},
