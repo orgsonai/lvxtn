@@ -93,6 +93,20 @@ private slots:
         QCOMPARE(p.value(step).toString(), kept.isEmpty() ? QStringLiteral("5s") : kept);
     }
 
+    void speedAmounts()
+    {
+        Preferences p;
+        const QString step = QStringLiteral("video.speedStep");
+        for (const char *typed : {"0.05", "0.05x", "０．０５倍", "0.05×"}) {
+            QVERIFY(p.set(step, QStringLiteral("0.5")));
+            QVERIFY(p.set(step, QString::fromUtf8(typed)));
+            QCOMPARE(p.value(step).toString(), QStringLiteral("0.05x"));
+        }
+        for (const char *typed : {"0", "1.5", "5s", "5%"})
+            QVERIFY(!p.set(step, QString::fromUtf8(typed)));
+        QVERIFY(!p.set(QStringLiteral("video.step"), QStringLiteral("2x")));
+    }
+
     // 前の版は、選んだ数だけを覚えていた
     void oldAmountsKeepTheirUnit()
     {

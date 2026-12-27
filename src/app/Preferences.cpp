@@ -26,7 +26,7 @@ struct Item {
     QString help;
     QVariant initial;
     QList<Option> options;
-    QString units = {}; // 数を打ち込むもの。使える単位（s = 秒、%）で、最初の字は単位が無い時のもの
+    QString units = {}; // 数を打ち込むもの。使える単位（s = 秒、%、x = 倍）で、最初の字は単位が無い時のもの
 };
 
 const QList<Item> &table()
@@ -99,6 +99,7 @@ const QList<Item> &table()
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
         {"video.nextAspect", Preferences::tr("動画"), Preferences::tr("次の動画の縦横比"), "", QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
+        {"video.speedStep", Preferences::tr("動画"), Preferences::tr("速さを変える時の 1 回の量"), Preferences::tr("「速くする」「遅くする」を 1 回押すごとに変わる倍率です。0.01 から 1 まで。等倍（1 倍）は必ず通ります。"), QStringLiteral("0.1x"), {}, "x"},
         {"video.nextSpeed", Preferences::tr("動画"), Preferences::tr("次の動画の速さ"), "", QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
         {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
@@ -177,7 +178,7 @@ const Item *find(const QString &key)
 // 打ち込まれた量を「5s」「0.1%」の形にそろえる。使えなければ空
 QVariant amount(const QString &typed, const QString &units)
 {
-    static const QRegularExpression plain(QStringLiteral("^(\\d*\\.?\\d+)(%|s|秒)?$"));
+    static const QRegularExpression plain(QStringLiteral("^(\\d*\\.?\\d+)(%|s|秒|x|×|倍)?$"));
     static const QRegularExpression clock(QStringLiteral("^(?:(\\d+):)?(\\d+):(\\d+(?:\\.\\d+)?)$"));
     static const QRegularExpression minutes(QStringLiteral("^(\\d*\\.?\\d+)分(?:(\\d*\\.?\\d+)秒?)?$"));
     // 全角の数字や ％ も、半角にして読む
@@ -186,14 +187,19 @@ QVariant amount(const QString &typed, const QString &units)
     QChar unit = QLatin1Char('s');
     if (const auto m = plain.match(text); m.hasMatch()) {
         number = m.captured(1).toDouble();
-        unit = m.captured(2).isEmpty() ? units.front() : m.captured(2) == QLatin1String("%") ? QLatin1Char('%') : QLatin1Char('s');
+        const QString given = m.captured(2);
+        unit = given.isEmpty()                                                  ? units.front()
+            : given == QLatin1String("%")                                       ? QLatin1Char('%')
+            : given == QLatin1String("s") || given == QStringLiteral("秒") ? QLatin1Char('s')
+                                                                                : QLatin1Char('x');
     } else if (const auto c = clock.match(text); c.hasMatch()) {
         number = c.captured(1).toDouble() * 3600 + c.captured(2).toDouble() * 60 + c.captured(3).toDouble();
     } else if (const auto n = minutes.match(text); n.hasMatch()) {
         number = n.captured(1).toDouble() * 60 + n.captured(2).toDouble();
     }
     number = std::round(number * 100) / 100;
-    if (!units.contains(unit) || number < 0.01 || number > (unit == QLatin1Char('%') ? 100 : 86400))
+    const double most = unit == QLatin1Char('%') ? 100 : unit == QLatin1Char('x') ? 1 : 86400;
+    if (!units.contains(unit) || number < 0.01 || number > most)
         return {};
     return QString::number(number, 'g', 10) + unit;
 }

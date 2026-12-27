@@ -209,11 +209,11 @@ Item {
     function stepSpeed(step: int) {
         if (!movie)
             return
-        const all = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
-        const now = movie.speed
-        const next = step > 0 ? all.find(s => s > now + 0.001) : all.filter(s => s < now - 0.001).pop()
-        if (next === undefined)
-            return
+        // 1 倍から数えた目盛りの上を動く。端まで行って戻っても、必ず 1 倍を通る
+        const size = parseFloat(prefs["video.speedStep"])
+        const at = (movie.speed - 1) / size
+        const mark = step > 0 ? Math.floor(at + 0.01) + 1 : Math.ceil(at - 0.01) - 1
+        const next = Math.round(Math.max(0.1, Math.min(4, 1 + mark * size)) * 100) / 100
         movie.speed = next
         acts.say(qsTr("速さ %1 倍").arg(next))
     }

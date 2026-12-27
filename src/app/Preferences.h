@@ -10,7 +10,7 @@ class Preferences : public QObject
 {
     Q_OBJECT
     // 設定の画面に出すもの: [{key, section, label, help, options: [{value, label}], units}]。
-    // units があれば、数を打ち込むもの（値は「5s」「0.1%」）。それも options も空なら、入か切
+    // units があれば、数を打ち込むもの（値は「5s」「0.1%」「0.1x」）。それも options も空なら、入か切
     Q_PROPERTY(QVariantList items READ items CONSTANT)
     Q_PROPERTY(QVariantMap values READ values NOTIFY valuesChanged)
 

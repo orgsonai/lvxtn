@@ -57,9 +57,10 @@ Rectangle {
     }
     // 打ち込んだ量。単位を書かなければ、今の単位のまま
     function setAmount(item: var, text: string, unit: string): bool {
-        const typed = /[%％s秒分:：]/i.test(text) ? text : text + unit
+        const typed = /[%％s秒分:：x×倍]/i.test(text) ? text : text + unit
         const done = preferences.set(item.key, typed)
         message = done ? "" : item.units === "%" ? qsTr("0.01 から 100 までの数を入れてください。")
+            : item.units === "x" ? qsTr("0.01 から 1 までの数を入れてください。")
             : qsTr("%1 は使えません。5、0.5%、1:30 のように入れてください（0.01 から）。").arg(text || qsTr("空"))
         return done
     }
@@ -336,7 +337,7 @@ Rectangle {
                                             height: typed.height
                                             visible: setting.item.units.length === 1
                                             verticalAlignment: Text.AlignVCenter
-                                            text: setting.item.units
+                                            text: setting.item.units === "x" ? qsTr("倍") : setting.item.units
                                             color: Theme.sub
                                             font.pixelSize: Theme.textSize
                                         }

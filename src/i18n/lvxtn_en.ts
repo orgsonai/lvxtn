@@ -3441,6 +3441,14 @@
         <translation>When off, videos pause when you leave the tab and continue when you return.</translation>
     </message>
     <message>
+        <source>速さを変える時の 1 回の量</source>
+        <translation>Speed change per step</translation>
+    </message>
+    <message>
+        <source>「速くする」「遅くする」を 1 回押すごとに変わる倍率です。0.01 から 1 まで。等倍（1 倍）は必ず通ります。</source>
+        <translation>How much each press of “Faster” or “Slower” changes the speed. From 0.01 to 1. Steps always pass through normal speed (1×).</translation>
+    </message>
+    <message>
         <source>速さを変えても、声の高さを変えない</source>
         <translation>Keep the pitch when the speed changes</translation>
     </message>
@@ -4235,6 +4243,10 @@
         <translation>Enter a number from 0.01 to 100.</translation>
     </message>
     <message>
+        <source>0.01 から 1 までの数を入れてください。</source>
+        <translation>Enter a number from 0.01 to 1.</translation>
+    </message>
+    <message>
         <source>%1 は使えません。5、0.5%、1:30 のように入れてください（0.01 から）。</source>
         <translation>%1 cannot be used. Enter something like 5, 0.5% or 1:30 (0.01 or more).</translation>
     </message>
@@ -4293,6 +4305,10 @@
     <message>
         <source>%1 の単位</source>
         <translation>Unit for %1</translation>
+    </message>
+    <message>
+        <source>倍</source>
+        <translation>×</translation>
     </message>
     <message>
         <source>入</source>
