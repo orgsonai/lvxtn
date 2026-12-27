@@ -86,7 +86,7 @@ Rectangle {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(420, view.width - 48 - 86)
+            width: Math.max(0, view.width - view.covered - 48 - (view.hasCover ? 86 : 0))
             Text {
                 width: parent.width
                 text: view.title
@@ -95,6 +95,8 @@ Rectangle {
                 style: Text.Outline
                 styleColor: Qt.rgba(0, 0, 0, 0.5)
                 font.pixelSize: Theme.titleSize
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
             Text {
