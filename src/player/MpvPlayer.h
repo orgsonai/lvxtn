@@ -245,6 +245,7 @@ private:
     void findSubtitles();
     void updateVideoSize();
     void applyFlip();
+    void sendShaders();
     void readTracks();
     void readSections();
     void applySections();
@@ -339,7 +340,7 @@ private:
     bool m_flipH = false;
     bool m_flipV = false;
     QHash<QByteArray, QByteArray> m_look; // 送ってある拡大と位置
-    QByteArray m_filter;   // 今かけている反転
+    QStringList m_flips; // 反転のシェーダー
     double m_speed = 1;
     QList<double> m_gains;   // イコライザー。空なら切
     double m_headroom = 0;

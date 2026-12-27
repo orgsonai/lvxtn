@@ -608,6 +608,24 @@ private slots:
         QCOMPARE(m_session->musicId(), m_session->currentId());
     }
 
+    // 「この 1 つ」を繰り返す設定でも、スキップで最後を越えたら終わる
+    void skippingPastTheEndStops()
+    {
+        m_session->preferences()->set(QStringLiteral("play.repeat"), QStringLiteral("one"));
+        openFile(QStringLiteral("v.mp4"));
+        const int id = m_session->currentId();
+        m_session->videoLoaded(id, true);
+        asked();
+        m_session->videoEnded(id);
+        QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
+        m_session->videoEnded(id, true);
+        QVERIFY(asked().isEmpty());
+        m_session->preferences()->set(QStringLiteral("video.afterEnd"), QStringLiteral("next"));
+        m_session->toggle();
+        m_session->videoEnded(id, true);
+        QVERIFY(m_session->path().endsWith(QStringLiteral("w.mp4")));
+    }
+
     void apartPictureTurnsPages()
     {
         m_session->detach(); // 空のタブ

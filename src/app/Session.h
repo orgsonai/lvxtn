@@ -264,7 +264,8 @@ public:
     // どこまで見たか（秒）
     Q_INVOKABLE void watched(const QString &path, double position, double duration);
     Q_INVOKABLE double resumeAt(const QString &path) const;
-    Q_INVOKABLE void videoEnded(int id);
+    // passed は、スキップで最後を越えた時。「この 1 つを繰り返す」でも、頭へは戻らずに終わる
+    Q_INVOKABLE void videoEnded(int id, bool passed = false);
     Q_INVOKABLE void videoFailed(int id, const QString &reason);
     Q_INVOKABLE void musicEnded();
     // 今の曲の終わりに、次の曲を重ねてよいか

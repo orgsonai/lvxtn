@@ -51,6 +51,7 @@ Item {
     property string path: ""
     property real from: 0
     property bool settled: false // path と再生位置が、同じ動画のものになっている
+    property bool passed: false  // スキップで最後を越えた
     property bool begun: false   // 開いてから一度は動いた
 
     function note() {
@@ -168,7 +169,8 @@ Item {
         onEndedChanged: {
             if (ended) {
                 view.note()
-                view.session.videoEnded(view.tabId)
+                view.session.videoEnded(view.tabId, view.passed)
+                view.passed = false
             }
         }
     }

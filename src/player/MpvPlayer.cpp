@@ -878,16 +878,23 @@ void MpvPlayer::applyFlip()
 {
     // 反転は、動画に書いてある向きへ回すより前の絵にかかる。横倒しで入っている動画では軸が逆になる
     const bool lying = m_fileRotation % 180 != 0;
-    QByteArrayList filters;
+    // 「vf」の hflip などは使わない。GPU で読んだ絵にはかけられず、黙って外される
+    QStringList files;
     if (lying ? m_flipV : m_flipH)
-        filters << "hflip";
+        files << UpscalePlan::file(QStringLiteral("flip_h.glsl"));
     if (lying ? m_flipH : m_flipV)
-        filters << "vflip";
-    const QByteArray wanted = filters.join(',');
-    if (wanted == m_filter)
-        return;
-    m_filter = wanted;
-    command({"vf", "set", wanted});
+        files << UpscalePlan::file(QStringLiteral("flip_v.glsl"));
+    if (std::exchange(m_flips, files) != files)
+        sendShaders();
+}
+
+void MpvPlayer::sendShaders()
+{
+    command({"change-list", "glsl-shaders", "clr", ""});
+    for (const QString &file : m_upscaler + m_flips) {
+        if (!file.isEmpty())
+            command({"change-list", "glsl-shaders", "append", QFile::encodeName(file)});
+    }
 }
 
 void MpvPlayer::setAspect(const QString &aspect)
@@ -1021,9 +1028,7 @@ void MpvPlayer::setUpscaler(const QString &kind, int level)
     if (files == m_upscaler)
         return;
     m_upscaler = files;
-    command({"change-list", "glsl-shaders", "clr", ""});
-    for (const QString &file : std::as_const(files))
-        command({"change-list", "glsl-shaders", "append", QFile::encodeName(file)});
+    sendShaders();
     m_dropped = -1;
     m_slowTimes = 0;
     m_watching.start(kWatchTime); // 数え直す

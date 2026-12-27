@@ -220,6 +220,7 @@ Item {
 
     // 続けて回した時は、まだ動いていない今の位置ではなく、前に頼んだ行き先から数える
     property real jumpTarget: 0
+    property bool passed: false // 最後を越えた
     Timer { id: jumping; interval: 600 }
     // 量は設定の「5s」（秒）か「0.1%」（全体に対する割合）
     function jump(key: string, way: int) {
@@ -233,11 +234,18 @@ Item {
                 movie.seekBy(way * number)
             return
         }
-        const from = jumping.running ? jumpTarget : movie.position
-        // ホイールでは、最後まで回しても終わらせず、1 秒手前で止める
-        const end = key === "video.step" ? movie.duration : Math.max(from, movie.duration - 1)
-        jumpTarget = Math.max(0, Math.min(end, from + way * (share ? movie.duration * number / 100 : number)))
+        const past = jumping.running && passed
+        if (way > 0 && (past || movie.ended)) { // もう終わらせた。回し続けても、次の動画までは飛ばさない
+            jumping.restart()
+            passed = true
+            return
+        }
+        const from = jumping.running && !past ? jumpTarget : movie.position
+        jumpTarget = Math.max(0, Math.min(movie.duration, from + way * (share ? movie.duration * number / 100 : number)))
         jumping.restart()
+        passed = jumpTarget >= movie.duration
+        if (view)
+            view.passed = passed
         movie.seekTo(jumpTarget)
         // 細かく動く時は、動いたことが分かる桁まで出す
         const digits = !share || number >= 1 ? 0 : number >= 0.1 ? 1 : 2
