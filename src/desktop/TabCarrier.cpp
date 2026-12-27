@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QCoreApplication>
+#include <QDir>
 #include <QDrag>
 #include <QFile>
 #include <QFontMetrics>
@@ -15,6 +16,8 @@
 #include <functional>
 
 namespace {
+
+const QString kSlip = QStringLiteral("/lvxtn-slip.");
 
 // 中身を、読まれた時に作る
 class TabData : public QMimeData
@@ -70,6 +73,26 @@ bool TabCarrier::carry(const QString &title, const QVariantMap &look)
     drag->setPixmap(picture);
     drag->setHotSpot({-12, -12});
     return drag->exec(Qt::MoveAction) != Qt::IgnoreAction;
+}
+
+QString TabCarrier::issue()
+{
+    QTemporaryFile file(QDir::tempPath() + kSlip + QStringLiteral("XXXXXX"));
+    file.setAutoRemove(false);
+    return file.open() ? file.fileName() : QString();
+}
+
+bool TabCarrier::pending(const QString &slip)
+{
+    return QFile::exists(slip);
+}
+
+bool TabCarrier::claim(const QString &slip)
+{
+    // 名前はほかのアプリからも届きうる。札のほかは消さない
+    if (QDir::cleanPath(slip) != slip || !slip.startsWith(QDir::tempPath() + kSlip) || slip.indexOf(QLatin1Char('/'), QDir::tempPath().size() + 1) >= 0)
+        return false;
+    return QFile::remove(slip);
 }
 
 bool TabCarrier::launch(const QString &packed)

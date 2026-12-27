@@ -73,6 +73,23 @@ private slots:
         QVERIFY(!MediaInfo::parseProbe("{}").has_value());
     }
 
+    void mendsBrokenNames()
+    {
+        const QString name = QStringLiteral("【東方】メドレー 表");
+        const QByteArray sjis = QByteArray::fromHex("8179938c95fb817a83818368838c815b20955c");
+        QCOMPARE(MediaInfo::mend(QString::fromLatin1(name.toUtf8())), name);
+        QCOMPARE(MediaInfo::mend(QString::fromLatin1(sjis)), name);
+        QCOMPARE(MediaInfo::text(sjis), name);
+        for (const char *plain : {"Björk", "Véronique été", "Ångström", "Plain", "東方", "Don\xc2\x92t"})
+            QCOMPARE(MediaInfo::mend(QString::fromUtf8(plain)), QString::fromUtf8(plain));
+        QByteArray inside = sjis;
+        inside.replace("\\", "\\\\");
+        const auto info = MediaInfo::parseProbe("{\"streams\":[{\"codec_type\":\"audio\"}],\"format\":{\"tags\":{\"title\":\"" + inside + "\",\"artist\":\"A\"}}}");
+        QVERIFY(info.has_value());
+        QCOMPARE(info->title, name);
+        QCOMPARE(info->artist, QStringLiteral("A"));
+    }
+
     void readsProgress()
     {
         QCOMPARE(MediaInfo::parseProgress("out_time_us=1500000\nprogress=continue\nout_time_us=3000000\n").value(), 3.0);

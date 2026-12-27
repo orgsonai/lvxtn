@@ -77,6 +77,47 @@ private slots:
         QVERIFY(m_session->musicPlaying());
     }
 
+    // 空のタブや新しいタブで開いた曲は、前の曲のタブを残す。移ると、そのタブの曲に替わる
+    void songsKeepTheirTabs()
+    {
+        const auto title = [this](int row) { return m_session->index(row).data(Session::TitleRole).toString(); };
+        const auto sounding = [this](int row) { return m_session->index(row).data(Session::SoundRole).toBool(); };
+        QList<double> from;
+        connect(m_session.get(), &Session::startMusic, this, [&](const QString &, double, double, double, double at) { from << at; });
+        connect(m_session.get(), &Session::songParking, this, [this] { m_session->parkAt(12.5); });
+        openFile(QStringLiteral("1.mp3"));
+        m_session->newTab();
+        openFile(QStringLiteral("2.mp3"));
+        QCOMPARE(m_session->count(), 2);
+        openFile(QStringLiteral("10.mp3"), true);
+        QCOMPARE(m_session->count(), 3);
+        QCOMPARE(m_session->current(), 2);
+        QCOMPARE(QStringList({title(0), title(1), title(2)}), QStringList({QStringLiteral("1.mp3"), QStringLiteral("2.mp3"), QStringLiteral("10.mp3")}));
+        QVERIFY(!sounding(0) && !sounding(1) && sounding(2));
+        asked();
+        from.clear();
+        m_session->activate(0);
+        QCOMPARE(asked(), QStringList{QStringLiteral("start 1.mp3")});
+        QCOMPARE(from, QList<double>{12.5});
+        QVERIFY(sounding(0) && !sounding(2));
+        m_session->musicEnded(); // このタブの並びで次へ
+        QCOMPARE(title(0), QStringLiteral("2.mp3"));
+        m_session->toggleMusic();
+        asked();
+        m_session->activate(2); // 止めている時は、止めたまま替わる
+        QCOMPARE(asked(), QStringList({QStringLiteral("start 10.mp3"), QStringLiteral("pause")}));
+        QVERIFY(!m_session->musicPlaying());
+        m_session->toggleMusic();
+        QCOMPARE(asked(), QStringList{QStringLiteral("resume")});
+        const QString waiting = m_session->pack(m_session->index(1).data(Session::IdRole).toInt(), {});
+        QVERIFY(waiting.contains(QStringLiteral("12.5")) && waiting.contains(QStringLiteral("songs")));
+        m_session->close(0); // 待っているタブを閉じても、鳴っている曲は続く
+        QVERIFY(asked().isEmpty());
+        m_session->close(1); // 鳴っているタブを閉じると、隣の曲は止まったまま
+        QCOMPARE(title(0), QStringLiteral("2.mp3"));
+        QVERIFY(m_session->hasMusic() && !m_session->musicPlaying());
+    }
+
     void musicHasOneTab()
     {
         const auto title = [this](int row) { return m_session->index(row).data(Session::TitleRole).toString(); };
@@ -94,7 +135,7 @@ private slots:
         m_session->stepMusic(1);
         QCOMPARE(m_session->current(), 1);
         QCOMPARE(title(0), QStringLiteral("10.mp3"));
-        openFile(QStringLiteral("1.mp3"), true); // 新しいタブで開いても、音楽のタブは 1 つ
+        openFile(QStringLiteral("1.mp3")); // 上書きする時は、音楽のタブが相手
         QCOMPARE(m_session->count(), 2);
         QCOMPARE(m_session->current(), 0);
         m_session->openNeighbor(1); // ここでは曲だけをめくる

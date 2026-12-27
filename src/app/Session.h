@@ -162,6 +162,7 @@ public:
     double musicEnd() const { return m_now.end; }
     bool barIsVideo() const;
     bool keysAreVideo() const;
+    Q_INVOKABLE void parkAt(double seconds) { m_parkedAt = seconds; }
     Q_INVOKABLE void showMusic(); // 音楽のタブへ移る
     Q_INVOKABLE int musicId() const { return musicRow() < 0 ? 0 : m_tabs[musicRow()].id; }
     QString message() const { return m_message; }
@@ -302,6 +303,7 @@ signals:
     void queueMusic(const QString &path, double gain, double start, double end);
     void resumeMusic();
     void pauseMusic();
+    void songParking(); // 今の位置を parkAt で教えてもらう
     void musicGainChanged(double gain);
 
 private:
@@ -321,14 +323,24 @@ private:
         bool resting = false;  // メモリを空けてある
         bool apart = false;    // 別の窓に出ている
         int split = 0;         // 一緒に並べている組。m_splits の番号
+        // 曲のタブで、ほかの曲のタブが鳴っている間に覚えておくもの
+        QList<M3u::Entry> songs;
+        M3u::Entry song;
+        QString songTitle;
+        double songAt = 0;
     };
     static bool isVideo(const Tab &tab);
     static PlaybackPolicy::Stage stageOf(const Tab &tab);
     QString titleOf(const Tab &tab) const;
-    int songRow() const;  // 曲のタブ。1 つしか無い。無ければ -1
+    int songRow() const;  // 今の音楽を受け持つ曲のタブ。無ければ -1
     int musicRow() const; // 今の音楽の居場所。曲のタブか、鳴らしている並びのプレイリスト。無ければ -1
     void placeSong(bool go); // 今の曲を、音楽のタブに出す。go ならそこへ移る
     void endMusic();
+    QList<M3u::Entry> songsNow() const; // 今の曲が入っている並び
+    void parkSong();        // 今の曲のタブを、待たせる
+    void wakeSong(bool plays); // 待たせていた今のタブの曲を、続きから
+    int m_songTab = 0;
+    double m_parkedAt = 0;
     void openAll(const QStringList &paths, bool newTab);
     int insertTab(); // 今のタブの次に、空のタブを足す
     int rowOf(int id) const;
@@ -357,7 +369,7 @@ private:
     void restTabs();
     void changedStage();
     PlaylistModel *playlistAt(const QString &file);
-    void openSong(const M3u::Entry &song, const QList<M3u::Entry> &all);
+    void openSong(const M3u::Entry &song, const QList<M3u::Entry> &all, bool inNewTab = false);
     qsizetype queued(const QString &key) const; // 曲の列の何番目か。無ければ -1
     void addSongs(PlaylistModel *list, const QStringList &songs);
     using Reached = std::function<void(const QStringList &paths)>;

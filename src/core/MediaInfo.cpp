@@ -4,7 +4,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QStringConverter>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -16,24 +18,98 @@ QString tag(const QJsonObject &tags, const char *name)
 {
     for (auto it = tags.begin(); it != tags.end(); ++it) {
         if (it.key().compare(QLatin1String(name), Qt::CaseInsensitive) == 0)
-            return it.value().toString().trimmed();
+            return MediaInfo::mend(it.value().toString()).remove(QChar::ReplacementCharacter).trimmed();
     }
     return {};
 }
 
+std::optional<QString> shiftJis(const QByteArray &bytes)
+{
+    for (const char *name : {"windows-31j", "Shift_JIS"}) {
+        QStringDecoder decoder(name);
+        if (!decoder.isValid())
+            continue; // この環境の Qt が知らない文字コード
+        const QString text = decoder(bytes);
+        const bool odd = std::any_of(text.begin(), text.end(), [](QChar c) {
+            return c == QChar::ReplacementCharacter || c.category() == QChar::Other_PrivateUse || (c.unicode() >= 0x80 && c.unicode() < 0xa0);
+        });
+        if (!decoder.hasError() && !odd)
+            return text;
+    }
+    return std::nullopt;
+}
+
+// ffprobe は、UTF-8 でない文字もそのまま出す。そこだけ直して、JSON として読めるようにする
+QByteArray readable(const QByteArray &json)
+{
+    if (json.isValidUtf8())
+        return json;
+    QByteArray all;
+    for (qsizetype i = 0; i < json.size(); ++i) {
+        if (json[i] != '"') {
+            all += json[i];
+            continue;
+        }
+        QByteArray word; // 中の \ は、1 バイトずつ付いている
+        for (++i; i < json.size() && json[i] != '"'; ++i) {
+            if (json[i] != '\\' || i + 1 >= json.size()) {
+                word += json[i];
+                continue;
+            }
+            switch (const char next = json[++i]) {
+            case 'n': word += '\n'; break;
+            case 'r': word += '\r'; break;
+            case 't': word += '\t'; break;
+            case 'b': word += '\b'; break;
+            case 'f': word += '\f'; break;
+            case 'u': word += char(json.mid(i + 1, 4).toInt(nullptr, 16)); i += 4; break; // 制御文字だけに使われる
+            default: word += next;
+            }
+        }
+        const QByteArray one = QJsonDocument(QJsonArray{MediaInfo::text(word)}).toJson(QJsonDocument::Compact);
+        all += one.mid(1, one.size() - 2);
+    }
+    return all;
+}
+
 } // namespace
+
+QString MediaInfo::text(const QByteArray &bytes)
+{
+    if (bytes.isValidUtf8())
+        return mend(QString::fromUtf8(bytes));
+    return shiftJis(bytes).value_or(QString::fromUtf8(bytes));
+}
+
+QString MediaInfo::mend(const QString &text)
+{
+    // 本当は UTF-8 や Shift_JIS なのに、欧文（Latin-1）と書かれたもの。1 バイトが 1 文字になっている。
+    // 0x80〜0x9f は欧文の文には出てこないので、「é」などの入った普通の名前は触らない
+    const auto count = [&text](auto test) { return std::count_if(text.begin(), text.end(), test); };
+    if (count([](QChar c) { return c.unicode() > 0xff; }) || !count([](QChar c) { return c.unicode() >= 0x80; }))
+        return text;
+    const QByteArray bytes = text.toLatin1();
+    if (bytes.isValidUtf8())
+        return QString::fromUtf8(bytes);
+    if (!count([](QChar c) { return c.unicode() >= 0x80 && c.unicode() < 0xa0; }))
+        return text;
+    const auto found = shiftJis(bytes);
+    const bool japanese = found && std::count_if(found->begin(), found->end(), [](QChar c) { return c.unicode() >= 0x3000; }) > 1;
+    return japanese ? *found : text;
+}
 
 QStringList MediaInfo::probeArguments(const QString &path)
 {
     return {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
             QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name,width,height,color_space,color_transfer:stream_tags:"
                            "stream_disposition=attached_pic"),
-            QStringLiteral("-of"), QStringLiteral("json"), QStringLiteral("file:") + path};
+            // 読めない文字を「�」に替えさせず、こちらで直す
+            QStringLiteral("-of"), QStringLiteral("json=string_validation=ignore"), QStringLiteral("file:") + path};
 }
 
 std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
 {
-    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    const QJsonObject root = QJsonDocument::fromJson(readable(json)).object();
     const QJsonObject format = root.value(QLatin1String("format")).toObject();
     const QJsonArray streams = root.value(QLatin1String("streams")).toArray();
     if (streams.isEmpty())
@@ -95,7 +171,7 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
 
 QString MediaInfo::parseLyrics(const QByteArray &json)
 {
-    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    const QJsonObject root = QJsonDocument::fromJson(readable(json)).object();
     QList<QJsonObject> places{root.value(QLatin1String("format")).toObject().value(QLatin1String("tags")).toObject()};
     for (const QJsonValue &stream : root.value(QLatin1String("streams")).toArray())
         places << stream.toObject().value(QLatin1String("tags")).toObject();
@@ -107,7 +183,7 @@ QString MediaInfo::parseLyrics(const QByteArray &json)
             if (key != QLatin1String("lyrics") && !key.startsWith(QLatin1String("lyrics-"))
                 && key != QLatin1String("unsyncedlyrics") && key != QLatin1String("syncedlyrics"))
                 continue;
-            const QString text = it.value().toString();
+            const QString text = mend(it.value().toString());
             if (text.trimmed().isEmpty())
                 continue;
             if (text.contains(QRegularExpression(QStringLiteral(R"(\[\d+:\d\d)"))))

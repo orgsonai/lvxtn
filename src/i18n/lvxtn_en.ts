@@ -3629,10 +3629,6 @@
         <translation>When opening a file</translation>
     </message>
     <message>
-        <source>ほかのアプリから開いた時も、一覧で選んだ時も同じです。曲は、いつも音楽のタブで開きます。音楽のタブを見ている時は、音楽を止めないように、上書きせず新しいタブで開きます。一覧では、Ctrl を押しながらのクリックでもう片方になります。</source>
-        <translation>Applies whether you open it from another app or pick it in the list. Songs always open in the music tab. While you are on the music tab, a new tab is used instead of replacing it, so the music keeps playing. In the list, Ctrl+click does the opposite.</translation>
-    </message>
-    <message>
         <source>今のタブに上書き</source>
         <translation>Replace the current tab</translation>
     </message>
@@ -3927,6 +3923,10 @@
     <message>
         <source>一覧で開いている側（フォルダかプレイリスト）を混ぜて、全部を 1 度ずつ再生します。</source>
         <translation>Mixes the side open in the list (folder or playlist) and plays everything once.</translation>
+    </message>
+    <message>
+        <source>ほかのアプリから開いた時も、一覧で選んだ時も同じです。上書きする時、曲は音楽のタブに入ります。音楽のタブで動画や画像を開くと、音楽を止めないように、新しいタブで開きます。一覧では、Ctrl を押しながらのクリックでもう片方になります。</source>
+        <translation>Applies both to files from other apps and to files picked in the list. When replacing, songs go into the music tab. Opening a video or image from the music tab uses a new tab so the music keeps playing. In the list, Ctrl+click does the opposite.</translation>
     </message>
     <message>
         <source>タブを覚えておき、次に開いた時に戻す</source>

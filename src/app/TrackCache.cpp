@@ -55,9 +55,12 @@ std::optional<MediaInfo> TrackCache::info(const QString &path) const
         || (e.value(QLatin1String("video")).toBool() && !e.contains(QLatin1String("color"))))
         return std::nullopt;
     MediaInfo info;
-    info.title = e.value(QLatin1String("title")).toString();
-    info.artist = e.value(QLatin1String("artist")).toString();
-    info.album = e.value(QLatin1String("album")).toString();
+    // 前の版は、文字化けしたまま残していた
+    info.title = MediaInfo::mend(e.value(QLatin1String("title")).toString());
+    info.artist = MediaInfo::mend(e.value(QLatin1String("artist")).toString());
+    info.album = MediaInfo::mend(e.value(QLatin1String("album")).toString());
+    if ((info.title + info.artist + info.album).contains(QChar::ReplacementCharacter))
+        return std::nullopt;
     info.track = e.value(QLatin1String("track")).toString();
     info.codec = e.value(QLatin1String("codec")).toString();
     info.duration = e.value(QLatin1String("duration")).toDouble();

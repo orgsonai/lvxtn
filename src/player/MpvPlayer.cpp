@@ -1,6 +1,7 @@
 #include "MpvPlayer.h"
 
 #include "Equalizer.h"
+#include "MediaInfo.h"
 #include "MediaKind.h"
 #include "PictureCache.h"
 #include "Remote.h"
@@ -736,7 +737,7 @@ void MpvPlayer::readSections()
                 const mpv_node &value = chapter.u.list->values[k];
                 const char *key = chapter.u.list->keys[k];
                 if (value.format == MPV_FORMAT_STRING && std::strcmp(key, "title") == 0)
-                    section.title = QString::fromUtf8(value.u.string).trimmed();
+                    section.title = MediaInfo::text(value.u.string).trimmed();
                 else if (value.format == MPV_FORMAT_DOUBLE && std::strcmp(key, "time") == 0)
                     section.start = value.u.double_;
             }
@@ -933,7 +934,7 @@ void MpvPlayer::readTracks()
             const mpv_node &value = track.u.list->values[k];
             const QString key = QString::fromUtf8(track.u.list->keys[k]);
             if (value.format == MPV_FORMAT_STRING)
-                values.insert(key, QString::fromUtf8(value.u.string));
+                values.insert(key, MediaInfo::text(value.u.string));
             else if (value.format == MPV_FORMAT_INT64)
                 values.insert(key, qlonglong(value.u.int64));
             else if (value.format == MPV_FORMAT_FLAG)

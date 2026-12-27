@@ -644,6 +644,8 @@ ApplicationWindow {
         } else if (id === core.musicId()) {
             extra.position = music.position
         }
+        if (carrier.slip !== "")
+            extra.slip = carrier.slip
         return core.pack(id, extra)
     }
     function takeTab(packed: string): bool {
@@ -659,13 +661,23 @@ ApplicationWindow {
         return true
     }
     function carryOut(id: int, title: string) {
+        if (carrier.late) // 前に出したタブの返事を待っている
+            return
+        carrier.slip = carrier.issue()
         tabDrop.landed = false
         tabDrop.choice = null
         tabDrop.last = Qt.point(-1, -1)
-        carrier.asked = false
         carrier.id = id
         const taken = carrier.carry(title, { ground: Theme.surface, ink: Theme.ink, line: Theme.line, size: Theme.textSize })
         carrier.id = 0
+        if (taken && !tabDrop.landed) { // 受け取ったのが lvxtn かどうかは、札が消えるかで分かる
+            carrier.late = id
+            lateWait.left = 30
+            lateWait.restart()
+            return
+        }
+        carrier.claim(carrier.slip)
+        carrier.slip = ""
         const to = tabDrop.choice
         const here = tabDrop.landed
         tabs.aim = null
@@ -681,16 +693,11 @@ ApplicationWindow {
             window.placeTab(to.row)
             return
         }
-        if (here || !taken) {
-            if (views.count > 1 && carrier.launch(packTab(id)))
-                core.letGo(id)
-        } else if (carrier.asked) {
-            handOver(id)
-        } else { // X11 では、相手が中身を読む前にここへ来る。読むまで、こちらのものを無くさない
-            carrier.late = id
-            lateWait.interval = 3000
-            lateWait.restart()
-        }
+        openApart(id)
+    }
+    function openApart(id: int) {
+        if (views.count > 1 && carrier.launch(packTab(id)))
+            core.letGo(id)
     }
     function handOver(id: int) {
         const last = views.count === 1
@@ -700,10 +707,21 @@ ApplicationWindow {
     }
     Timer {
         id: lateWait
+        property int left: 0
+        interval: 40
         onTriggered: {
+            const given = !carrier.pending(carrier.slip)
+            if (!given && --left > 0) {
+                restart()
+                return
+            }
             const id = carrier.late
+            const own = !given && carrier.claim(carrier.slip)
             carrier.late = 0
-            if (carrier.asked) // 読まれなければ、タブはこちらに残す
+            carrier.slip = ""
+            if (own) // 受け取ったのは、ほかのアプリ。窓の外で離したのと同じ
+                window.openApart(id)
+            else
                 window.handOver(id)
         }
     }
@@ -715,16 +733,9 @@ ApplicationWindow {
     TabCarrier {
         id: carrier
         property int id: 0 // 引いているタブ。ほかの窓のものなら 0
-        property int late: 0 // 離した後で、読まれるのを待っているタブ
-        property bool asked: false
-        onWanted: {
-            packed = window.packTab(id || late)
-            asked = true
-            if (late) {
-                lateWait.interval = 200 // 送り終わるまで
-                lateWait.restart()
-            }
-        }
+        property int late: 0 // 離した後で、返事を待っているタブ
+        property string slip: "" // 引き換えの札
+        onWanted: packed = window.packTab(id || late)
     }
 
     // ほかのアプリから頼まれた。空なら、窓を前に出すだけ
@@ -909,6 +920,7 @@ ApplicationWindow {
         onQueueMusic: (path, gain, start, end) => music.queuePath(path, gain, start, end)
         onResumeMusic: music.play()
         onPauseMusic: music.pause()
+        onSongParking: core.parkAt(music.position)
         onMusicGainChanged: gain => music.setGain(gain)
         onCurrentChanged: {
             window.settingsShown = false
@@ -2054,12 +2066,17 @@ ApplicationWindow {
                 event.accept(Qt.MoveAction)
                 return
             }
-            if (!window.takeTab(event.getDataAsString(carrier.kind))) {
+            const packed = event.getDataAsString(carrier.kind)
+            if (!window.takeTab(packed)) {
                 event.accepted = false
                 return
             }
             event.accept(Qt.MoveAction)
             const id = core.currentId
+            if (!carrier.claim(JSON.parse(packed).slip ?? "")) { // 遅すぎて、もう新しい窓で開いている
+                core.letGo(id)
+                return
+            }
             if (to.target !== undefined) {
                 core.splitTabs(id, to.target, to.side)
                 core.activateId(id)

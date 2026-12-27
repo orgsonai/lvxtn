@@ -308,7 +308,7 @@ void Session::open(const QString &path, bool inNewTab)
         }
         if (kind == MediaKind::Audio) {
             const M3u::Entry song{path, {}, 0, 0, 0, {}, {}, 0};
-            openSong(song, {song});
+            openSong(song, {song}, inNewTab);
             openedOutside(path, kind);
             return;
         }
@@ -349,11 +349,11 @@ void Session::open(const QString &path, bool inNewTab)
         showFolder(absolute);
         return;
     }
-    if (kind == MediaKind::Audio) { // 曲は、いつも音楽のタブで開く
+    if (kind == MediaKind::Audio) { // 上書きする時は、見ているタブではなく、音楽のタブが相手
         QList<M3u::Entry> all;
         for (const QString &file : FolderModel::files(info.absolutePath(), MediaKind::Audio))
             all << M3u::Entry{file, {}, 0, 0, 0, {}, {}, 0};
-        openSong({absolute, {}, 0, 0, 0, {}, {}, 0}, all);
+        openSong({absolute, {}, 0, 0, 0, {}, {}, 0}, all, inNewTab);
         openedOutside(absolute, kind);
         return;
     }
@@ -433,11 +433,11 @@ void Session::openAll(const QStringList &paths, bool inNewTab)
     if (songs.size() < 2)
         rest = paths;
     for (qsizetype i = 0; i < rest.size(); ++i)
-        open(rest[i], inNewTab || i > 0);
+        open(rest[i], inNewTab || (i > 0 && (songs.isEmpty() || rest[i] != songs.first().path))); // 1 曲だけなら、音楽のタブへ
     if (songs.size() < 2)
         return;
     setMessage({});
-    openSong(songs.first(), songs);
+    openSong(songs.first(), songs, inNewTab);
     openedOutside(songs.first().path, MediaKind::Audio);
 }
 
@@ -720,6 +720,8 @@ Stage Session::stageOf(const Tab &tab)
 
 QString Session::titleOf(const Tab &tab) const
 {
+    if (tab.kind == MediaKind::Audio && tab.id != m_songTab)
+        return tab.songTitle;
     if (tab.kind == MediaKind::Audio && m_state.hasMusic)
         return musicTitle();
     if (tab.playlist)
@@ -783,6 +785,8 @@ Event Session::arrival(const Tab &tab, bool closing) const
 void Session::arrive(bool closing, int leaving)
 {
     const Tab now = m_tabs[m_current];
+    const bool waiting = now.kind == MediaKind::Audio && now.id != m_songTab;
+    const bool sounding = m_state.musicPlaying;
     m_tabs[m_current].inBackground = false;
     m_tabs[m_current].seen = ++m_seen;
     m_tabs[m_current].resting = false; // 見えると、画面の側が起こす
@@ -815,6 +819,8 @@ void Session::arrive(bool closing, int leaving)
     changedStage();
     if (isVideo(now) && !now.loaded)
         emit loadVideo(now.id, now.path, now.hold);
+    if (waiting)
+        wakeSong(sounding);
     restTabs();
 }
 
@@ -912,11 +918,14 @@ QString Session::pack(int id, const QVariantMap &extra)
     QJsonObject all = QJsonObject::fromVariantMap(extra);
     all.insert(QLatin1String("path"), tab.playlist ? tab.playlist->file() : tab.path);
     all.insert(QLatin1String("folder"), tab.folder);
-    if (row != musicRow())
+    const bool waits = tab.kind == MediaKind::Audio && tab.id != m_songTab;
+    if (row != musicRow() && !waits)
         return QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
 
     // 音楽のタブ。今の曲と、その後に続く並びも渡す
-    all.insert(QLatin1String("playing"), m_state.musicPlaying);
+    all.insert(QLatin1String("playing"), !waits && m_state.musicPlaying);
+    if (waits)
+        all.insert(QLatin1String("position"), tab.songAt);
     if (tab.playlist) {
         all.insert(QLatin1String("row"), m_source->current());
         return QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
@@ -928,19 +937,22 @@ QString Session::pack(int id, const QVariantMap &extra)
                                  {QLatin1String("end"), song.end}, {QLatin1String("artist"), song.artist},
                                  {QLatin1String("album"), song.album}, {QLatin1String("track"), song.track}});
     };
+    const QList<M3u::Entry> line = waits ? tab.songs : songsNow();
+    const M3u::Entry song = waits ? tab.song : m_now;
+    for (const M3u::Entry &entry : line)
+        add(entry);
     int now = -1;
-    if (m_source) {
-        for (const PlaylistModel::Entry &entry : m_source->entries())
-            add(entry);
+    if (!waits && m_source) {
         now = m_source->current();
     } else {
-        for (const M3u::Entry &entry : m_queue)
-            add(entry);
-        now = int(queued(m_now.key()));
+        for (int i = 0; i < line.size() && now < 0; ++i) {
+            if (line[i].key() == song.key())
+                now = i;
+        }
     }
     if (now < 0) { // 並びから外した曲を、まだ鳴らしている
         songs = {};
-        add(m_now);
+        add(song);
         now = 0;
     }
     all.insert(QLatin1String("songs"), songs);
@@ -977,7 +989,7 @@ int Session::unpack(const QString &packed)
     bool music = false;
     if (row >= 0 && row < songs.size() && Remote::there(songs[row].path)) {
         setMessage({});
-        openSong(songs[row], songs);
+        openSong(songs[row], songs, fresh);
         music = true;
     } else {
         open(path, fresh);
@@ -1613,7 +1625,7 @@ void Session::queueNext()
 int Session::songRow() const
 {
     for (int row = 0; row < count(); ++row) {
-        if (m_tabs[row].kind == MediaKind::Audio && !m_tabs[row].path.isEmpty())
+        if (m_tabs[row].id == m_songTab && m_tabs[row].kind == MediaKind::Audio && !m_tabs[row].path.isEmpty())
             return row;
     }
     return -1;
@@ -1648,6 +1660,7 @@ void Session::placeSong(bool go)
     if (go && row != m_current)
         activate(row);
     Tab &tab = m_tabs[row];
+    m_songTab = tab.id;
     if ((go || fresh) && !Remote::isAddress(m_now.path)) {
         tab.folder = QFileInfo(m_now.path).absolutePath();
         if (row == m_current)
@@ -1677,8 +1690,65 @@ void Session::endMusic()
     apply(event, 0, 0);
 }
 
-void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all)
+QList<M3u::Entry> Session::songsNow() const
 {
+    if (!m_source)
+        return m_queue;
+    QList<M3u::Entry> songs;
+    for (const PlaylistModel::Entry &entry : m_source->entries())
+        songs << M3u::Entry{entry.path, entry.title, entry.duration, entry.start, entry.end, entry.artist, entry.album, entry.track};
+    return songs;
+}
+
+void Session::parkSong()
+{
+    const int row = songRow();
+    if (row < 0)
+        return;
+    m_parkedAt = 0;
+    emit songParking();
+    Tab &tab = m_tabs[row];
+    tab.songs = songsNow();
+    tab.song = m_now;
+    tab.songTitle = musicTitle();
+    tab.songAt = m_parkedAt;
+    m_songTab = 0;
+    touchTab(row);
+}
+
+// 音楽はアプリ全体で 1 つ。曲のタブへ移ると、そのタブの曲に替わる。
+// 鳴っていれば続けて鳴らし、止まっていれば止めたままにする。裏の動画も止めない
+void Session::wakeSong(bool plays)
+{
+    const Tab tab = m_tabs[m_current];
+    parkSong();
+    if (m_source)
+        m_source->setCurrent(-1);
+    m_source = nullptr;
+    m_joined = nullptr;
+    m_queue = tab.songs;
+    m_now = tab.song;
+    m_songTab = tab.id;
+    m_shuffle.start(musicKey());
+    m_song.open(m_now.path, m_now.part());
+    m_from = tab.songAt;
+    sendStart();
+    m_from = -1;
+    m_state.hasMusic = true;
+    m_state.musicPlaying = plays;
+    if (plays)
+        m_state.musicHeld = false;
+    else
+        emit pauseMusic();
+    changedStage();
+    emit playbackChanged();
+    queueNext();
+}
+
+void Session::openSong(const M3u::Entry &song, const QList<M3u::Entry> &all, bool inNewTab)
+{
+    if (inNewTab || m_tabs[m_current].path.isEmpty()) // 空のタブで選んだ時も、前の曲のタブは残す
+        parkSong();
     if (m_source)
         m_source->setCurrent(-1);
     m_source = nullptr;

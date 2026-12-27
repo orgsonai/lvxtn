@@ -28,6 +28,9 @@ struct MediaInfo {
     QString assumedColor;
     QStringList subtitles; // 中に入っている字幕の形式。並びはファイルの中の順
 
+    // 文字の種類が間違って書かれた曲名などを、読める形に直す。直しようがなければ、そのまま
+    static QString mend(const QString &text);
+    static QString text(const QByteArray &bytes);
     static QStringList probeArguments(const QString &path);
     static std::optional<MediaInfo> parseProbe(const QByteArray &json);
 

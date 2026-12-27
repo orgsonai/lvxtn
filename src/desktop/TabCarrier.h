@@ -22,6 +22,11 @@ public:
     // 引き始める。離すまで戻らない。どこかの lvxtn（この窓も）が受け取ったら真。
     // look は、マウスに付いて行く札の色: ground・ink・line と、文字の大きさ size
     Q_INVOKABLE bool carry(const QString &title, const QVariantMap &look);
+    // 引き換えの札。受け取った lvxtn が消す。ほかのアプリが受け取った時と見分ける。
+    // 先に claim した方が真になり、もう一方は偽になるので、両方が持つことも、両方が手放すことも無い
+    Q_INVOKABLE static QString issue();
+    Q_INVOKABLE static bool pending(const QString &slip);
+    Q_INVOKABLE static bool claim(const QString &slip);
     // 新しく立ち上げて、そこで開く
     Q_INVOKABLE static bool launch(const QString &packed);
     // 起動した側が、渡された中身を受け取る
