@@ -3545,6 +3545,46 @@
         <translation>5 min</translation>
     </message>
     <message>
+        <source>歌詞を早めに出す</source>
+        <translation>Show lyrics early</translation>
+    </message>
+    <message>
+        <source>すべての曲の歌詞が、この分だけ早く流れます。カラオケの色も一緒に早く進みます。</source>
+        <translation>Lyrics of every song run ahead by this much, including the karaoke color.</translation>
+    </message>
+    <message>
+        <source>ぴったり</source>
+        <translation>On time</translation>
+    </message>
+    <message>
+        <source>0.1 秒</source>
+        <translation>0.1 s</translation>
+    </message>
+    <message>
+        <source>0.2 秒</source>
+        <translation>0.2 s</translation>
+    </message>
+    <message>
+        <source>0.3 秒</source>
+        <translation>0.3 s</translation>
+    </message>
+    <message>
+        <source>0.4 秒</source>
+        <translation>0.4 s</translation>
+    </message>
+    <message>
+        <source>0.5 秒</source>
+        <translation>0.5 s</translation>
+    </message>
+    <message>
+        <source>0.7 秒</source>
+        <translation>0.7 s</translation>
+    </message>
+    <message>
+        <source>1.5 秒</source>
+        <translation>1.5 s</translation>
+    </message>
+    <message>
         <source>音量を 1 回で動かす量</source>
         <translation>Volume step</translation>
     </message>

@@ -16,6 +16,7 @@ Rectangle {
     property bool over: false        // エフェクトの上に重ねる。歌詞は真ん中、曲の名前は左下
     property real covered: 0         // 重ねる時、右の欄に隠れる幅
     property bool words: true        // 重ねる時に、歌詞も出す
+    property real early: 0           // 歌詞を早めに出す秒
     property bool awake: false       // 重ねる時の曲の名前は、マウスを動かしている間と、曲の頭だけ
     property string artist: ""
     readonly property color ink: over ? "#f5f5f5" : Theme.ink // 映像の地は、明るい見た目の時も暗い
@@ -26,7 +27,7 @@ Rectangle {
     readonly property bool side: width >= 640
     readonly property bool hasLyrics: song.lines.length > 0
     readonly property bool hasCover: String(song.cover) !== ""
-    readonly property int now: song.timed && player ? song.lineAt(player.position) : -1
+    readonly property int now: song.timed && player ? song.lineAt(player.position + early) : -1
 
     color: !over ? Theme.ground : view.words && hasLyrics ? Qt.rgba(0, 0, 0, 0.42) : "transparent"
 
@@ -225,7 +226,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 16
                     textFormat: line.sings ? Text.StyledText : Text.PlainText
-                    text: line.sings ? view.song.colored(line.index, view.player.position, Theme.accent, view.ink)
+                    text: line.sings ? view.song.colored(line.index, view.player.position + view.early, Theme.accent, view.ink)
                                      : line.modelData || " "
                     color: !view.song.timed || line.here || hover.hovered ? view.ink : view.sub
                     horizontalAlignment: view.over ? Text.AlignHCenter : Text.AlignLeft

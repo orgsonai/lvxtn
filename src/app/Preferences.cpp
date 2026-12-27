@@ -132,6 +132,8 @@ const QList<Item> &table()
         {"effect.random", Preferences::tr("音楽"), Preferences::tr("エフェクトをランダムに切り替える"), Preferences::tr("音楽のタブの「エフェクト」で入にしたものの中から選びます。"), true, {}},
         {"effect.seconds", Preferences::tr("音楽"), Preferences::tr("エフェクトが切り替わるまで"), "", 30,
          {{10, Preferences::tr("10 秒")}, {20, Preferences::tr("20 秒")}, {30, Preferences::tr("30 秒")}, {60, Preferences::tr("1 分")}, {120, Preferences::tr("2 分")}, {300, Preferences::tr("5 分")}}},
+        {"lyrics.early", Preferences::tr("音楽"), Preferences::tr("歌詞を早めに出す"), Preferences::tr("すべての曲の歌詞が、この分だけ早く流れます。カラオケの色も一緒に早く進みます。"), 0.0,
+         {{0.0, Preferences::tr("ぴったり")}, {0.1, Preferences::tr("0.1 秒")}, {0.2, Preferences::tr("0.2 秒")}, {0.3, Preferences::tr("0.3 秒")}, {0.4, Preferences::tr("0.4 秒")}, {0.5, Preferences::tr("0.5 秒")}, {0.7, Preferences::tr("0.7 秒")}, {1.0, Preferences::tr("1 秒")}, {1.5, Preferences::tr("1.5 秒")}, {2.0, Preferences::tr("2 秒")}, {3.0, Preferences::tr("3 秒")}}},
         {"volume.step", Preferences::tr("音楽"), Preferences::tr("音量を 1 回で動かす量"), "", QStringLiteral("5%"), {}, "%"},
 
         {"open.outside", Preferences::tr("タブ"), Preferences::tr("ほかのアプリからファイルを開いた時"), Preferences::tr("ファイルの一覧でダブルクリックした時など。何も開いていないタブがあれば、そこに開きます。"), QStringLiteral("tab"),

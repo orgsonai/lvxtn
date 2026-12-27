@@ -1402,6 +1402,7 @@ ApplicationWindow {
                 large: window.songAlone
                 over: window.effectShown
                 words: window.prefs["lyrics.onEffect"]
+                early: window.prefs["lyrics.early"]
                 awake: idle.running
                 covered: {
                     const under = screen.x + x + width - panelPlace.x
