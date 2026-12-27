@@ -49,6 +49,7 @@ void Rhythm::open(const QString &path, double start, double end)
     stop();
     m_spectrum.clear();
     m_told = -1;
+    m_sinceTempo = 1;
     // http の曲は、同じものを 2 度受け取ることになるので読まない
     if (path.isEmpty() || Remote::isAddress(path))
         return;
@@ -180,7 +181,7 @@ void Rhythm::advance(double seconds, double position, bool playing)
     }
 
     const bool known = m_clock <= m_spectrum.length();
-    Spectrum::Wave shape = playing && known ? m_spectrum.wave(m_clock) : Spectrum::Wave{};
+    Spectrum::Wave shape = playing && known ? m_spectrum.wave(m_clock, m_wave) : Spectrum::Wave{};
     if (playing && !known) {
         for (size_t i = 0; i < shape.size(); ++i)
             shape[i] = 0.25f * float(std::sin(double(i) * 0.21 + m_idle * 3) * std::sin(double(i) * 0.05 + m_idle));
@@ -189,24 +190,10 @@ void Rhythm::advance(double seconds, double position, bool playing)
     for (const float value : shape)
         highest = std::max(highest, std::abs(value));
     m_waveTop = std::max({0.08f, highest, m_waveTop - (m_waveTop - highest) * toward(seconds, 3)});
-    // 毎回そのまま出すと、激しく震えて目が疲れる。角を丸めた形を時々取り、ゆっくり移っていく
-    m_waveAge += seconds;
-    if (!playing) {
-        m_waveGoal.fill(0);
-        m_waveAge = 1;
-    } else if (m_waveAge > 0.24) {
-        m_waveAge = 0;
-        for (int pass = 0; pass < 6; ++pass) {
-            const Spectrum::Wave before = shape;
-            for (size_t i = 0; i < shape.size(); ++i)
-                shape[i] = (before[i ? i - 1 : 0] + 2 * before[i] + before[std::min(i + 1, shape.size() - 1)]) / 4;
-        }
-        for (size_t i = 0; i < shape.size(); ++i)
-            m_waveGoal[i] = shape[i] / m_waveTop;
-    }
+    // 今出ている形に似た所を選んであるので、細かい形を残したまま、短くなじませるだけで飛び跳ねない
     for (size_t i = 0; i < m_wave.size(); ++i) {
-        m_waveMid[i] += (m_waveGoal[i] - m_waveMid[i]) * toward(seconds, 0.13);
-        m_wave[i] += (m_waveMid[i] - m_wave[i]) * toward(seconds, 0.13);
+        const float smooth = (shape[i ? i - 1 : 0] + 2 * shape[i] + shape[std::min(i + 1, shape.size() - 1)]) / 4;
+        m_wave[i] += (smooth / m_waveTop - m_wave[i]) * toward(seconds, playing ? 0.045 : 0.12);
     }
     for (size_t i = 0; i < m_haze.size(); ++i) {
         float most = 0;
@@ -215,6 +202,16 @@ void Rhythm::advance(double seconds, double position, bool playing)
         m_haze[i] += (most - m_haze[i]) * toward(seconds, most > m_haze[i] ? 0.15 : 0.6);
         rest = std::max(rest, m_haze[i]);
     }
+    // BPM は 1 秒ごとに調べ直し、速さはゆっくり寄せる
+    m_sinceTempo += seconds;
+    if (playing && m_sinceTempo >= 1) {
+        m_sinceTempo = 0;
+        m_tempo = m_spectrum.tempo(m_clock);
+    }
+    const double pace = !playing ? 0 : m_tempo > 0 ? std::clamp(std::pow(m_tempo / 120, 1.7), 0.3, 2.6) : 0.8;
+    m_pace += (pace - m_pace) * toward(seconds, 0.6);
+    m_ride += seconds * m_pace * (0.85 + 0.6 * double(beat));
+    rest = std::max(rest, float(m_pace));
     launch(seconds, playing);
     for (size_t i = 0; i < 8; ++i)
         rest = std::max(rest, m_shots[i]); // 上がった花火は、消えるまで見せる

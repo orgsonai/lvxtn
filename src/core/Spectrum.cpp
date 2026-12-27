@@ -130,19 +130,79 @@ float Spectrum::rise(double seconds) const
     return seconds < 0.05 ? 0 : sum / kBands;
 }
 
-Spectrum::Wave Spectrum::wave(double seconds) const
+double Spectrum::tempo(double seconds) const
+{
+    const double from = std::max(0.0, seconds - 6), to = std::min(length(), from + 12);
+    const int count = int((to - from) / kStepSeconds);
+    if (count < int(4 / kStepSeconds))
+        return 0;
+    std::vector<double> hits(static_cast<size_t>(count));
+    double mean = 0;
+    for (int i = 0; i < count; ++i)
+        mean += hits[size_t(i)] = rise(from + i * kStepSeconds);
+    mean /= count;
+    double all = 0;
+    for (double &hit : hits) {
+        hit -= mean;
+        all += hit * hit;
+    }
+    if (all / count < 1e-6)
+        return 0;
+    // ずらして重ねた時に、一番よく合う間隔が 1 拍
+    const auto same = [&](int lag) {
+        double sum = 0;
+        for (int i = lag; i < count; ++i)
+            sum += hits[size_t(i)] * hits[size_t(i - lag)];
+        return sum / all * count / (count - lag);
+    };
+    constexpr int shortest = 15, longest = 60; // BPM 200〜50
+    std::array<double, longest + 2> score{};
+    int best = 0;
+    for (int lag = shortest - 1; lag <= longest + 1; ++lag) {
+        // 倍や半分とも合うので、よくある速さ（120 あたり）に近い方を選ぶ
+        const double away = std::log2(60 / (lag * kStepSeconds) / 120);
+        score[size_t(lag)] = (same(lag) + 0.5 * std::max(same(lag * 2 - 1), std::max(same(lag * 2), same(lag * 2 + 1)))) * std::exp(-away * away / 1.4);
+        if (lag >= shortest && lag <= longest && (!best || score[size_t(lag)] > score[size_t(best)]))
+            best = lag;
+    }
+    if (score[size_t(best)] < 0.15)
+        return 0;
+    // 0.02 秒より細かい所は、両隣の合い方から決める
+    const double a = score[size_t(best) - 1], b = score[size_t(best)], c = score[size_t(best) + 1];
+    const double part = a + c < 2 * b ? std::clamp(0.5 * (a - c) / (a - 2 * b + c), -0.5, 0.5) : 0;
+    return 60 / ((best + part) * kStepSeconds);
+}
+
+Spectrum::Wave Spectrum::wave(double seconds, const Wave &like) const
 {
     Wave wave{};
     qsizetype from = qsizetype(seconds * kRate / kThin);
-    if (from < 0 || from + kPoints * 2 >= m_wave.size())
+    if (from < 0 || from + kPoints * 3 >= m_wave.size())
         return wave;
-    for (qsizetype i = from; i < from + kPoints; ++i) {
+    const auto value = [this](qsizetype i) { return float(static_cast<signed char>(m_wave[i])) / 128; };
+    double best = 0;
+    qsizetype alike = -1;
+    for (qsizetype start = from; start < from + kPoints * 2; ++start) {
+        double same = 0, size = 1e-6;
+        for (int i = 0; i < kPoints; ++i) {
+            const double v = value(start + i);
+            same += v * like[size_t(i)];
+            size += v * v;
+        }
+        if (same > 0 && same * same / size > best) {
+            best = same * same / size;
+            alike = start;
+        }
+    }
+    if (alike >= 0)
+        from = alike;
+    else for (qsizetype i = from; i < from + kPoints; ++i) {
         if (m_wave[i] < 0 && m_wave[i + 1] >= 0) {
             from = i;
             break;
         }
     }
     for (int i = 0; i < kPoints; ++i)
-        wave[size_t(i)] = float(static_cast<signed char>(m_wave[from + i])) / 128;
+        wave[size_t(i)] = value(from + i);
     return wave;
 }

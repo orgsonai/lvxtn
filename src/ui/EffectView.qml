@@ -38,11 +38,22 @@ Rectangle {
         property real before: 0 // 粗くする前の、1 枚にかかった時間
         property bool settled: false
         running: view.visible && (view.playing || !rhythm.still || view.shifting)
+        // 重さはエフェクトごとに違う。前のもののために粗くしたままにしない
+        function fresh() {
+            view.quality = 1
+            before = 0
+            slow = -0.5
+            settled = false
+        }
         onTriggered: {
             rhythm.advance(frameTime, view.player.position, view.playing)
             view.tone = (view.tone + frameTime * 0.006) % 1
             // 1 秒続けて間に合わなければ、細かさを 1 段落とす。
             // 落としても速くならなければ、もともと遅い画面（30 Hz など）なので、元の細かさに戻す
+            if (view.shifting) { // 2 枚描いている間の重さは、数えない
+                slow = -0.5
+                return
+            }
             slow = smoothFrameTime > 1 / 38 ? slow + frameTime : Math.min(slow, 0) + (slow < 0 ? frameTime : 0)
             if (settled || slow < 1)
                 return
@@ -77,6 +88,8 @@ Rectangle {
         readonly property matrix4x4 wave3: rhythm.wave3
         readonly property matrix4x4 haze: rhythm.haze
         readonly property matrix4x4 shots: rhythm.shots
+        readonly property real ride: rhythm.ride
+        readonly property real pace: rhythm.pace
         readonly property vector2d size: Qt.vector2d(Math.max(1, width), Math.max(1, height))
         anchors.fill: parent
         visible: effect !== ""
@@ -136,6 +149,7 @@ Rectangle {
             // 下の 1 枚に移してから、上を空ける。同じ絵なので、入れ替わりは見えない
             below.effect = above.effect
             above.effect = ""
+            frames.fresh()
             view.next()
         }
     }

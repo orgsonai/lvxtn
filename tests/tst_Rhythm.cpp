@@ -55,6 +55,25 @@ private slots:
         QCOMPARE(spectrum.wave(1.5), Spectrum::Wave{});
     }
 
+    void findsTheTempo()
+    {
+        for (const double bpm : {75.0, 100.0, 128.0, 170.0}) {
+            QByteArray sound(Spectrum::kRate * 12 * 2, 0);
+            auto *samples = reinterpret_cast<qint16 *>(sound.data());
+            for (int i = 0; i < Spectrum::kRate * 12; ++i) {
+                const double t = double(i) / Spectrum::kRate, beat = std::fmod(t, 60 / bpm);
+                samples[i] = qint16(14000 * std::exp(-beat * 25) * std::sin(2 * M_PI * 90 * beat) + 1500 * std::sin(2 * M_PI * 330 * t));
+            }
+            Spectrum spectrum;
+            spectrum.feed(sound);
+            const double found = spectrum.tempo(6);
+            QVERIFY2(std::abs(found - bpm) < bpm * 0.03, qPrintable(QStringLiteral("%1 -> %2").arg(bpm).arg(found)));
+        }
+        Spectrum quiet;
+        quiet.feed(QByteArray(Spectrum::kRate * 12 * 2, 0));
+        QCOMPARE(quiet.tempo(6), 0.0);
+    }
+
     void readsASongAndFollowsThePosition()
     {
         QTemporaryDir dir;

@@ -24,10 +24,14 @@ public:
     // その時の、音の立ち上がりの強さ。打楽器や、音の出だしで大きくなる
     float rise(double seconds) const;
 
+    // そのあたり（前後 6 秒）の、曲の速さ（BPM）。はっきりした拍が無ければ 0
+    double tempo(double seconds) const;
+
     static constexpr int kPoints = 64;
     using Wave = std::array<float, kPoints>;
     // その時から約 0.012 秒ぶんの波の形。-1〜1。形が落ち着いて見えるように、上向きに 0 をよぎる所から始める
-    Wave wave(double seconds) const;
+    // like を渡すと、近くの中から、それに一番似た所を選ぶ（続けて見ても、形が飛び跳ねない）
+    Wave wave(double seconds, const Wave &like = {}) const;
 
 private:
     static constexpr int kWindow = 1024;

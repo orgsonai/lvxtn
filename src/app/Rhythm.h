@@ -30,6 +30,8 @@ class Rhythm : public QObject
     // 曲を先に読んであるので、上がる時間だけ早く打ち、音の出だしちょうどで開く
     Q_PROPERTY(QMatrix4x4 shots READ shots NOTIFY moved)
     Q_PROPERTY(double flow READ flow NOTIFY moved)      // 音が大きいほど速く進む時の流れ。曲が替わっても戻らない
+    Q_PROPERTY(double ride READ ride NOTIFY moved)      // 曲の速さ（BPM）で進む時の流れ
+    Q_PROPERTY(double pace READ pace NOTIFY moved)      // 今の速さ。BPM 120 で 1、止まれば 0
     Q_PROPERTY(bool still READ still NOTIFY stillChanged) // 止まっていて、もう動くものが無い
 
 public:
@@ -55,6 +57,8 @@ public:
     QMatrix4x4 shots() const { return pack(m_shots.data()); }
     static constexpr double kClimb = 0.7; // 花火が上がって、開くまで（秒）
     double flow() const { return m_flow; }
+    double ride() const { return m_ride; }
+    double pace() const { return m_pace; }
     bool still() const { return m_still; }
     double known() const { return m_spectrum.length(); } // 調べ終えた所（秒）
 
@@ -80,12 +84,13 @@ private:
     float m_peak = 0.5f;   // 最近の一番大きい音。小さい曲でも動くように、これで割る
     float m_calm = 0;      // 低い音の、ならした強さ。これより急に強くなった所を拍とみなす
     double m_flow = 0;
+    double m_ride = 0, m_pace = 0;
+    double m_tempo = 0;    // 今のあたりの BPM。分からなければ 0
+    double m_sinceTempo = 1;
     double m_idle = 0;     // 中身が分からない間の、ゆるやかな動き
     bool m_still = true;
     std::array<float, 16> m_crest{}, m_crestAge{}, m_haze{};
     Spectrum::Wave m_wave{};
-    Spectrum::Wave m_waveGoal{}, m_waveMid{}; // 次の形と、そこへ向かう途中
-    double m_waveAge = 1;                     // 次の形を決めてからの秒
     std::array<float, 16> m_shots; // 前の 8 つが秒、後の 8 つが種類。整数の部分は勢い（0〜9）
     float m_waveTop = 0.08f; // 最近の一番大きい波。小さい曲でも見えるように、これで割る
     float m_riseCalm = 0;  // 音の立ち上がりの、ならした強さ
