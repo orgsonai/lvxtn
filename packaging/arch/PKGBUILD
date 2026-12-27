@@ -3,7 +3,7 @@
 #   sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
 # 公開する時は、source を公開先のアドレスに替える
 pkgname=lvxtn-git
-pkgver=0.0.1.r97.g5efa3dc
+pkgver=0.0.1.r99.g8272a95
 pkgrel=1
 pkgdesc='動画・音楽・画像を、ひとつの窓で開く'
 arch=(x86_64 aarch64)
