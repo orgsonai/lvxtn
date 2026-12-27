@@ -22,10 +22,10 @@ ApplicationWindow {
     readonly property bool wide: width >= 640
     readonly property var prefs: core.preferences.values
     property bool settingsShown: false
-    // 歌詞は、プレイリストの横・画像の横・エフェクトの上で別々に覚える。エフェクトを切った音楽のタブでは、いつも出す
+    // 歌詞は、プレイリストの横・画像の横・音楽のタブで別々に覚える
     readonly property string lyricsKey: core.kind === "playlist" ? "lyrics.besideList"
                                         : core.kind === "image" ? "lyrics.besideImage"
-                                        : effectShown ? "lyrics.onEffect" : ""
+                                        : songAlone ? "lyrics.onEffect" : ""
     readonly property bool effectShown: songAlone && core.effects.now !== ""
     readonly property bool songAlone: core.hasMusic && core.kind === "audio"
     readonly property bool lyricsShown: core.hasMusic && (songAlone || (lyricsKey !== "" && prefs[lyricsKey]
@@ -694,7 +694,7 @@ ApplicationWindow {
         core.preferences.set(lyricsKey, on)
         if (on && !core.hasMusic)
             core.message = qsTr("曲を鳴らすと、歌詞が出ます。")
-        else if (on && core.song.lines.length === 0 && (effectShown || !lyricsShown))
+        else if (on && core.song.lines.length === 0 && (songAlone || !lyricsShown))
             core.message = qsTr("この曲の歌詞は見つかりませんでした。")
     }
 
@@ -1402,7 +1402,7 @@ ApplicationWindow {
                 visible: (window.lyricsShown && !colors.visible && !editor.visible) || window.effectShown
                 large: window.songAlone
                 over: window.effectShown
-                words: window.prefs["lyrics.onEffect"]
+                words: !window.songAlone || window.prefs["lyrics.onEffect"]
                 early: window.prefs["lyrics.early"]
                 onInput: name => window.dispatch(name)
                 awake: idle.running
@@ -1880,6 +1880,7 @@ ApplicationWindow {
             musicPlaying: core.musicPlaying
             song: window.songAlone && !window.making
             effects: core.effects.on
+            words: window.prefs["lyrics.onEffect"]
             volume: window.loudness
             muted: window.muted
             shuffle: core.shuffle

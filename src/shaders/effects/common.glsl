@@ -24,7 +24,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 haze;    // 波の大きさの名残。横に 16 段
     mat4 shots;   // 花火の 8 発
     float ride;   // 曲の速さ（BPM）で進む時の流れ
-    float pace;   // その速さ。BPM 120 で 1
+    float pace;   // その速さ。ふつうの曲で 1 くらい
 };
 
 const float PI = 3.14159265;

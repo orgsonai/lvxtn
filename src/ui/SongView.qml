@@ -16,7 +16,7 @@ Rectangle {
     property bool large: false       // 画面いっぱいに出す時。文字を大きくする
     property bool over: false        // エフェクトの上に重ねる。歌詞は真ん中、曲の名前は左下
     property real covered: 0         // 重ねる時、右の欄に隠れる幅
-    property bool words: true        // 重ねる時に、歌詞も出す
+    property bool words: true        // 歌詞を出す
     property real early: 0           // 歌詞を早めに出す秒
     property bool awake: false       // 重ねる時の曲の名前は、マウスを動かしている間と、曲の頭だけ
     property string artist: ""
@@ -144,7 +144,7 @@ Rectangle {
             anchors.top: heading.bottom
             anchors.topMargin: 12
             width: parent.width - 16
-            visible: !view.hasLyrics && !view.song.loading && !view.over
+            visible: !view.hasLyrics && view.words && !view.song.loading && !view.over
             text: qsTr("歌詞はありません。曲と同じ名前の .lrc か .txt を、同じフォルダに置くと出ます。")
             color: Theme.sub
             font.pixelSize: Theme.smallSize
@@ -161,7 +161,7 @@ Rectangle {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            visible: view.hasLyrics && (view.words || !view.over)
+            visible: view.hasLyrics && view.words
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: view.song.lines

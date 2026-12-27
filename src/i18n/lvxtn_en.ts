@@ -1145,6 +1145,10 @@
         <translation>Edit</translation>
     </message>
     <message>
+        <source>歌詞</source>
+        <translation>Lyrics</translation>
+    </message>
+    <message>
         <source>エフェクト</source>
         <translation>Effects</translation>
     </message>

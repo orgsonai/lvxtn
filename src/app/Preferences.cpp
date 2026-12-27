@@ -145,7 +145,7 @@ const QList<Item> &table()
 
         {"lyrics.besideList", "", "", "", true, {}},   // プレイリストの横
         {"lyrics.besideImage", "", "", "", false, {}}, // 画像の横
-        {"lyrics.onEffect", "", "", "", true, {}},     // エフェクトの上
+        {"lyrics.onEffect", "", "", "", true, {}},     // 音楽のタブ
         {"effect.off", "", "", "", QString(), {}}, // 外したエフェクト。「,」で区切る
         {"effect.now", "", "", "", QString(), {}}, // 今のエフェクト
         {"subtitle.font", "", "", "", QString(), {}}, // 空なら、おまかせ

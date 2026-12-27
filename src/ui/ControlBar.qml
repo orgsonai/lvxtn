@@ -18,6 +18,7 @@ Rectangle {
     property bool musicPlaying: false
     property bool song: false          // 音楽のタブを見ている
     property bool effects: false       // エフェクトが入っている
+    property bool words: false         // 音楽のタブで、歌詞を出している
     property real volume: 100
     property bool muted: false
     readonly property bool held: seek.pressed || loud.pressed // 線をつかんでいる
@@ -212,6 +213,14 @@ Rectangle {
             visible: bar.viewingImage && bar.width > 420
             text: qsTr("編集")
             onClicked: bar.run("edit.open")
+        }
+        FlatButton {
+            visible: bar.song && bar.width > 420
+            text: qsTr("歌詞")
+            on: bar.words
+            Accessible.role: Accessible.CheckBox
+            Accessible.checked: on
+            onClicked: bar.run("view.lyrics")
         }
         FlatButton {
             visible: bar.song && bar.width > 420

@@ -208,9 +208,9 @@ void Rhythm::advance(double seconds, double position, bool playing)
         m_sinceTempo = 0;
         m_tempo = m_spectrum.tempo(m_clock);
     }
-    const double pace = !playing ? 0 : m_tempo > 0 ? std::clamp(std::pow(m_tempo / 120, 1.7), 0.3, 2.6) : 0.8;
+    const double pace = !playing ? 0 : std::clamp(m_tempo > 0 ? std::pow(m_tempo / 110, 1.3) : 1.0, 0.65, 2.4) * (0.75 + 1.1 * double(mean(0, 16)));
     m_pace += (pace - m_pace) * toward(seconds, 0.6);
-    m_ride += seconds * m_pace * (0.85 + 0.6 * double(beat));
+    m_ride += seconds * m_pace * (1.9 + 1.6 * double(beat));
     rest = std::max(rest, float(m_pace));
     launch(seconds, playing);
     for (size_t i = 0; i < 8; ++i)

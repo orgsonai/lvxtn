@@ -31,7 +31,7 @@ class Rhythm : public QObject
     Q_PROPERTY(QMatrix4x4 shots READ shots NOTIFY moved)
     Q_PROPERTY(double flow READ flow NOTIFY moved)      // 音が大きいほど速く進む時の流れ。曲が替わっても戻らない
     Q_PROPERTY(double ride READ ride NOTIFY moved)      // 曲の速さ（BPM）で進む時の流れ
-    Q_PROPERTY(double pace READ pace NOTIFY moved)      // 今の速さ。BPM 120 で 1、止まれば 0
+    Q_PROPERTY(double pace READ pace NOTIFY moved)      // 今の速さ。ふつうの曲で 1 くらい。BPM が速いほど、音が厚いほど大きい。止まれば 0
     Q_PROPERTY(bool still READ still NOTIFY stillChanged) // 止まっていて、もう動くものが無い
 
 public:
