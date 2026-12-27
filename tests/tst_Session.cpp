@@ -163,6 +163,7 @@ private slots:
     // 隠れた動画は、最近見た 2 つを残して、古い順にメモリを空ける
     void oldTabsRest()
     {
+        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), false);
         QStringList rested;
         connect(m_session.get(), &Session::restVideo, this, [&](int id) { rested << QString::number(id); });
         QList<int> ids;
@@ -187,6 +188,7 @@ private slots:
 
     void tabsPauseAndComeBack()
     {
+        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), false);
         openFile(QStringLiteral("v.mp4"));
         const int id = m_session->currentId();
         m_session->videoLoaded(id, true);
@@ -209,9 +211,21 @@ private slots:
         QCOMPARE(asked(), QStringList{QStringLiteral("play%1").arg(id)});
     }
 
+    // 最初の値では、離れても戻っても止めない
+    void tabsKeepPlaying()
+    {
+        openFile(QStringLiteral("v.mp4"));
+        m_session->videoLoaded(m_session->currentId(), true);
+        asked();
+        openFile(QStringLiteral("a.jpg"), true);
+        m_session->activateNext(-1);
+        QCOMPARE(asked(), QStringList());
+        QVERIFY(m_session->state().videoPlaying);
+        QCOMPARE(m_session->state().backgroundSounds, 0);
+    }
+
     void backgroundVideoMayGoOn()
     {
-        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), true);
         openFile(QStringLiteral("1.mp3"));
         openFile(QStringLiteral("v.mp4"));
         const int id = m_session->currentId();
@@ -278,6 +292,7 @@ private slots:
 
     void splitKeepsBothPlaying()
     {
+        m_session->preferences()->set(QStringLiteral("video.keepInBackground"), false);
         openFile(QStringLiteral("1.mp3"));
         openFile(QStringLiteral("v.mp4"));
         const int v = m_session->currentId();

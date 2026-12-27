@@ -110,12 +110,14 @@ private slots:
                  (C{Command::PlayVideo, Command::PauseMusic}));
     }
 
-    void row8and9_tabs()
+    void row8and9_tabsMayPause()
     {
+        Settings settings;
+        settings.keepBackgroundVideo = false;
         const State s = decide(playing({}), open(Event::OpenVideo, true)).state;
-        const auto away = decide(s, tab(Stage::Image));
+        const auto away = decide(s, tab(Stage::Image), settings);
         QCOMPARE(away.commands, (C{Command::PauseVideo, Command::ResumeMusic}));
-        const auto back = decide(away.state, tab(Stage::Video, true));
+        const auto back = decide(away.state, tab(Stage::Video, true), settings);
         QCOMPARE(back.commands, (C{Command::PlayVideo, Command::PauseMusic}));
     }
 
@@ -141,7 +143,7 @@ private slots:
         QVERIFY(d.state.musicPlaying);
     }
 
-    void backgroundVideoHoldsMusicUntilItEnds()
+    void row8and9_backgroundVideoHoldsMusicUntilItEnds()
     {
         Settings settings;
         settings.keepBackgroundVideo = true;

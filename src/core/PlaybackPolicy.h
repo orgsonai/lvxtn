@@ -18,7 +18,7 @@ enum class Command {
 };
 
 struct Settings {
-    bool keepBackgroundVideo = false; // 裏のタブの動画を続ける
+    bool keepBackgroundVideo = true; // 裏のタブの動画を続ける
     bool resumeMusicAfterVideo = true;
 };
 

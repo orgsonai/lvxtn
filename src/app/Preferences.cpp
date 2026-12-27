@@ -91,7 +91,7 @@ const QList<Item> &table()
         {"play.repeat", Preferences::tr("動画"), Preferences::tr("リピート"), Preferences::tr("最後まで再生したら、最初に戻って続けます。プレイリストに並べている時は、並び全体を繰り返します。"), false, {}},
         {"video.resume", Preferences::tr("動画"), Preferences::tr("前に止めた所から始める"), Preferences::tr("どこまで見たかを、この PC の中に覚えます。切ると、覚えた分も消します。"), true, {}},
         {"video.keepInBackground", Preferences::tr("動画"), Preferences::tr("見ていないタブの動画も続ける"), Preferences::tr("切なら、タブを離れると止まり、戻ると続きから再生します。"),
-         false, {}},
+         true, {}},
         {"video.nextView", Preferences::tr("動画"), Preferences::tr("次の動画の拡大と向き"), Preferences::tr("同じタブで次の動画を開いた時に、拡大・位置・回転・反転をどうするか。"), QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
         {"video.nextAspect", Preferences::tr("動画"), Preferences::tr("次の動画の縦横比"), "", QStringLiteral("reset"),
