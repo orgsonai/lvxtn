@@ -235,11 +235,10 @@ Item {
             return
         }
         const past = jumping.running && passed
-        if (way > 0 && (past || movie.ended)) { // もう終わらせた。回し続けても、次の動画までは飛ばさない
-            jumping.restart()
-            passed = true
+        // もう終わらせた。勢いで回した分は、次の動画や繰り返した頭へは持ち込まない。
+        // ここで jumping を延ばすと、続けて押している間ずっと進めなくなる
+        if (way > 0 && (past || movie.ended))
             return
-        }
         const from = jumping.running && !past ? jumpTarget : movie.position
         jumpTarget = Math.max(0, Math.min(movie.duration, from + way * (share ? movie.duration * number / 100 : number)))
         jumping.restart()
