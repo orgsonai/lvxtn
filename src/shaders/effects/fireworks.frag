@@ -5,7 +5,7 @@
 // 音の出だしで開く花火。種類は 20
 // 0 菊、1 牡丹、2 冠（金のしだれ）、3 柳、4 椰子、5 千輪、6 芯入り、7 土星、8 ハート、9 星、10 蝶、
 // 11 雪の結晶、12 点滅、13 色の変わる菊、14 はじける星、15 花束、
-// 16 ゴースト（光が端から端へ流れる）、17 渦巻き、18 交差する輪、19 ひまわり
+// 16 ゴースト（光が端から端へ流れる）、17 段咲き、18 交差する輪、19 ひまわり
 float is(float kind, float n)
 {
     return step(abs(kind - n), 0.5);
@@ -91,17 +91,24 @@ vec3 burst(vec2 q, float t, float seed, float power)
         }
         return color;
     }
-    if (is(kind, 17.0) > 0.5) { // 渦巻き。3 本の腕が、回りながら広がる
-        float s = (angle + 4.2 * d / max(open, 0.001) - t * 1.1) / (2.0 * PI) * 3.0;
-        float beads = (fract(d / max(open, 0.001) * 15.0) - 0.5) / 15.0 * open;
-        float side = (fract(s) - 0.5) / 3.0 * 2.0 * PI * d * 0.45;
-        float r = d / max(open, 0.001);
-        vec3 ink = mix(other, paint, smoothstep(0.2, 0.9, r));
-        return color + ink * fade * spark(vec2(side, beads), 0.00016) * smoothstep(0.03, 0.18, r) * smoothstep(1.08, 0.98, r) * 1.7;
+    if (is(kind, 17.0) > 0.5) { // 段咲き。内側から順に、色の違う輪が開く
+        for (int k = 0; k < 3; ++k) {
+            float n = float(k);
+            float late = t - 0.32 * n;
+            float r = size1 * (0.40 + 0.30 * n) * (1.0 - exp(-max(late, 0.0) * 5.0));
+            float count = 14.0 + 9.0 * n;
+            float s = angle / (2.0 * PI) * count + 0.5 * n;
+            float side = (fract(s) - 0.5) / count * 2.0 * PI * d;
+            float along = d - r;
+            float trail = smoothstep(-0.16 * size1, 0.0, along) * step(along, 0.0) * exp(-abs(side) * 170.0);
+            vec3 ink = k == 0 ? mix(paint, vec3(1.0), 0.6) : k == 1 ? other : paint;
+            color += ink * step(0.0, late) * fade * (spark(vec2(side, along), 0.00016) * 1.6 + trail * 0.7);
+        }
+        return color;
     }
     if (is(kind, 18.0) > 0.5) { // 交差する輪
         for (int k = 0; k < 3; ++k) {
-            vec2 o = turn(float(k) * PI / 3.0 + h.x * 3.0 + t * 0.12) * q;
+            vec2 o = turn(float(k) * PI / 3.0 + h.x * 3.0) * q;
             o.y *= 2.9;
             float s = atan(o.y, o.x) / (2.0 * PI) * 44.0;
             float r = length(o);
