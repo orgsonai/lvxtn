@@ -84,6 +84,8 @@ private:
     bool m_still = true;
     std::array<float, 16> m_crest{}, m_crestAge{}, m_haze{};
     Spectrum::Wave m_wave{};
+    Spectrum::Wave m_waveGoal{}, m_waveMid{}; // 次の形と、そこへ向かう途中
+    double m_waveAge = 1;                     // 次の形を決めてからの秒
     std::array<float, 16> m_shots; // 前の 8 つが秒、後の 8 つが種類。整数の部分は勢い（0〜9）
     float m_waveTop = 0.08f; // 最近の一番大きい波。小さい曲でも見えるように、これで割る
     float m_riseCalm = 0;  // 音の立ち上がりの、ならした強さ

@@ -12,6 +12,7 @@ Rectangle {
     required property MpvPlayer player
     property string title: ""
     signal makeAsked // 歌詞に時刻を付けたい
+    signal input(string name) // 歌詞の余白を押した
     property bool large: false       // 画面いっぱいに出す時。文字を大きくする
     property bool over: false        // エフェクトの上に重ねる。歌詞は真ん中、曲の名前は左下
     property real covered: 0         // 重ねる時、右の欄に隠れる幅
@@ -203,6 +204,22 @@ Rectangle {
                 target: view
                 function onNowChanged() { list.follow() }
             }
+            // 画面いっぱいの時の余白は、絵の上を押したのと同じ。1 回目はすぐ効かせ、2 回続いたら元に戻して全画面にする
+            TapHandler {
+                enabled: view.large
+                property double before: 0
+                onTapped: point => {
+                    const at = list.mapToItem(list.contentItem, point.position)
+                    const line = list.itemAt(at.x, at.y)
+                    if (line && line.holds(at.x, at.y - line.y))
+                        return
+                    const twice = Date.now() - before < Application.styleHints.mouseDoubleClickInterval
+                    before = twice ? 0 : Date.now()
+                    view.input("MouseLeft")
+                    if (twice)
+                        view.input("MouseLeftDouble")
+                }
+            }
             Timer {
                 id: browsing
                 interval: 4000
@@ -216,6 +233,11 @@ Rectangle {
                 readonly property bool here: index === view.now
                 readonly property bool sings: here && view.song.karaoke(index)
 
+                // 押すとそこへ飛ぶのは、画面いっぱいの時は字の上だけ
+                function holds(x: real, y: real): bool {
+                    const left = view.over ? (words.width - words.contentWidth) / 2 : 0
+                    return modelData !== "" && view.song.timed && (!view.large || (x > left - 12 && x < left + words.contentWidth + 12))
+                }
                 width: list.width
                 height: words.implicitHeight + (view.large ? 14 : 10)
                 Accessible.role: Accessible.StaticText
@@ -228,7 +250,7 @@ Rectangle {
                     textFormat: line.sings ? Text.StyledText : Text.PlainText
                     text: line.sings ? view.song.colored(line.index, view.player.position + view.early, Theme.accent, view.ink)
                                      : line.modelData || " "
-                    color: !view.song.timed || line.here || hover.hovered ? view.ink : view.sub
+                    color: !view.song.timed || line.here || (hover.hovered && line.holds(hover.point.position.x, 0)) ? view.ink : view.sub
                     horizontalAlignment: view.over ? Text.AlignHCenter : Text.AlignLeft
                     style: view.over ? Text.Outline : Text.Normal
                     styleColor: Qt.rgba(0, 0, 0, 0.45)
@@ -239,11 +261,13 @@ Rectangle {
                 HoverHandler {
                     id: hover
                     enabled: view.song.timed
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: line.holds(point.position.x, 0) ? Qt.PointingHandCursor : Qt.ArrowCursor
                 }
                 TapHandler {
                     enabled: view.song.timed
-                    onTapped: {
+                    onTapped: point => {
+                        if (!line.holds(point.position.x, point.position.y))
+                            return
                         browsing.stop()
                         view.player.seekTo(view.song.startOf(line.index))
                     }

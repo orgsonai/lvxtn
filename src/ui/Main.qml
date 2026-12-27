@@ -307,6 +307,7 @@ ApplicationWindow {
                 core.toggle()
             break
         case "image.slideshow": toggleSlides(); break
+        case "song.toggle":
         case "music.toggle": core.toggleMusic(); break
         case "music.show": core.showMusic(); break
         case "effect.open": side = side === "effects" ? "" : "effects"; break
@@ -1403,6 +1404,7 @@ ApplicationWindow {
                 over: window.effectShown
                 words: window.prefs["lyrics.onEffect"]
                 early: window.prefs["lyrics.early"]
+                onInput: name => window.dispatch(name)
                 awake: idle.running
                 covered: {
                     const under = screen.x + x + width - panelPlace.x

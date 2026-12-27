@@ -468,6 +468,10 @@
         <translation>Find missing songs</translation>
     </message>
     <message>
+        <source>再生 / 一時停止（音楽のタブ）</source>
+        <translation>Play / pause (music tab)</translation>
+    </message>
+    <message>
         <source>動画を再生 / 一時停止</source>
         <translation>Play / pause video</translation>
     </message>

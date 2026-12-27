@@ -93,7 +93,7 @@ MouseArea {
         const once = actions.fromMouse(mouse.button, mouse.modifiers, false)
         const pair = actions.lookup(scene(), actions.fromMouse(mouse.button, mouse.modifiers, true))
         const first = actions.lookup(scene(), once)
-        if (pair && first !== pair && (first === "video.toggle" || first === "play.toggle")) {
+        if (pair && first !== pair && ["video.toggle", "song.toggle", "play.toggle"].includes(first)) {
             undo = once
             input(once)
         } else if (first && pair && first !== pair) {

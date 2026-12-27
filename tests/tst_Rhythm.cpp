@@ -92,7 +92,11 @@ private slots:
         QVERIFY(rhythm.pulse().x() > 0.2f);
         QVERIFY(!rhythm.still());
         const double flow = rhythm.flow();
-        QVERIFY(rhythm.haze()(0, 1) > 0.5f);
+        QVERIFY2(rhythm.haze()(0, 1) > 0.1f, qPrintable(QString::number(rhythm.haze()(0, 1))));
+        // ブラースコープは、続けて見ても疲れないように、1 コマで大きく動かない
+        const float before = rhythm.wave1()(0, 0);
+        rhythm.advance(1.0 / 60, 1.7, true);
+        QVERIFY(std::abs(rhythm.wave1()(0, 0) - before) < 0.12f);
         QVERIFY(rhythm.crest()(0, 0) > 0.2f);
         for (int i = 0; i < 12; ++i)
             run(1.7, false);

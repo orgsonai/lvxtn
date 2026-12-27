@@ -29,8 +29,8 @@ vec3 draw(vec2 p)
     float smoke = fbm(vec2(p.x * 1.6, p.y * 2.4 - flow * 0.5)) * 0.7 + 0.55;
     float wideness = 0.05 + 0.55 * left;
     vec3 color = tint(0.1 + 0.35 * abs(p.y)) * exp(-p.y * p.y / (wideness * wideness)) * left * smoke * 0.42;
-    color += tint(0.25) * exp(-away * 13.0) * 0.40;
-    color += tint(0.35) * exp(-away * 45.0) * 0.70;
-    color += vec3(1.0) * smoothstep(0.012, 0.003, away) * 0.75;
+    color += tint(0.25) * exp(-away * 9.0) * 0.34;
+    color += tint(0.35) * exp(-away * 28.0) * 0.46;
+    color += mix(tint(0.35), vec3(1.0), 0.5) * smoothstep(0.016, 0.002, away) * 0.45;
     return color * smoothstep(1.0, 0.86, abs(p.x) / wide);
 }

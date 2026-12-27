@@ -17,8 +17,11 @@ vec3 draw(vec2 p)
     float soft = 0.04 + 0.03 / (r + 0.2);
     float tile = smoothstep(0.46, 0.46 - soft, f.x) * smoothstep(0.46, 0.46 - soft, f.y);
     float lines = max(smoothstep(0.44, 0.5, f.x), smoothstep(0.44, 0.5, f.y));
-    float fog = smoothstep(0.03, 0.75, r);
-    vec3 color = tint(ring * 0.09 + v) * (tile * v * v * 1.7 + lines * (0.10 + 0.30 * pulse.y)) * fog;
-    color += tint(ring * 0.09 + 0.6) * exp(-r * 5.0) * (0.35 + 1.5 * pulse.w);
+    // 奥は模様が細かくなりすぎるので、霞ませて、出口の 1 つの光に溶かす
+    float fog = smoothstep(0.14, 0.80, r);
+    vec3 far = tint((0.55 / 0.28 + flow * 0.55) * 0.27 + 0.4); // 奥のタイルと同じ色で、一緒に移っていく
+    vec3 color = mix(far, tint(ring * 0.09 + v), smoothstep(0.12, 0.50, r)) * (tile * v * v * 1.7 + lines * (0.10 + 0.30 * pulse.y)) * fog;
+    float mouth = exp(-r * 9.0);
+    color += (far * (0.75 * exp(-r * 3.6) + 0.5 * mouth) + vec3(0.8) * mouth * mouth) * (0.8 + 0.35 * pulse.w);
     return color;
 }

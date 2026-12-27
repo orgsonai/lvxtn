@@ -2,25 +2,24 @@
 #extension GL_GOOGLE_include_directive : enable
 #include "common.glsl"
 
-// 奥から手前へ重なる、なめらかなうねり
+// 透き通った帯が、ゆったりうねりながら重なる。重なった所は明るくなる
 vec3 draw(vec2 p)
 {
-    vec3 color = mix(tint(0.1) * 0.05, tint(0.7) * 0.30, smoothstep(-0.6, 1.1, p.y)) * (0.7 + 0.5 * pulse.x);
-    for (int i = 0; i < 7; ++i) {
-        float n = float(i) / 6.0;
-        float v = level(0.85 - n * 0.8);
-        float x = p.x * (0.75 + 0.25 * n) + n * 3.1;
-        float t = flow * (0.35 + 0.35 * n);
-        float swell = 0.07 + 0.20 * v;
-        float y = 0.62 - n * 1.25 + swell * (sin(x * 1.6 + t) + 0.45 * sin(x * 2.9 - t * 1.3 + n * 4.0));
-        float slope = swell * (1.6 * cos(x * 1.6 + t) + 1.3 * cos(x * 2.9 - t * 1.3 + n * 4.0));
-        float deep = y - p.y;                                // 波の表面からの深さ
-        float body = smoothstep(-0.006, 0.010, deep);
-        vec3 water = tint(0.15 + n * 0.75 + 0.10 * slope);
-        float light = 0.10 + 0.30 * exp(-max(deep, 0.0) * 3.2) * (0.7 + 0.9 * v);
-        light += 0.32 * exp(-max(deep, 0.0) * 11.0) * smoothstep(-0.9, 0.9, slope) * (0.5 + v); // 斜面に当たる光
-        color = mix(color, water * light, body * 0.90);
-        color += water * exp(-abs(deep) * 26.0) * (0.05 + 0.20 * v);
+    vec3 color = tint(0.3) * 0.035 * (1.0 + pulse.x) * exp(-p.y * p.y * 1.2);
+    for (int i = 0; i < 6; ++i) {
+        float n = float(i) / 5.0;
+        float v = level(0.05 + n * 0.75);
+        float t = flow * (0.22 + 0.10 * n) + float(i) * 2.4;
+        float x = p.x * (0.85 + 0.25 * n);
+        float centre = (0.5 - n) * 0.55 + 0.30 * sin(x * 1.05 + t) + 0.13 * sin(x * 1.9 - t * 0.8 + n * 5.0);
+        float wide = 0.13 + (0.22 + 0.16 * v) * (0.5 + 0.5 * sin(x * 0.8 - t * 0.6 + n * 9.0)); // 帯のねじれ
+        float s = (p.y - centre) / wide;                     // 帯の下の端が -1、上の端が 1
+        float sheet = pow(clamp(s * 0.5 + 0.5, 0.0, 1.0), 1.7) * smoothstep(1.0, 0.72, s); // 下へ向かって透ける
+        float sheen = exp(-(s - 0.62) * (s - 0.62) * 14.0);  // 上の縁の、やわらかい照り
+        float dense = 0.55 + 0.09 / wide;                    // 細くねじれた所ほど濃い
+        float along = 0.75 + 0.25 * sin(x * 1.3 + t * 0.7 + n * 3.0);
+        vec3 silk = tint(-0.2 + n * 0.95 + 0.22 * sin(x * 0.6 + t * 0.3));
+        color += silk * (sheet * 0.26 + sheen * (0.10 + 0.16 * v)) * dense * along * (0.65 + 0.7 * v);
     }
     return color;
 }

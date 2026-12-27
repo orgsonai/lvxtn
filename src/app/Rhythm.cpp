@@ -189,13 +189,30 @@ void Rhythm::advance(double seconds, double position, bool playing)
     for (const float value : shape)
         highest = std::max(highest, std::abs(value));
     m_waveTop = std::max({0.08f, highest, m_waveTop - (m_waveTop - highest) * toward(seconds, 3)});
-    for (size_t i = 0; i < shape.size(); ++i)
-        m_wave[i] += (shape[i] / m_waveTop - m_wave[i]) * toward(seconds, playing ? 0.008 : 0.12);
+    // 毎回そのまま出すと、激しく震えて目が疲れる。角を丸めた形を時々取り、ゆっくり移っていく
+    m_waveAge += seconds;
+    if (!playing) {
+        m_waveGoal.fill(0);
+        m_waveAge = 1;
+    } else if (m_waveAge > 0.24) {
+        m_waveAge = 0;
+        for (int pass = 0; pass < 6; ++pass) {
+            const Spectrum::Wave before = shape;
+            for (size_t i = 0; i < shape.size(); ++i)
+                shape[i] = (before[i ? i - 1 : 0] + 2 * before[i] + before[std::min(i + 1, shape.size() - 1)]) / 4;
+        }
+        for (size_t i = 0; i < shape.size(); ++i)
+            m_waveGoal[i] = shape[i] / m_waveTop;
+    }
+    for (size_t i = 0; i < m_wave.size(); ++i) {
+        m_waveMid[i] += (m_waveGoal[i] - m_waveMid[i]) * toward(seconds, 0.13);
+        m_wave[i] += (m_waveMid[i] - m_wave[i]) * toward(seconds, 0.13);
+    }
     for (size_t i = 0; i < m_haze.size(); ++i) {
         float most = 0;
         for (size_t k = i * 4; k < i * 4 + 4; ++k)
             most = std::max(most, std::abs(m_wave[k]));
-        m_haze[i] = std::max(most, m_haze[i] * (1 - toward(seconds, 0.18)));
+        m_haze[i] += (most - m_haze[i]) * toward(seconds, most > m_haze[i] ? 0.15 : 0.6);
         rest = std::max(rest, m_haze[i]);
     }
     launch(seconds, playing);

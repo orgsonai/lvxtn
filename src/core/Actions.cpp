@@ -176,6 +176,7 @@ QList<Actions::Action> Actions::defaults()
         {text("playlist.remove"), tr("選んだ曲を外す"), Music, {key(Qt::Key_Delete)}},
         {text("playlist.findMissing"), tr("見つからない曲を探す"), Music, {}},
 
+        {text("song.toggle"), tr("再生 / 一時停止（音楽のタブ）"), Song, {left}},
         {text("video.toggle"), tr("動画を再生 / 一時停止"), Video, {left}},
         {text("video.back"), tr("戻る（スキップ 1）"), Video, {key(Qt::Key_Left)}},
         {text("video.forward"), tr("進む（スキップ 1）"), Video, {key(Qt::Key_Right)}},
