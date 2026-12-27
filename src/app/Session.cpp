@@ -316,10 +316,10 @@ void Session::open(const QString &path, bool inNewTab)
             newTab();
         put(path, kind);
         Tab &now = m_tabs[m_current];
-        now.hold = false;
+        now.hold = m_hold;
         openedOutside(path, kind);
         changedStage();
-        emit loadVideo(now.id, now.path, false);
+        emit loadVideo(now.id, now.path, m_hold);
         return;
     }
     const QFileInfo info(path);
@@ -368,12 +368,12 @@ void Session::open(const QString &path, bool inNewTab)
     put(absolute, kind);
     Tab &now = m_tabs[m_current];
     now.playlist = list;
-    now.hold = false;
+    now.hold = m_hold && isVideo(now);
     openedOutside(absolute, kind);
     changedStage();
     if (isVideo(now)) {
         // 音があるかは、読み込んでから分かる。ルールはその時に使う
-        emit loadVideo(now.id, now.path, false);
+        emit loadVideo(now.id, now.path, m_hold);
     } else {
         Event event;
         event.kind = list ? Event::OpenPlaylist : Event::OpenImage;
@@ -898,6 +898,122 @@ void Session::detach()
     activate(partner >= 0 ? partner : besideRow(m_current));
     touchTab(rowOf(now.id)); // ここで画面が移る
     emit dataChanged(index(0), index(count() - 1), {SplitRole, AreaRole, FirstRole, LastRole});
+}
+
+QString Session::pack(int id, const QVariantMap &extra)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return {};
+    const Tab &tab = m_tabs[row];
+    if (tab.playlist)
+        tab.playlist->flush(); // 向こうは、ファイルから読む
+    m_photo.flush();
+    QJsonObject all = QJsonObject::fromVariantMap(extra);
+    all.insert(QLatin1String("path"), tab.playlist ? tab.playlist->file() : tab.path);
+    all.insert(QLatin1String("folder"), tab.folder);
+    if (row != musicRow())
+        return QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
+
+    // 音楽のタブ。今の曲と、その後に続く並びも渡す
+    all.insert(QLatin1String("playing"), m_state.musicPlaying);
+    if (tab.playlist) {
+        all.insert(QLatin1String("row"), m_source->current());
+        return QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
+    }
+    QJsonArray songs;
+    const auto add = [&songs](const auto &song) {
+        songs.append(QJsonObject{{QLatin1String("path"), song.path}, {QLatin1String("title"), song.title},
+                                 {QLatin1String("duration"), song.duration}, {QLatin1String("start"), song.start},
+                                 {QLatin1String("end"), song.end}, {QLatin1String("artist"), song.artist},
+                                 {QLatin1String("album"), song.album}, {QLatin1String("track"), song.track}});
+    };
+    int now = -1;
+    if (m_source) {
+        for (const PlaylistModel::Entry &entry : m_source->entries())
+            add(entry);
+        now = m_source->current();
+    } else {
+        for (const M3u::Entry &entry : m_queue)
+            add(entry);
+        now = int(queued(m_now.key()));
+    }
+    if (now < 0) { // 並びから外した曲を、まだ鳴らしている
+        songs = {};
+        add(m_now);
+        now = 0;
+    }
+    all.insert(QLatin1String("songs"), songs);
+    all.insert(QLatin1String("row"), now);
+    return QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact));
+}
+
+int Session::unpack(const QString &packed)
+{
+    const QJsonObject all = QJsonDocument::fromJson(packed.toUtf8()).object();
+    if (all.isEmpty())
+        return 0;
+    const QString path = all.value(QLatin1String("path")).toString();
+    const bool playing = all.value(QLatin1String("playing")).toBool(true);
+    const int row = all.value(QLatin1String("row")).toInt(-1);
+    const bool fresh = !m_tabs[m_current].path.isEmpty();
+    const double from = all.value(QLatin1String("position")).toDouble(-1);
+    if (path.isEmpty()) {
+        if (fresh)
+            newTab();
+        showFolder(all.value(QLatin1String("folder")).toString());
+        return currentId();
+    }
+    m_from = from;
+    m_hold = !playing;
+    QList<M3u::Entry> songs;
+    for (const QJsonValue &value : all.value(QLatin1String("songs")).toArray()) {
+        const QJsonObject song = value.toObject();
+        const auto text = [&song](const char *key) { return song.value(QLatin1String(key)).toString(); };
+        const auto number = [&song](const char *key) { return song.value(QLatin1String(key)).toDouble(); };
+        songs << M3u::Entry{text("path"), text("title"), number("duration"), number("start"), number("end"),
+                            text("artist"), text("album"), int(number("track"))};
+    }
+    bool music = false;
+    if (row >= 0 && row < songs.size() && Remote::there(songs[row].path)) {
+        setMessage({});
+        openSong(songs[row], songs);
+        music = true;
+    } else {
+        open(path, fresh);
+        if (m_tabs[m_current].playlist && m_tabs[m_current].playlist->file() == path && row >= 0) {
+            playRow(row);
+            music = true;
+        }
+    }
+    m_from = -1;
+    m_hold = false;
+    if (music && !playing && m_state.musicPlaying)
+        toggleMusic();
+    const Tab &now = m_tabs[m_current];
+    return (now.playlist ? now.playlist->file() : now.path) == path ? now.id : 0;
+}
+
+void Session::letGo(int id)
+{
+    const int row = rowOf(id);
+    if (row < 0)
+        return;
+    const Tab gone = m_tabs[row];
+    const bool playing = row == m_current ? m_state.videoPlaying : gone.playing;
+    if (isVideo(gone) && gone.hasSound && playing)
+        m_state.musicHeld = false; // 続きは向こうで鳴っている。重ねて鳴らさない
+    close(row);
+    if (!m_closed.isEmpty() && m_closed.last().id == id)
+        m_closed.removeLast(); // 閉じたのではないので、戻す相手にしない
+    // 向こうで変えたものを、こちらの古い中身で上書きしないように、次に開く時は読み直す
+    PlaylistModel *list = gone.playlist;
+    if (!list || list == m_list || list == m_source || list == m_shownList || list == m_listed || list == m_joined
+        || list->encoder()->running() || std::any_of(m_tabs.cbegin(), m_tabs.cend(), [list](const Tab &tab) { return tab.playlist == list; })
+        || std::any_of(m_closed.cbegin(), m_closed.cend(), [list](const Tab &tab) { return tab.playlist == list; }))
+        return;
+    m_playlists.removeOne(list);
+    list->deleteLater();
 }
 
 void Session::attach(int id)
@@ -1426,7 +1542,7 @@ double Session::currentGain() const
 
 void Session::sendStart()
 {
-    emit startMusic(m_now.path, currentGain(), m_now.start, m_now.end);
+    emit startMusic(m_now.path, currentGain(), m_now.start, m_now.end, std::max(0.0, m_from));
 }
 
 void Session::startCurrentMusic(bool byUser, bool go)
@@ -2334,6 +2450,8 @@ void Session::watched(const QString &path, double position, double duration)
 
 double Session::resumeAt(const QString &path) const
 {
+    if (m_from >= 0)
+        return m_from;
     return enabled("video.resume") ? m_watched.at(Remote::steady(path)) : 0;
 }
 

@@ -25,6 +25,11 @@ SectionBook::SectionBook(const QString &file, QObject *parent)
     , m_file(file)
 {
     m_pool.setLimit(1);
+    load();
+}
+
+void SectionBook::load()
+{
     QFile in(m_file);
     if (in.open(QIODevice::ReadOnly))
         m_entries = QJsonDocument::fromJson(in.readAll()).object();
@@ -103,6 +108,7 @@ void SectionBook::finish(const QString &path)
 
 void SectionBook::change(const QString &path, const QString &key, const QJsonValue &value)
 {
+    load(); // 別の窓（別に動いている lvxtn）が足した分を消さない
     QJsonObject entry = m_entries.value(path).toObject();
     entry.insert(key, value); // Undefined なら消える
     if (entry.isEmpty())

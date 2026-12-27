@@ -532,6 +532,82 @@ private slots:
         QCOMPARE(asked().size(), 1); // 見えている動画は、止めた状態で読む
     }
 
+    // 別に動いている lvxtn へ、タブを渡す
+    void tabMovesToAnotherApp()
+    {
+        openFile(QStringLiteral("a.jpg"));
+        openFile(QStringLiteral("1.mp3"));
+        openFile(QStringLiteral("v.mp4"), true);
+        const int movie = m_session->currentId();
+        m_session->videoLoaded(movie, true);
+        QVERIFY(!m_session->musicPlaying());
+        const QString sent = m_session->pack(movie, {{QStringLiteral("position"), 42.5}, {QStringLiteral("playing"), true}});
+        const int music = m_session->musicId();
+        asked();
+        m_session->letGo(movie);
+        QCOMPARE(m_session->count(), 2);
+        QVERIFY(!m_session->musicPlaying()); // 向こうで続きが鳴っている
+        QVERIFY(!asked().contains(QStringLiteral("resume")));
+        m_session->reopen(); // 閉じたのではない
+        QCOMPARE(m_session->count(), 2);
+
+        m_session->showMusic();
+        m_session->toggleMusic();
+        m_session->playSongs({at(QStringLiteral("2.mp3")), at(QStringLiteral("10.mp3"))}, at(QStringLiteral("2.mp3")));
+        const QString song = m_session->pack(music, {{QStringLiteral("position"), 7.0}});
+        m_session->letGo(music);
+        QVERIFY(!m_session->hasMusic());
+
+        start(); // ここから、受け取る側
+        double from = -1, began = -1;
+        connect(m_session.get(), &Session::startMusic, this, [&](const QString &, double, double, double, double at) { from = at; });
+        connect(m_session.get(), &Session::loadVideo, this, [&](int, const QString &path, bool) { began = m_session->resumeAt(path); });
+        asked();
+        const int id = m_session->unpack(sent);
+        QVERIFY(id != 0);
+        QCOMPARE(m_session->count(), 1); // 空のタブに入る
+        QCOMPARE(m_session->path(), at(QStringLiteral("v.mp4")));
+        QCOMPARE(began, 42.5);
+        QCOMPARE(m_session->resumeAt(at(QStringLiteral("v.mp4"))), 0.0); // その時だけ
+        m_session->videoLoaded(id, true);
+        QVERIFY(m_session->unpack(song) != 0);
+        QCOMPARE(m_session->count(), 2);
+        QCOMPARE(m_session->kind(), QStringLiteral("audio"));
+        QVERIFY(m_session->musicPlaying());
+        QCOMPARE(from, 7.0);
+        m_session->stepMusic(1); // 並びも付いて来る
+        QVERIFY(m_session->path().endsWith(QStringLiteral("10.mp3")));
+        QCOMPARE(from, 0.0);
+        QCOMPARE(m_session->unpack(QStringLiteral("おかしなもの")), 0);
+        QCOMPARE(m_session->unpack(QStringLiteral("{\"path\":\"/無い.mp4\"}")), 0);
+    }
+
+    void stoppedTabMovesStopped()
+    {
+        openFile(QStringLiteral("v.mp4"));
+        const QString movie = m_session->pack(m_session->currentId(), {{QStringLiteral("playing"), false}});
+        const QString file = m_session->createKept(QStringLiteral("並び"), {at(QStringLiteral("1.mp3")), at(QStringLiteral("2.mp3"))});
+        m_session->open(file, true);
+        m_session->playRow(1);
+        m_session->toggleMusic();
+        const int list = m_session->currentId();
+        const QString kept = m_session->pack(list, {{QStringLiteral("position"), 3.0}});
+        m_session->letGo(list);
+        QCOMPARE(m_session->path(), at(QStringLiteral("v.mp4")));
+
+        start();
+        asked();
+        const int id = m_session->unpack(movie);
+        QCOMPARE(asked(), QStringList{QStringLiteral("load%1 paused").arg(id)});
+        m_session->videoLoaded(id, true);
+        QVERIFY(!asked().contains(QStringLiteral("play%1").arg(id)));
+        QVERIFY(m_session->unpack(kept) != 0);
+        QCOMPARE(m_session->kind(), QStringLiteral("playlist"));
+        QVERIFY(m_session->hasMusic());
+        QVERIFY(!m_session->musicPlaying());
+        QCOMPARE(m_session->musicId(), m_session->currentId());
+    }
+
     void apartPictureTurnsPages()
     {
         m_session->detach(); // 空のタブ

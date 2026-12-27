@@ -152,6 +152,7 @@ public:
     Q_INVOKABLE void alignToSelected();
     Q_INVOKABLE void measure();
     void saveNow();
+    void flush(); // 待っている保存があれば、今書く
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;

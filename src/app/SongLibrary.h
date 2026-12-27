@@ -104,6 +104,7 @@ private:
     void found(const Found &now);
     void readNext();
     void show();
+    void readFolders(); // 別の窓（別に動いている lvxtn）が変えたかもしれない
     void save();
 
     QString m_file;

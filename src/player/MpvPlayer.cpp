@@ -181,7 +181,7 @@ void MpvPlayer::sendVolume(MpvCore &core, double part)
     mpv_set_property_async(core.handle(), 0, "volume", MPV_FORMAT_DOUBLE, &value);
 }
 
-void MpvPlayer::openPart(const QString &path, double gain, double start, double end)
+void MpvPlayer::openPart(const QString &path, double gain, double start, double end, double from)
 {
     if (!m_core)
         return;
@@ -191,7 +191,7 @@ void MpvPlayer::openPart(const QString &path, double gain, double start, double 
     const QString file = Remote::direct(path) ? path : QFileInfo(path).absoluteFilePath();
     const bool playing = m_advancedTo == file;
     m_wanted = part;
-    openPath(path, false, gain);
+    openPath(path, false, gain, from);
     m_wanted = {};
     if (playing)
         updateTimes();
@@ -282,7 +282,7 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     // 音量はファイルごとの設定として渡す。鳴っている曲の音量は、替わる瞬間まで動かない
     m_part = m_wanted;
     updateTimes();
-    const Part range = start > 0 ? Part{start, 0} : m_part;
+    const Part range = start > 0 ? Part{m_part.start + start, m_part.end} : m_part;
     command({"loadfile", nameFor(target), "replace", "-1", fileOptions(gain, range.start, range.end) + remoteOptions(target)});
 }
 

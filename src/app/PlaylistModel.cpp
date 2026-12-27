@@ -752,6 +752,12 @@ void PlaylistModel::edited()
     emit contentChanged();
 }
 
+void PlaylistModel::flush()
+{
+    if (m_save.isActive())
+        saveNow();
+}
+
 void PlaylistModel::saveNow()
 {
     m_save.stop();

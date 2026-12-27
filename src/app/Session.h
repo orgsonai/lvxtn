@@ -163,6 +163,7 @@ public:
     bool barIsVideo() const;
     bool keysAreVideo() const;
     Q_INVOKABLE void showMusic(); // 音楽のタブへ移る
+    Q_INVOKABLE int musicId() const { return musicRow() < 0 ? 0 : m_tabs[musicRow()].id; }
     QString message() const { return m_message; }
     int converting() const;
     QString playlistHome() const { return m_home; }
@@ -210,6 +211,10 @@ public:
     Q_INVOKABLE void detach(); // 今のタブを別の窓へ
     Q_INVOKABLE void attach(int id); // タブへ戻して、今のタブにする
     Q_INVOKABLE void closeApart(int id) { close(rowOf(id)); }
+    // 別に動いている lvxtn の窓との、タブの受け渡し。extra は画面側だけが知っていること（再生位置など）
+    Q_INVOKABLE QString pack(int id, const QVariantMap &extra = {});
+    Q_INVOKABLE int unpack(const QString &packed); // 開いたタブの番号。開けなければ 0
+    Q_INVOKABLE void letGo(int id); // 向こうで開いた。こちらからは無くす
     Q_INVOKABLE void toggleApart(int id); // 別の窓の動画を再生・一時停止
     Q_INVOKABLE void stepApart(int id, int step); // 別の窓の画像を、同じフォルダの前後へ
 
@@ -291,7 +296,8 @@ signals:
     void pauseVideo(int id);
     void restVideo(int id); // しばらく見ていない。メモリを空ける
     // start と end は、ファイルの一部だけを鳴らす時の範囲（秒）。end が 0 なら最後まで
-    void startMusic(const QString &path, double gain, double start, double end);
+    // from は、その曲の途中から始める時の秒
+    void startMusic(const QString &path, double gain, double start, double end, double from);
     // この曲が終わったら、間をあけずに続ける曲。空なら無し
     void queueMusic(const QString &path, double gain, double start, double end);
     void resumeMusic();
@@ -442,5 +448,7 @@ private:
     QList<PlaylistModel *> m_playlists; // 一度開いたもの。閉じても、鳴らす・変換するために残す
     QString m_message;
     QTimer m_save;
+    double m_from = -1;  // 受け取ったタブを開いている間の、始める位置。負なら無し
+    bool m_hold = false; // 受け取った動画は、止まっていた
     bool m_restored = false;
 };

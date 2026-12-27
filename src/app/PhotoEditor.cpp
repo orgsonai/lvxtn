@@ -87,6 +87,7 @@ void PhotoEditor::open(const QString &path, int rotation, bool flipH, bool flipV
     edit.flipH = edit.turns % 2 ? flipV : flipH;
     edit.flipV = edit.turns % 2 ? flipH : flipV;
     edit.color = color;
+    refresh();
     const QJsonObject record = m_book.value(m_path).toObject();
     // 前の編集の後に、ほかのアプリで書き換えられていたら使わない
     if (record.value(QStringLiteral("stamp")).toDouble() == stamp(file)
@@ -578,12 +579,28 @@ void PhotoEditor::keep()
             record.insert(QStringLiteral("original"), m_original);
         m_book.insert(m_path, record);
     }
+    m_dirty.insert(m_path);
     m_later.start();
+}
+
+// 今のファイルに、自分が変えた画像の分だけを重ねる。別の窓（別に動いている lvxtn）が書いた分は消さない
+void PhotoEditor::refresh()
+{
+    QJsonObject saved = QJsonDocument::fromJson(PhotoFile::readAll(m_folder + QStringLiteral("/edits.json"))).object();
+    for (const QString &path : std::as_const(m_dirty)) {
+        if (m_book.contains(path))
+            saved.insert(path, m_book.value(path));
+        else
+            saved.remove(path);
+    }
+    m_book = saved;
 }
 
 void PhotoEditor::write()
 {
     m_later.stop();
+    refresh();
+    m_dirty.clear();
     // 増えすぎたら古いものから。控えのあるものは、元に戻せなくなるので消さない
     while (m_book.size() > kRecords) {
         QString oldest;
@@ -749,6 +766,7 @@ void PhotoEditor::start(const QVariantMap &options, const QString &target, bool 
                     record.insert(QStringLiteral("stamp"), stamp(now));
                     record.insert(QStringLiteral("bytes"), double(now.size()));
                     self->m_book.insert(path, record);
+                    self->m_dirty.insert(path);
                 }
                 self->write();
             }

@@ -78,6 +78,11 @@ public:
     bool untouched() const { return m_edit.empty(); }
     bool overwritten() const { return !m_original.isEmpty(); }
     bool canOverwrite() const;
+    void flush() // 待っている記録があれば、今書く
+    {
+        if (m_later.isActive())
+            write();
+    }
     double tilt() const { return m_edit.tilt; }
     void setTilt(double degrees);
     int longSide() const { return m_edit.longSide; }
@@ -120,6 +125,7 @@ private:
     void remember(const char *key); // 変える前に呼ぶ。続けて同じものを動かした分は 1 回にまとめる
     void apply(const PhotoEdit &edit);
     void keep(); // 記録を書き出す予約
+    void refresh();
     void write();
     void start(const QVariantMap &options, const QString &target, bool replace);
     QString formatFor(const QVariantMap &options) const;
@@ -130,6 +136,7 @@ private:
 
     QString m_folder;
     QJsonObject m_book;
+    QSet<QString> m_dirty; // まだ書いていない画像
     QTimer m_later;
 
     QString m_path;

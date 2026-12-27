@@ -72,19 +72,15 @@ Rectangle {
                 onOverChanged: strip.overId = over
                 onActiveChanged: {
                     if (active) {
-                        strip.carriedKind = tab.kind
                         strip.carried = tab.tabId
                         return
                     }
+                    if (strip.pulling) // 列の外へ出た。続きは Main が受け持つ
+                        return
                     const id = strip.carried
                     const target = over
                     over = 0
                     strip.carried = 0
-                    if (strip.pulling) {
-                        strip.landed(id)
-                        strip.pulling = false
-                        return
-                    }
                     if (target !== 0)
                         strip.session.splitTabs(id, target, 1)
                     else
@@ -92,12 +88,14 @@ Rectangle {
                     strip.session.activateId(id)
                 }
                 onCentroidChanged: {
-                    if (!active)
+                    if (!active || strip.pulling)
                         return
-                    strip.pulling = centroid.position.y > tab.height * 1.5
-                    if (strip.pulling) {
+                    const at = centroid.scenePosition
+                    const y = centroid.position.y
+                    if (y > tab.height * 1.5 || y < -tab.height / 2 || at.x < 0 || at.x > strip.Window.width) {
                         over = 0
-                        strip.carriedAt(centroid.scenePosition)
+                        strip.pulling = true
+                        Qt.callLater(strip.pull, drag, tab.title)
                         return
                     }
                     const x = tab.mapToItem(list.contentItem, centroid.position.x, 1).x
@@ -192,13 +190,24 @@ Rectangle {
         }
     }
 
+    // その横の位置にあるタブの番号。無ければ -1
+    function rowAt(x: real): int {
+        return list.indexAt(x + list.contentX, 1)
+    }
+
     // 引いているタブ
     property int carried: 0
-    property string carriedKind: ""
     property bool pulling: false // 列の外まで引き出している
     property int overId: 0       // 重ねている相手
-    signal carriedAt(point at)   // 窓の中での位置
-    signal landed(int id)
+    signal pulled(int id, string title) // 列の外へ出た。離すまで戻らない
+    // ここから先は、ほかの窓へも持って行けるように、デスクトップの「引いて落とす」に任せる
+    function pull(handler: DragHandler, title: string) {
+        handler.enabled = false // 押したままの続きを、こちらで受けないように
+        pulled(carried, title)
+        carried = 0
+        pulling = false
+        handler.enabled = true
+    }
     Rectangle {
         visible: strip.overId !== 0
         y: strip.height + 8

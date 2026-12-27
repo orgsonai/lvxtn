@@ -274,6 +274,23 @@ SongLibrary::~SongLibrary()
         save(); // 途中まで読んだ分も残す
 }
 
+void SongLibrary::readFolders()
+{
+    QFile in(m_file);
+    if (!in.open(QIODevice::ReadOnly))
+        return;
+    const QJsonValue saved = QJsonDocument::fromJson(in.readAll()).object().value(QLatin1String("folders"));
+    if (!saved.isArray())
+        return;
+    QStringList folders;
+    for (const QJsonValue &folder : saved.toArray())
+        folders << folder.toString();
+    if (folders == m_folders)
+        return;
+    m_folders = folders;
+    emit foldersChanged();
+}
+
 void SongLibrary::save()
 {
     QJsonArray songs;
@@ -297,6 +314,7 @@ void SongLibrary::save()
 void SongLibrary::addFolder(const QUrl &folder)
 {
     const QString path = QDir::cleanPath(folder.toLocalFile());
+    readFolders();
     if (path.isEmpty() || !QFileInfo(path).isDir() || m_folders.contains(path))
         return;
     m_folders << path;
@@ -308,6 +326,7 @@ void SongLibrary::addFolder(const QUrl &folder)
 
 void SongLibrary::removeFolder(const QString &folder)
 {
+    readFolders();
     if (!m_folders.removeOne(folder))
         return;
     m_songs.removeIf([this](const Song &song) {
@@ -453,12 +472,14 @@ void SongLibrary::readNext()
                            --m_left;
                        }
                        if (m_left == 0)
+                           readFolders();
                            save();
                        if (!m_later.isActive())
                            m_later.start();
                    });
     }
     if (m_left == 0)
+        readFolders();
         save();
     show();
     emit songsChanged();

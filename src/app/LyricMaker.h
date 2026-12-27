@@ -112,6 +112,7 @@ private:
 
     QString m_file;
     QJsonObject m_drafts;
+    QSet<QString> m_dirty; // まだ書いていない曲
     QTimer m_later;
     QString m_path;
     int m_stage = 0;

@@ -65,6 +65,15 @@ bool OneWindow::claim(const QStringList &paths)
     return bus.call(call, QDBus::Block, 3000).type() == QDBusMessage::ErrorMessage;
 }
 
+void OneWindow::queue()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return;
+    bus.registerObject(kPath, this, QDBusConnection::ExportScriptableSlots);
+    bus.interface()->registerService(kService, QDBusConnectionInterface::QueueService);
+}
+
 void OneWindow::takeToken(const QVariantMap &platformData)
 {
     const QString token = platformData.value(QStringLiteral("activation-token")).toString();

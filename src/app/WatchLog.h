@@ -14,8 +14,9 @@ public:
     void clear();
 
 private:
-    void save();
+    // 別の窓（別に動いている lvxtn）も書くので、手元に持たず、毎回読む
+    QJsonObject read() const;
+    void write(const QJsonObject &entries);
 
     QString m_file;
-    QJsonObject m_entries;
 };

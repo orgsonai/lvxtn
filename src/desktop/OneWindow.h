@@ -16,6 +16,9 @@ public:
     // 名乗れたら真。もう動いているものがあれば、そちらへ渡して偽
     bool claim(const QStringList &paths);
 
+    // もう動いていても、別の窓として動く。先のものが終わったら、窓口を引き継ぐ
+    void queue();
+
     static QStringList absolute(const QStringList &arguments); // 起動した場所からの書き方と file:// を直す
 
 public slots:

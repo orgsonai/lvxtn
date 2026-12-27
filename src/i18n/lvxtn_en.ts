@@ -2503,8 +2503,16 @@
         <translation>Reading the picture</translation>
     </message>
     <message>
-        <source>離すと、別の窓になります</source>
-        <translation>Release to open in its own window</translation>
+        <source>離すと、この窓のタブになります</source>
+        <translation>Release to make it a tab in this window</translation>
+    </message>
+    <message>
+        <source>離すと、新しい窓で開きます</source>
+        <translation>Release to open it in a new window</translation>
+    </message>
+    <message>
+        <source>外で離すと新しい窓で開き、別の LVXTN に入れるとそちらへ移ります</source>
+        <translation>Release outside to open it in a new window, or drop it into another LVXTN window to move it there</translation>
     </message>
     <message>
         <source>離すと、ここに並べます</source>

@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include <QTimer>
 #include <QVariantMap>
 
@@ -30,9 +31,11 @@ signals:
     void namesChanged();
 
 private:
+    QJsonObject read() const;
     void write();
 
     QString m_file;
     QJsonObject m_entries; // {names: {名前: 色}, files: {場所: 色}}
+    QSet<std::pair<QString, QString>> m_dirty; // まだ書いていない所
     QTimer m_later;        // つまみを動かしている間、何度も書かない
 };

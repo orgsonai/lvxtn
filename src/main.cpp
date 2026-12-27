@@ -11,6 +11,7 @@
 #include "Session.h"
 #include "Shares.h"
 #include "SmbStream.h"
+#include "TabCarrier.h"
 #include "ThumbProvider.h"
 
 #include <QCommandLineParser>
@@ -100,10 +101,17 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("file"), QCoreApplication::translate("main", "動画・音楽・画像・プレイリスト・フォルダ・DVD"), QStringLiteral("[file...]"));
+    // 窓の外へ出したタブを開く時に、自分で自分を起動する。中身は一時ファイルで渡す
+    QCommandLineOption tabOption(QStringLiteral("tab"), {}, QStringLiteral("file"));
+    tabOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(tabOption);
     parser.process(app);
     const QStringList paths = OneWindow::absolute(parser.positionalArguments());
     OneWindow one;
-    if (!one.claim(paths))
+    const bool carried = parser.isSet(tabOption);
+    if (carried)
+        one.queue();
+    else if (!one.claim(paths))
         return 0; // もう動いている方で開いた
 
     qmlRegisterType<Actions>("Lvxtn.Core", 1, 0, "Actions");
@@ -125,7 +133,9 @@ int main(int argc, char *argv[])
     engine.addImageProvider(QStringLiteral("better"), new BetterProvider);
     engine.addImageProvider(QStringLiteral("frame"), new FrameProvider);
     engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);
-    engine.setInitialProperties({{QStringLiteral("startPaths"), paths}});
+    engine.setInitialProperties({{QStringLiteral("startPaths"), paths},
+                                 {QStringLiteral("startTab"), carried ? TabCarrier::take(parser.value(tabOption)) : QString()},
+                                 {QStringLiteral("carried"), carried}});
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule("Lvxtn", "Main");

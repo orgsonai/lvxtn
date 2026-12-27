@@ -96,6 +96,7 @@ qt_add_qml_module(lvxtn
         src/desktop/Awake.cpp src/desktop/Awake.h
         src/desktop/Mpris.cpp src/desktop/Mpris.h
         src/desktop/OneWindow.cpp src/desktop/OneWindow.h
+        src/desktop/TabCarrier.cpp src/desktop/TabCarrier.h
         src/desktop/Shares.cpp src/desktop/Shares.h
         src/desktop/NasLogin.cpp src/desktop/NasLogin.h
     QML_FILES

@@ -6,6 +6,8 @@
 #include <QJsonDocument>
 #include <QSaveFile>
 
+#include <utility>
+
 namespace {
 const QString kNames = QStringLiteral("names");
 const QString kFiles = QStringLiteral("files");
@@ -15,12 +17,16 @@ ColorBook::ColorBook(const QString &file, QObject *parent)
     : QObject(parent)
     , m_file(file)
 {
-    QFile in(m_file);
-    if (in.open(QIODevice::ReadOnly))
-        m_entries = QJsonDocument::fromJson(in.readAll()).object();
+    m_entries = read();
     m_later.setSingleShot(true);
     m_later.setInterval(1000);
     connect(&m_later, &QTimer::timeout, this, &ColorBook::write);
+}
+
+QJsonObject ColorBook::read() const
+{
+    QFile in(m_file);
+    return in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.readAll()).object() : QJsonObject();
 }
 
 ColorBook::~ColorBook()
@@ -58,6 +64,7 @@ void ColorBook::save(const QString &name, const QVariantMap &values)
     QJsonObject all = m_entries.value(kNames).toObject();
     all.insert(clean, QJsonObject::fromVariantMap(values));
     m_entries.insert(kNames, all);
+    m_dirty.insert({kNames, clean});
     write();
     emit namesChanged();
 }
@@ -67,6 +74,7 @@ void ColorBook::remove(const QString &name)
     QJsonObject all = m_entries.value(kNames).toObject();
     all.remove(name);
     m_entries.insert(kNames, all);
+    m_dirty.insert({kNames, name});
     write();
     emit namesChanged();
 }
@@ -87,12 +95,25 @@ void ColorBook::keep(const QString &path, const QVariantMap &values)
     else
         all.insert(path, wanted);
     m_entries.insert(kFiles, all);
+    m_dirty.insert({kFiles, path});
     m_later.start();
 }
 
 void ColorBook::write()
 {
     m_later.stop();
+    // 自分が変えた分だけを、今のファイルへ入れる。別の窓（別に動いている lvxtn）が書いた分は消さない
+    QJsonObject saved = read();
+    for (const auto &[part, key] : std::exchange(m_dirty, {})) {
+        QJsonObject all = saved.value(part).toObject();
+        const QJsonValue value = m_entries.value(part).toObject().value(key);
+        if (value.isUndefined())
+            all.remove(key);
+        else
+            all.insert(key, value);
+        saved.insert(part, all);
+    }
+    m_entries = saved;
     QDir().mkpath(QFileInfo(m_file).absolutePath());
     QSaveFile out(m_file);
     if (out.open(QIODevice::WriteOnly)) {

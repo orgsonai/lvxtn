@@ -10,6 +10,23 @@ class ColorBookTest : public QObject
     Q_OBJECT
 
 private slots:
+    void twoAppsKeepBoth()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("c.json"));
+        const QVariantMap dark{{QStringLiteral("brightness"), -10.0}};
+        {
+            ColorBook one(file), two(file);
+            one.save(QStringLiteral("暗い"), dark);
+            two.save(QStringLiteral("別の"), dark);
+            one.keep(QStringLiteral("/a.png"), dark);
+            two.remove(QStringLiteral("別の"));
+        }
+        const ColorBook now(file);
+        QCOMPARE(now.names(), QStringList{QStringLiteral("暗い")});
+        QCOMPARE(now.of(QStringLiteral("/a.png")), dark);
+    }
+
     void remembers()
     {
         QTemporaryDir dir;

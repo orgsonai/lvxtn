@@ -103,7 +103,7 @@ public:
     // 終わったら間をあけずに続けるもの。空なら取り消す。続いた時は advanced を出す
     Q_INVOKABLE void queuePath(const QString &path, double gain = 0, double start = 0, double end = 0);
     // ファイルの一部だけを、1 曲として鳴らす。位置と長さは、その曲の頭から数える。end が 0 なら最後まで
-    Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end);
+    Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end, double from = 0);
     Q_INVOKABLE void setGain(double gain);
     // 終わりの何秒を、次の曲と重ねるか。その時が来ると overlapDue が出る。
     // 重ねてよければ overlapNext を呼んでから、次の曲を開く

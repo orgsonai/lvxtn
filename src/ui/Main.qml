@@ -10,6 +10,8 @@ ApplicationWindow {
     id: window
 
     property var startPaths: []
+    property string startTab: "" // 別の窓から出て来たタブ
+    property bool carried: false // 別の窓のタブから生まれた。前のタブを戻したり、覚えたりしない
     property real volume: 100
     property bool muted: false // 起動し直すと戻る。音が出ない理由が分からなくならないように
     readonly property real loudness: muted ? 0 : volume
@@ -620,6 +622,110 @@ ApplicationWindow {
             canvas.panBy(distance)
     }
 
+    // タブを窓の外や、別の lvxtn の窓へ運ぶ
+    function viewOf(id: int): var {
+        for (let i = 0; i < views.count; ++i) {
+            const view = views.itemAt(i)
+            if (view?.["tabId"] === id) // qmllint disable missing-property
+                return view
+        }
+        return null
+    }
+    function packTab(id: int): string {
+        const view = viewOf(id)
+        const film = view?.["movie"] // qmllint disable missing-property
+        const extra = { color: view?.["tint"].values ?? {} } // qmllint disable missing-property
+        if (film?.loaded && !film.disc) {
+            extra.position = film.ended ? 0 : film.position
+            extra.playing = !film.paused && !film.ended
+            extra.speed = film.speed
+            extra.aspect = view["aspect"] // qmllint disable missing-property
+        } else if (id === core.musicId()) {
+            extra.position = music.position
+        }
+        return core.pack(id, extra)
+    }
+    function takeTab(packed: string): bool {
+        const id = core.unpack(packed)
+        if (id === 0)
+            return false
+        const view = viewOf(id)
+        if (view && ["video", "image"].includes(core.kind)) {
+            view["brought"] = JSON.parse(packed) // qmllint disable missing-property
+            if (String(view["lookedAt"]) !== "") // 画像が、もう出ている // qmllint disable missing-property
+                view["nextFile"]() // qmllint disable missing-property
+        }
+        return true
+    }
+    function carryOut(id: int, title: string) {
+        tabDrop.landed = false
+        tabDrop.choice = null
+        tabDrop.last = Qt.point(-1, -1)
+        carrier.asked = false
+        carrier.id = id
+        const taken = carrier.carry(title, { ground: Theme.surface, ink: Theme.ink, line: Theme.line, size: Theme.textSize })
+        carrier.id = 0
+        const to = tabDrop.choice
+        const here = tabDrop.landed
+        tabs.aim = null
+        if ((here && !to) || (!here && !taken && tabDrop.cancelled())) // 何も起きない所か、Esc でやめた
+            return
+        if (to?.target !== undefined) {
+            core.splitTabs(id, to.target, to.side)
+            core.activateId(id)
+            return
+        }
+        if (to?.row !== undefined) {
+            core.activateId(id)
+            window.placeTab(to.row)
+            return
+        }
+        if (here || !taken) {
+            if (views.count > 1 && carrier.launch(packTab(id)))
+                core.letGo(id)
+        } else if (carrier.asked) {
+            handOver(id)
+        } else { // X11 では、相手が中身を読む前にここへ来る。読むまで、こちらのものを無くさない
+            carrier.late = id
+            lateWait.interval = 3000
+            lateWait.restart()
+        }
+    }
+    function handOver(id: int) {
+        const last = views.count === 1
+        core.letGo(id)
+        if (last)
+            close() // 最後の 1 つが、別の窓へ移った
+    }
+    Timer {
+        id: lateWait
+        onTriggered: {
+            const id = carrier.late
+            carrier.late = 0
+            if (carrier.asked) // 読まれなければ、タブはこちらに残す
+                window.handOver(id)
+        }
+    }
+    function placeTab(row: int) { // 今のタブを、列のその場所へ
+        if (row >= 0)
+            core.moveTab(core.current, row)
+        core.gather(core.currentId)
+    }
+    TabCarrier {
+        id: carrier
+        property int id: 0 // 引いているタブ。ほかの窓のものなら 0
+        property int late: 0 // 離した後で、読まれるのを待っているタブ
+        property bool asked: false
+        onWanted: {
+            packed = window.packTab(id || late)
+            asked = true
+            if (late) {
+                lateWait.interval = 200 // 送り終わるまで
+                lateWait.restart()
+            }
+        }
+    }
+
     // ほかのアプリから頼まれた。空なら、窓を前に出すだけ
     function openOutside(paths) {
         if (paths.length > 0)
@@ -733,7 +839,10 @@ ApplicationWindow {
         keymap.applyChanges(core.preferences.bindings())
         if (prefs["sound.device"] !== "auto")
             readOutputs()
-        core.restore(startPaths)
+        if (carried)
+            takeTab(startTab)
+        else
+            core.restore(startPaths)
         findMovie()
     }
     onClosing: close => {
@@ -795,7 +904,7 @@ ApplicationWindow {
 
     Session {
         id: core
-        onStartMusic: (path, gain, start, end) => music.openPart(path, gain, start, end)
+        onStartMusic: (path, gain, start, end, from) => music.openPart(path, gain, start, end, from)
         onQueueMusic: (path, gain, start, end) => music.queuePath(path, gain, start, end)
         onResumeMusic: music.play()
         onPauseMusic: music.pause()
@@ -1031,7 +1140,14 @@ ApplicationWindow {
                     readonly property ColorState tint: ColorState {}
                     readonly property bool colored: !tint.plain && !window.comparing && !colors.comparing
                     property string colorPath: "" // tint がどのファイルのものか
+                    property var brought: null // 別の窓から来たタブの、色・速さ・縦横比
                     function nextFile() {
+                        if (brought) {
+                            tint.setValues(brought.color ?? {})
+                            brought = null
+                            colorPath = path
+                            return
+                        }
                         const next = window.prefs["color.next"]
                         colorPath = ""
                         if (next === "file")
@@ -1134,10 +1250,11 @@ ApplicationWindow {
                                     function onSpeedChanged() { tab.speed = film.player.speed }
                                 }
                                 onStarted: {
+                                    const given = tab.brought
                                     tab.nextFile()
                                     // 続ける時は、画像をはさんで部品が作り直されていても同じになるように、タブの値を渡し直す
-                                    film.aspect = window.prefs["video.nextAspect"] === "keep" ? tab.aspect : ""
-                                    film.player.speed = window.prefs["video.nextSpeed"] === "keep" ? tab.speed : 1
+                                    film.aspect = given ? given.aspect ?? "" : window.prefs["video.nextAspect"] === "keep" ? tab.aspect : ""
+                                    film.player.speed = given ? given.speed ?? 1 : window.prefs["video.nextSpeed"] === "keep" ? tab.speed : 1
                                     if (window.prefs["video.nextView"] === "keep")
                                         film.showLook()
                                     else
@@ -1319,14 +1436,15 @@ ApplicationWindow {
 
             // 選んでいる画面の印と、境目
             Rectangle {
-                visible: core.split !== 0 && window.barShown
+                visible: core.split !== 0 && (window.barShown || (window.edges && idle.running)) // 全画面では、マウスを動かしている間
                 x: screen.here.x - 2
                 y: screen.here.y - 2
                 width: screen.here.width + 4
                 height: screen.here.height + 4
                 color: "transparent"
-                border.width: 2
-                border.color: Theme.sub
+                // 全画面では、明るい絵の上でも分かるように、少し太く白くする
+                border.width: window.edges ? 3 : 2
+                border.color: window.edges ? Theme.ink : Theme.sub
             }
             Repeater {
                 model: core.splitLines.length
@@ -1370,7 +1488,7 @@ ApplicationWindow {
                 y: box.y
                 width: box.width
                 height: box.height
-                color: tabs.aim?.apart ? "transparent" : Qt.alpha(Theme.ink, 0.2)
+                color: tabs.aim?.target === undefined ? "transparent" : Qt.alpha(Theme.ink, 0.2)
                 border.width: 2
                 border.color: Theme.ink
                 Rectangle {
@@ -1382,7 +1500,7 @@ ApplicationWindow {
                     Text {
                         id: landingText
                         anchors.centerIn: parent
-                        text: tabs.aim?.apart ? qsTr("離すと、別の窓になります") : qsTr("離すと、ここに並べます")
+                        text: tabs.aim?.text ?? ""
                         color: Theme.ink
                         font.pixelSize: Theme.textSize
                     }
@@ -1588,60 +1706,9 @@ ApplicationWindow {
             visible: window.tabsShown
             HoverHandler { id: tabsHover }
             onRun: action => window.run(action)
-            // 引いているタブが、画面のどこを指しているか。端なら並べ、真ん中と窓の外なら別の窓
+            // 引いているタブを離すと、どうなるか。Drag の受け皿（tabDrop）が決める
             property var aim: null
-            onPullingChanged: {
-                if (!pulling)
-                    aim = null
-            }
-            onCarriedAt: at => {
-                aim = null
-                if (window.editing || window.making || window.batching || window.settingsShown)
-                    return
-                const p = screen.mapFromItem(null, at.x, at.y)
-                const canLeave = ["video", "image"].includes(carriedKind)
-                const whole = Qt.rect(screen.leftSide, 0, screen.width - screen.sideWidth, screen.height)
-                for (let i = 0; i < views.count; ++i) {
-                    const view = views.itemAt(i)
-                    if (!view?.["shown"]) // qmllint disable missing-property
-                        continue
-                    const box = screen.spread(view["area"]) // qmllint disable missing-property
-                    const u = (p.x - box.x) / box.width, v = (p.y - box.y) / box.height
-                    if (u < 0 || u > 1 || v < 0 || v > 1)
-                        continue
-                    const near = [u, 1 - u, v, 1 - v]
-                    const side = near.indexOf(Math.min(...near))
-                    const id = view["tabId"] // qmllint disable missing-property
-                    if (near[side] > 0.3 || (id === carried && core.split !== 0)) {
-                        if (canLeave)
-                            aim = { apart: true, box: whole }
-                        return
-                    }
-                    // 見ているタブを自分の上に置いた時は、となりのタブを相手にする
-                    aim = { apart: false, target: id === carried ? 0 : id, side: side,
-                        box: side === 0 ? Qt.rect(box.x, box.y, box.width / 2, box.height)
-                           : side === 1 ? Qt.rect(box.x + box.width / 2, box.y, box.width / 2, box.height)
-                           : side === 2 ? Qt.rect(box.x, box.y, box.width, box.height / 2)
-                                        : Qt.rect(box.x, box.y + box.height / 2, box.width, box.height / 2) }
-                    return
-                }
-                const outside = p.x < 0 || p.x > screen.width || at.y > stage.height
-                if (canLeave && outside && (at.x < 0 || at.x > stage.width || at.y > stage.height))
-                    aim = { apart: true, box: whole }
-            }
-            onLanded: id => {
-                const to = aim
-                aim = null
-                if (to === null)
-                    return
-                if (to.apart) {
-                    core.activateId(id)
-                    window.run("tab.detach")
-                } else {
-                    core.splitTabs(id, to.target, to.side)
-                    core.activateId(id)
-                }
-            }
+            onPulled: (id, title) => window.carryOut(id, title)
         }
 
         // 色・字幕・音・編集などの欄を置く所。どれも 1 つずつ出る
@@ -1911,6 +1978,95 @@ ApplicationWindow {
             onVolumeMoved: value => window.setVolume(value)
             Behavior on opacity { enabled: !window.edges; NumberAnimation { duration: Theme.fade } }
             HoverHandler { id: barHover }
+        }
+    }
+
+    // 引いて来たタブの受け皿。別の lvxtn の窓から来たものも、ここで受ける
+    DropArea {
+        id: tabDrop
+        anchors.fill: parent
+        z: 100
+        keys: [carrier.kind]
+        readonly property bool own: carrier.id !== 0
+        property bool landed: false
+        property real leftAt: 0
+        // この窓の中にいる時に、Esc でやめた。「出た」と「やめた」が続けて届くことで見分ける
+        function cancelled(): bool {
+            return last.x >= 0 && last.y >= 0 && last.x < width && last.y < height && (containsDrag || Date.now() - leftAt < 30)
+        }
+        property point last: Qt.point(-1, -1)
+        property var choice: null // 離した時に決まったこと
+        readonly property rect whole: Qt.rect(screen.leftSide, 0, screen.width - screen.sideWidth, screen.height)
+
+        // その位置で離すと、どうなるか。何も起きないなら null
+        function judge(x: real, y: real): var {
+            const add = { box: whole, text: qsTr("離すと、この窓のタブになります"), row: -1 }
+            if (tabs.visible && y < tabs.height)
+                return { box: own ? Qt.rect(0, 0, 0, 0) : whole, text: own ? "" : add.text, row: tabs.rowAt(x) }
+            if (window.editing || window.making || window.batching || window.settingsShown)
+                return own ? null : add
+            const leave = views.count > 1 ? { box: whole, text: qsTr("離すと、新しい窓で開きます") } : null
+            if (window.paneShown && !window.wide) // 一覧が画面を覆っている
+                return own ? leave : add
+            const p = screen.mapFromItem(tabDrop, x, y)
+            for (let i = 0; i < views.count; ++i) {
+                const view = views.itemAt(i)
+                if (!view?.["shown"]) // qmllint disable missing-property
+                    continue
+                const box = screen.spread(view["area"]) // qmllint disable missing-property
+                const u = (p.x - box.x) / box.width, v = (p.y - box.y) / box.height
+                if (u < 0 || u > 1 || v < 0 || v > 1)
+                    continue
+                const near = [u, 1 - u, v, 1 - v]
+                const side = near.indexOf(Math.min(...near))
+                const id = view["tabId"] // qmllint disable missing-property
+                const self = own && id === carrier.id
+                if (near[side] > 0.3 || (self && core.split !== 0))
+                    return own ? leave : add
+                // 見ているタブを自分の上に置いた時は、となりのタブを相手にする
+                return { target: self ? 0 : id, side: side, text: qsTr("離すと、ここに並べます"),
+                    box: side === 0 ? Qt.rect(box.x, box.y, box.width / 2, box.height)
+                       : side === 1 ? Qt.rect(box.x + box.width / 2, box.y, box.width / 2, box.height)
+                       : side === 2 ? Qt.rect(box.x, box.y, box.width, box.height / 2)
+                                    : Qt.rect(box.x, box.y + box.height / 2, box.width, box.height / 2) }
+            }
+            return own ? null : add
+        }
+        function follow(x: real, y: real) {
+            last = Qt.point(x, y)
+            tabs.aim = judge(x, y)
+        }
+        onEntered: drag => follow(drag.x, drag.y)
+        onPositionChanged: drag => follow(drag.x, drag.y)
+        onExited: {
+            leftAt = Date.now()
+            // 窓の外。ほかの lvxtn の上かどうかは、こちらからは分からない
+            tabs.aim = own && views.count > 1
+                ? { box: whole, text: qsTr("外で離すと新しい窓で開き、別の LVXTN に入れるとそちらへ移ります") } : null
+        }
+        onDropped: event => {
+            const to = judge(event.x, event.y)
+            tabs.aim = null
+            if (own) { // 続きは carryOut
+                choice = to
+                landed = true
+                event.accept(Qt.MoveAction)
+                return
+            }
+            if (!window.takeTab(event.getDataAsString(carrier.kind))) {
+                event.accepted = false
+                return
+            }
+            event.accept(Qt.MoveAction)
+            const id = core.currentId
+            if (to.target !== undefined) {
+                core.splitTabs(id, to.target, to.side)
+                core.activateId(id)
+            } else {
+                window.placeTab(to.row)
+            }
+            window.raise()
+            window.requestActivate()
         }
     }
 }

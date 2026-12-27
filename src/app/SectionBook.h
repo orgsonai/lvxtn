@@ -32,6 +32,7 @@ signals:
     void failed(const QString &path, const QString &reason);
 
 private:
+    void load();
     void change(const QString &path, const QString &key, const QJsonValue &value);
     void finish(const QString &path);
 

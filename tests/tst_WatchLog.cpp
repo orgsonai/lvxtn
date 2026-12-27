@@ -35,6 +35,18 @@ private slots:
         QVERIFY(!QFileInfo::exists(file));
     }
 
+    void twoAppsKeepBoth()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("w.json"));
+        WatchLog one(file), two(file);
+        one.note(QStringLiteral("/a.mp4"), 100, 1000);
+        two.note(QStringLiteral("/b.mp4"), 200, 1000);
+        one.note(QStringLiteral("/a.mp4"), 110, 1000);
+        QCOMPARE(two.at(QStringLiteral("/a.mp4")), 110.0);
+        QCOMPARE(one.at(QStringLiteral("/b.mp4")), 200.0);
+    }
+
     void forgetsTheOldest()
     {
         QTemporaryDir dir;

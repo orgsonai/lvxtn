@@ -614,6 +614,7 @@ void LyricMaker::touch()
     }
     m_drafts.insert(m_path, QJsonObject{{QStringLiteral("when"), double(QDateTime::currentMSecsSinceEpoch())},
                                         {QStringLiteral("lines"), lines}});
+    m_dirty.insert(m_path);
     m_later.start();
     emit changed();
 }
@@ -621,6 +622,15 @@ void LyricMaker::touch()
 void LyricMaker::write()
 {
     m_later.stop();
+    // 自分が変えた曲だけを、今のファイルへ入れる。別の窓（別に動いている lvxtn）が書いた分は消さない
+    QJsonObject saved = QJsonDocument::fromJson(readAll(m_file)).object();
+    for (const QString &path : std::exchange(m_dirty, {})) {
+        if (m_drafts.contains(path))
+            saved.insert(path, m_drafts.value(path));
+        else
+            saved.remove(path);
+    }
+    m_drafts = saved;
     while (m_drafts.size() > kDrafts) {
         auto oldest = m_drafts.begin();
         for (auto it = m_drafts.begin(); it != m_drafts.end(); ++it) {
@@ -694,6 +704,7 @@ QString LyricMaker::save(bool karaoke)
                                    [](const Row &row) { return row.blank() || row.start >= 0; });
     if (whole && karaoke)
         m_drafts.remove(m_path);
+        m_dirty.insert(m_path);
     write();
     return {};
 }
