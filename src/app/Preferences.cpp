@@ -50,6 +50,8 @@ const QList<Item> &table()
          {{QStringLiteral("end"), Preferences::tr("後ろを省く")}, {QStringLiteral("middle"), Preferences::tr("真ん中を省く")}}},
         {"look.scale", Preferences::tr("見た目"), Preferences::tr("文字と間隔"), "", 1.0,
          {{0.9, Preferences::tr("小さい")}, {1.0, Preferences::tr("ふつう")}, {1.15, Preferences::tr("大きい")}, {1.3, Preferences::tr("とても大きい")}}},
+        {"look.seekBar", Preferences::tr("見た目"), Preferences::tr("全画面でのシークバーの場所"), Preferences::tr("一番下にすると、下の端へマウスを持って行ってボタンが出ても、シークバーが動きません。一覧を重ねている時にも効きます。"), QStringLiteral("top"),
+         {{QStringLiteral("top"), Preferences::tr("ボタンの上")}, {QStringLiteral("bottom"), Preferences::tr("画面の一番下")}}},
         {"look.hideAfter", Preferences::tr("見た目"), Preferences::tr("一覧と帯が消えるまで"), Preferences::tr("一覧を重ねている時に効きます。全画面では、マウスの矢印が消えるまでの長さです。"), 2,
          {{1, Preferences::tr("1 秒")}, {2, Preferences::tr("2 秒")}, {4, Preferences::tr("4 秒")}, {8, Preferences::tr("8 秒")}}},
         {"color.next", Preferences::tr("見た目"), Preferences::tr("次のファイルの色"), Preferences::tr("色の調整を、ファイルが替わった時にどうするか。"), QStringLiteral("reset"),

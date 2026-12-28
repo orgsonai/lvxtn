@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import Lvxtn
 
 // 今鳴っているものの操作。画面がどう変わっても、いつもこの 1 本。
-// 再生位置は帯の上端いっぱいに引き、窓が細くても一番長く取る。帯が隠れる時は下の端に引く（low）
+// 再生位置は帯の上端いっぱいに引き、窓が細くても一番長く取る。帯が隠れる時は、設定で下の端にもできる（low）
 Rectangle {
     id: bar
 
@@ -33,7 +33,7 @@ Rectangle {
     property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
     property bool fullscreen: false
-    // 隠れたり出たりする帯。隠れている間に出す細い線（PlaceLine）と同じ所に、再生位置の線を置く。
+    // 設定で選んだ時の、隠れたり出たりする帯。隠れている間に出す細い線（PlaceLine）と同じ所に、再生位置の線を置く。
     // 線をつかみに行って帯が出ても、線が動かないように
     property bool low: false
     property bool viewingImage: false

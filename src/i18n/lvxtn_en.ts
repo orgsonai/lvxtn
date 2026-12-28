@@ -3324,6 +3324,22 @@
         <translation>Very large</translation>
     </message>
     <message>
+        <source>全画面でのシークバーの場所</source>
+        <translation>Seek bar position in full screen</translation>
+    </message>
+    <message>
+        <source>一番下にすると、下の端へマウスを持って行ってボタンが出ても、シークバーが動きません。一覧を重ねている時にも効きます。</source>
+        <translation>At the bottom, the seek bar stays put when you move the pointer to the bottom edge and the buttons appear. Also applies when the list is overlaid.</translation>
+    </message>
+    <message>
+        <source>ボタンの上</source>
+        <translation>Above the buttons</translation>
+    </message>
+    <message>
+        <source>画面の一番下</source>
+        <translation>Bottom of the screen</translation>
+    </message>
+    <message>
         <source>一覧と帯が消えるまで</source>
         <translation>Hide the list and bar after</translation>
     </message>

@@ -2007,7 +2007,7 @@ ApplicationWindow {
             shaped: core.equalizer.on
             colored: window.tint !== null && !window.tint.plain
             fullscreen: window.fullscreen
-            low: window.overlay
+            low: window.overlay && window.prefs["look.seekBar"] === "bottom"
             viewingImage: core.kind === "image" && !window.editing
             sliding: window.sliding
             enabled: window.barShown
