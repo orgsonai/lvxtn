@@ -109,33 +109,98 @@ Rectangle {
         // 名前も出す時は 1 列、絵だけの時は幅に入るだけ横に並べる
         GridView {
             id: list
-            readonly property int columns: pane.pictures ? Math.max(1, Math.floor(width / (120 * Theme.scale))) : 1
-            cellWidth: Math.max(1, Math.floor(width / columns))
+            readonly property int columns: pane.pictures ? Math.max(1, Math.floor((width - Theme.listBar) / (120 * Theme.scale))) : 1
+            cellWidth: Math.max(1, Math.floor((width - (pane.pictures ? Theme.listBar : 0)) / columns))
             cellHeight: pane.pictures ? Math.max(1, Math.round(cellWidth * 0.75)) : Theme.row
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: pane.session.folder
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ListBar { id: bar }
 
             function showCurrent() {
                 forceLayout() // 並べ方を変えた直後は、前の大きさのまま送ってしまう
-                for (let i = 0; i < count; ++i) {
-                    if (model.data(model.index(i, 0), Qt.UserRole + 2) === pane.session.path) {
-                        positionViewAtIndex(i, GridView.Contain)
-                        return
-                    }
-                }
+                const row = find(pane.session.path)
+                if (row >= 0)
+                    positionViewAtIndex(row, GridView.Contain)
             }
             onColumnsChanged: Qt.callLater(showCurrent)
             Connections {
                 target: pane
                 function onPicturesChanged() { Qt.callLater(list.showCurrent) }
             }
+            // フォルダごとに、見ていた所を覚えて、戻った時にそこを出す
+            property var spots: ({})
+            property string here: "" // 今のフォルダ。自分で書き替える（結び付けると、覚える前に次の名前になる）
+            Component.onCompleted: {
+                here = pane.session.folder.path
+                Qt.callLater(settle)
+            }
+            property string cameFrom: "" // 今のフォルダの前にいた所
+            property bool moved: true // 移った後、まだ場所を決めていない
+            property string seen: "" // 最後に場所を合わせたファイル
+            function pathAt(row: int): string { return model.data(model.index(row, 0), Qt.UserRole + 2) ?? "" }
+            function find(path: string): int {
+                for (let i = 0; i < count; ++i) {
+                    if (pathAt(i) === path)
+                        return i
+                }
+                return -1
+            }
+            function remember() {
+                const top = indexAt(1, contentY)
+                const item = top < 0 ? null : itemAtIndex(top)
+                if (item && !moved)
+                    spots[here] = { path: pathAt(top), by: contentY - item.y, y: contentY - originY, file: seen }
+            }
+            function settle() {
+                const file = pane.session.path
+                const fresh = file !== seen
+                if (moved) {
+                    if (count === 0)
+                        return // ネットワークの返事を待っている
+                    moved = false
+                    seen = file
+                    forceLayout()
+                    const spot = spots[here]
+                    const child = spot ? -1 : find(cameFrom)
+                    if (spot) {
+                        const row = find(spot.path)
+                        if (row >= 0)
+                            positionViewAtIndex(row, GridView.Beginning)
+                        const y = row >= 0 ? contentY + spot.by : originY + spot.y
+                        contentY = Math.max(originY, Math.min(originY + contentHeight - height, y))
+                    } else if (child >= 0) {
+                        positionViewAtIndex(child, GridView.Center) // 出て来たフォルダが見えるように
+                    }
+                    // 別のファイルを開いて移って来た時だけ、それが見える所まで動かす
+                    if (spot ? fresh && file !== spot.file : child < 0 || fresh)
+                        showCurrent()
+                } else if (fresh) {
+                    seen = file
+                    showCurrent()
+                }
+            }
             Connections {
                 target: pane.session
-                function onStageChanged() { Qt.callLater(list.showCurrent) }
+                function onStageChanged() { Qt.callLater(list.settle) }
+            }
+            Connections {
+                target: pane.session.folder
+                function onPathChanged() { // 中身が入れ替わる前に来る
+                    bar.halt()
+                    list.cancelFlick()
+                    list.remember()
+                    list.cameFrom = list.here
+                    list.here = pane.session.folder.path
+                    list.moved = true
+                    Qt.callLater(list.settle)
+                }
+                function onModelReset() {
+                    if (list.moved)
+                        Qt.callLater(list.settle)
+                }
             }
 
             delegate: Rectangle {
@@ -242,7 +307,7 @@ Rectangle {
                     id: label
                     x: pane.pictures ? 8 : 66
                     y: pane.pictures ? parent.height - height - 6 : 0
-                    width: parent.width - x - (pane.pictures ? 8 : 14)
+                    width: parent.width - x - (pane.pictures ? 8 : Theme.listBar + 4)
                     height: pane.pictures ? Math.round(Theme.smallSize * 3.2) : parent.height // 2 行ぶん
                     visible: row.named
                     horizontalAlignment: pane.pictures ? Text.AlignHCenter : Text.AlignLeft

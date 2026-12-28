@@ -119,7 +119,7 @@ Rectangle {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: pane.library
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ListBar {}
             Connections {
                 target: pane.library
                 function onPlaceChanged() { list.positionViewAtBeginning() }
@@ -163,7 +163,7 @@ Rectangle {
 
                 Column {
                     x: row.kind === "song" ? 24 : 14
-                    width: parent.width - x - (count.visible ? count.width + 22 : 14)
+                    width: parent.width - x - (count.visible ? count.width + Theme.listBar + 12 : Theme.listBar + 4)
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
                         width: parent.width
@@ -186,7 +186,7 @@ Rectangle {
                 Text {
                     id: count
                     anchors.right: parent.right
-                    anchors.rightMargin: 14
+                    anchors.rightMargin: Theme.listBar + 4
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.count > 0 && !row.heading
                     text: row.count

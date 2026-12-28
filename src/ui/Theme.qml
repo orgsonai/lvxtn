@@ -21,6 +21,8 @@ QtObject {
     property real scale: 1
     readonly property int target: Math.round(40 * scale) // 押す所の大きさ
     readonly property int row: Math.round(44 * scale)    // 一覧の 1 行
+    readonly property int listBar: 18 // 一覧の送りの棒と、そのつかむ所の幅
+    readonly property int wheelStep: row * 4 // ホイールの 1 目盛りで、一覧を送る量
     readonly property int gap: Math.round(12 * scale)
     readonly property int bar: Math.round(56 * scale)
     readonly property int barSlack: Math.round(84 * scale) // 全画面で、帯からこれだけ上へ外れても隠さない

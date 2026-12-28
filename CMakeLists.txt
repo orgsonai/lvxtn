@@ -105,7 +105,7 @@ qt_add_qml_module(lvxtn
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/EffectView.qml src/ui/EffectPanel.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
         src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/LyricTracer.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
-        src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/Grip.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
+        src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/Grip.qml src/ui/ListBar.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
         src/ui/PaneTabs.qml src/ui/QueuePane.qml src/ui/ModeRow.qml src/ui/PlaceBox.qml src/ui/LoginStrip.qml
         src/ui/Theme.qml
 )

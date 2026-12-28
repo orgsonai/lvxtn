@@ -67,7 +67,7 @@ Rectangle {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: pane.session.kept
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ListBar {}
             header: NameRow { label: qsTr("今のプレイリスト"); file: ""; here: pane.basic }
             delegate: NameRow {
                 required property var modelData
@@ -181,7 +181,7 @@ Rectangle {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: pane.list
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ListBar {}
             Connections {
                 target: pane.list
                 function onCurrentChanged() {
@@ -254,12 +254,12 @@ Rectangle {
                 Item {
                     id: end
                     anchors.right: parent.right
-                    anchors.rightMargin: 4
+                    anchors.rightMargin: Theme.listBar
                     width: 52
                     height: parent.height
                     Text {
                         anchors.fill: parent
-                        anchors.rightMargin: 8
+                        anchors.rightMargin: 4
                         visible: !remove.visible
                         horizontalAlignment: Text.AlignRight
                         verticalAlignment: Text.AlignVCenter
@@ -334,7 +334,7 @@ Rectangle {
         Text {
             anchors.fill: parent
             anchors.leftMargin: 14
-            anchors.rightMargin: more.visible ? 44 : 14
+            anchors.rightMargin: more.visible ? Theme.listBar + 40 : Theme.listBar + 4
             verticalAlignment: Text.AlignVCenter
             text: name.label
             textFormat: Text.PlainText
@@ -345,7 +345,7 @@ Rectangle {
         FlatButton {
             id: more
             anchors.right: parent.right
-            anchors.rightMargin: 4
+            anchors.rightMargin: Theme.listBar
             anchors.verticalCenter: parent.verticalCenter
             width: 36
             visible: name.file !== "" && (nameHover.hovered || name.here)

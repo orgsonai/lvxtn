@@ -154,7 +154,7 @@ Rectangle {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: view.playlist
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ListBar {}
 
             Connections {
                 target: view.playlist
@@ -205,7 +205,7 @@ Rectangle {
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 4
-                    anchors.rightMargin: 16
+                    anchors.rightMargin: Theme.listBar + 4
                     spacing: Theme.gap
 
                     // つかんで並べ替える所
