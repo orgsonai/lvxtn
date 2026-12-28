@@ -30,6 +30,11 @@ namespace {
 constexpr double kShortestLoop = 0.2; // 秒
 constexpr uint64_t kSnapshot = 1; // 返事を見分ける番号。ほかの命令は 0
 constexpr uint64_t kSeek = 2;
+// 値を聞いた時の番号。上の桁に、何本目に開いたものかを入れて、前の動画への返事を捨てる
+constexpr uint64_t kSound = 3;
+constexpr uint64_t kMenu = 4;
+constexpr uint64_t kRate = 5;
+constexpr uint64_t kDrops = 6;
 
 // このファイルにだけ効く設定
 QByteArray fileOptions(double gain, double start, double end)
@@ -248,6 +253,7 @@ QByteArray nameFor(const QString &path)
 void MpvPlayer::load(const QString &target, const QString &discDevice, bool paused, double gain, double start)
 {
     setError({});
+    ++m_openRound; // 前のものへ聞いた返事は、もう要らない
     m_rest = Rest::No;
     m_wakeTo = -1;
     m_endKept = false;
@@ -723,11 +729,11 @@ void MpvPlayer::setLoop(double start, double end, bool section)
     emit loopChanged();
 }
 
-void MpvPlayer::readSections()
+void MpvPlayer::readSections(const mpv_node *chapters)
 {
     QList<Section> found;
-    mpv_node list;
-    if (mpv_get_property(m_core->handle(), "chapter-list", MPV_FORMAT_NODE, &list) >= 0) {
+    if (chapters) {
+        const mpv_node &list = *chapters;
         for (int i = 0; list.format == MPV_FORMAT_NODE_ARRAY && i < list.u.list->num; ++i) {
             const mpv_node &chapter = list.u.list->values[i];
             if (chapter.format != MPV_FORMAT_NODE_MAP)
@@ -745,7 +751,6 @@ void MpvPlayer::readSections()
                 section.title.clear();
             found << section;
         }
-        mpv_free_node_contents(&list);
     }
     m_fileSections = Sections::tidy(found);
     applySections();
@@ -915,16 +920,17 @@ void MpvPlayer::stepFrame(int direction)
         command({direction < 0 ? "frame-back-step" : "frame-step"});
 }
 
-void MpvPlayer::readTracks()
+// 一覧は、変わった知らせに付いて来たものを使う。聞き直すと、動画を開いている間は返事が遅く、画面が止まる
+void MpvPlayer::readTracks(const mpv_node *tracks)
 {
     m_audioTracks.clear();
     m_subtitles = {QVariantMap{{QStringLiteral("value"), 0}, {QStringLiteral("label"), tr("無し")}}};
     m_audioTrack = m_subtitle = m_secondSubtitle = 0;
-    mpv_node list;
-    if (mpv_get_property(m_core->handle(), "track-list", MPV_FORMAT_NODE, &list) < 0) {
+    if (!tracks) {
         emit tracksChanged();
         return;
     }
+    const mpv_node &list = *tracks;
     for (int i = 0; list.format == MPV_FORMAT_NODE_ARRAY && i < list.u.list->num; ++i) {
         const mpv_node &track = list.u.list->values[i];
         if (track.format != MPV_FORMAT_NODE_MAP)
@@ -961,7 +967,6 @@ void MpvPlayer::readTracks()
                 (values.value(QStringLiteral("main-selection")).toInt() == 1 ? m_secondSubtitle : m_subtitle) = id;
         }
     }
-    mpv_free_node_contents(&list);
     emit tracksChanged();
 }
 
@@ -1039,19 +1044,24 @@ void MpvPlayer::setUpscaler(const QString &kind, int level)
 // 1 度だけなら、ほかのアプリや読み込みのせいかもしれない。続けて 2 度なら、この機械には重い
 void MpvPlayer::watchSpeed()
 {
-    int64_t dropped = 0;
-    if (!m_core || !m_loaded || m_paused || m_ended || m_rest != Rest::No
-        || mpv_get_property(m_core->handle(), "frame-drop-count", MPV_FORMAT_INT64, &dropped) < 0) {
+    if (!m_core || !m_loaded || m_paused || m_ended || m_rest != Rest::No) {
         m_dropped = -1;
         m_slowTimes = 0;
         return;
     }
-    const qint64 before = std::exchange(m_dropped, qint64(dropped));
+    // 返事は answered へ来る。待つと、忙しい時に画面が止まる
+    ask("container-fps", MPV_FORMAT_DOUBLE, kRate);
+    ask("frame-drop-count", MPV_FORMAT_INT64, kDrops);
+}
+
+void MpvPlayer::countDropped(qint64 dropped)
+{
+    if (m_paused || m_ended || m_rest != Rest::No)
+        return;
+    const qint64 before = std::exchange(m_dropped, dropped);
     if (before < 0 || dropped < before)
         return;
-    double fps = 0;
-    mpv_get_property(m_core->handle(), "container-fps", MPV_FORMAT_DOUBLE, &fps);
-    const bool slow = UpscalePlan::tooSlow(dropped - before, fps, m_speed, kWatchTime / 1000.0);
+    const bool slow = UpscalePlan::tooSlow(dropped - before, m_rate, m_speed, kWatchTime / 1000.0);
     if (slow)
         emit dropping();
     m_slowTimes = slow && !m_upscaler.isEmpty() ? m_slowTimes + 1 : 0;
@@ -1147,6 +1157,33 @@ void MpvPlayer::rendererFailed(const QString &reason)
     setError(tr("映像を描く準備に失敗しました: %1").arg(reason));
 }
 
+void MpvPlayer::ask(const char *name, int format, uint64_t what)
+{
+    mpv_get_property_async(m_core->handle(), m_openRound << 8 | what, name, mpv_format(format));
+}
+
+void MpvPlayer::answered(uint64_t mark, const mpv_event_property *value)
+{
+    if (mark >> 8 != m_openRound)
+        return; // もう別のものを開いた
+    switch (mark & 0xff) {
+    case kSound: // 音の無い動画では "no" になる
+        m_hasSound = value && std::strcmp(*static_cast<const char *const *>(value->data), "no") != 0;
+        break;
+    case kMenu: // ディスクは、メニューで音が無くても音のあるものとして扱う
+        emit opened(m_hasSound || value);
+        findSubtitles();
+        break;
+    case kRate:
+        m_rate = value ? *static_cast<const double *>(value->data) : 0;
+        break;
+    case kDrops:
+        if (value)
+            countDropped(*static_cast<const int64_t *>(value->data));
+        break;
+    }
+}
+
 void MpvPlayer::processEvents()
 {
     if (!m_core)
@@ -1189,14 +1226,10 @@ void MpvPlayer::processEvents()
                 m_fadeClock.start();
                 m_fading.start(20);
             }
-            // 音の無い動画では "no" になる。ディスクは、メニューで音が無くても音のあるものとして扱う
-            char *track = mpv_get_property_string(m_core->handle(), "aid");
-            int menu = 0;
-            const bool isDisc = mpv_get_property(m_core->handle(), "disc-menu-active", MPV_FORMAT_FLAG, &menu) >= 0;
-            const bool sound = isDisc || (track && std::strcmp(track, "no") != 0);
-            mpv_free(track);
-            emit opened(sound);
-            findSubtitles();
+            // 返事は聞いた順に answered へ来て、そこで opened を出す。ここで待つと、準備が済むまで画面が止まる
+            ++m_openRound;
+            ask("aid", MPV_FORMAT_STRING, kSound);
+            ask("disc-menu-active", MPV_FORMAT_FLAG, kMenu);
             break;
         }
         case MPV_EVENT_END_FILE: {
@@ -1236,6 +1269,9 @@ void MpvPlayer::processEvents()
             break;
         case MPV_EVENT_PROPERTY_CHANGE:
             onProperty(*static_cast<const mpv_event_property *>(event->data));
+            break;
+        case MPV_EVENT_GET_PROPERTY_REPLY:
+            answered(event->reply_userdata, event->error < 0 ? nullptr : static_cast<const mpv_event_property *>(event->data));
             break;
         case MPV_EVENT_COMMAND_REPLY:
             if (event->reply_userdata == kSeek)
@@ -1425,7 +1461,7 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
         updateVideoSize();
         applyFlip();
     } else if (is("track-list")) {
-        readTracks();
+        readTracks(present ? static_cast<const mpv_node *>(property.data) : nullptr);
         if (m_tracksDue > 0 && m_subtitles.size() >= m_tracksDue) {
             m_tracksDue = 0;
             selectTrack(QStringLiteral("audio"), m_tracksWanted[0]);
@@ -1433,7 +1469,7 @@ void MpvPlayer::onProperty(const mpv_event_property &property)
             selectTrack(QStringLiteral("second"), m_tracksWanted[2]);
         }
     } else if (is("chapter-list")) {
-        readSections();
+        readSections(present ? static_cast<const mpv_node *>(property.data) : nullptr);
     } else if (is("demuxer-cache-time")) {
         // 細かく動くので、見て分かる分だけ知らせる
         const double to = m_away && present ? std::max(0.0, number() - m_part.start) : 0;

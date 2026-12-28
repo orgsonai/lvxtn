@@ -14,6 +14,7 @@
 #include <QtQml/qqmlregistration.h>
 
 struct mpv_event_property;
+struct mpv_node;
 
 // 動画 1 本（またはディスク 1 枚）の再生。
 class MpvPlayer : public QObject
@@ -224,6 +225,9 @@ private:
     void setFlag(const char *property, bool value);
     void setError(const QString &error);
     void watchSpeed();
+    void countDropped(qint64 dropped);
+    void ask(const char *name, int format, uint64_t what); // 値を聞く。返事は後で answered に来る
+    void answered(uint64_t mark, const mpv_event_property *value);
     void load(const QString &target, const QString &discDevice, bool paused, double gain, double start = 0);
     QByteArray equalizerChain(const QList<double> &gains, double headroom) const;
     void shapeSound();
@@ -246,8 +250,8 @@ private:
     void updateVideoSize();
     void applyFlip();
     void sendShaders();
-    void readTracks();
-    void readSections();
+    void readTracks(const mpv_node *tracks);
+    void readSections(const mpv_node *chapters);
     void applySections();
     void edited(QList<Section> sections);
     void updateSection();
@@ -278,6 +282,9 @@ private:
     QByteArray m_audioDevice = "auto";
     QStringList m_upscaler; // 今かけているシェーダー
     QTimer m_watching;
+    uint64_t m_openRound = 0; // 開くたびに増える。前のものへ聞いた返事を見分ける
+    bool m_hasSound = false;
+    double m_rate = 0; // 1 秒のコマ数
     qint64 m_dropped = -1;  // 前に見た時の、落ちたコマの数。-1 なら、次に見た時から数え始める
     int m_slowTimes = 0;
     bool m_rendererReady = false;
