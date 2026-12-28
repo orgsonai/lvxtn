@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import Lvxtn
 
 // 今鳴っているものの操作。画面がどう変わっても、いつもこの 1 本。
-// 再生位置は帯の上端いっぱいに引き、窓が細くても一番長く取る
+// 再生位置は帯の上端いっぱいに引き、窓が細くても一番長く取る。帯が隠れる時は下の端に引く（low）
 Rectangle {
     id: bar
 
@@ -33,6 +33,9 @@ Rectangle {
     property bool colored: false       // 色を変えている
     property var look: null            // 画像か動画を見ている間の ImageState
     property bool fullscreen: false
+    // 隠れたり出たりする帯。隠れている間に出す細い線（PlaceLine）と同じ所に、再生位置の線を置く。
+    // 線をつかみに行って帯が出ても、線が動かないように
+    property bool low: false
     property bool viewingImage: false
     property bool apart: false         // 切り離した窓の帯。その窓でできることだけを出す
     property bool sliding: false       // スライドショーの途中
@@ -59,12 +62,13 @@ Rectangle {
         }
     }
 
-    implicitHeight: Theme.bar
+    implicitHeight: Theme.bar + (low ? 8 : 0)
     color: Theme.surface
 
     RowLayout {
         anchors.fill: parent
-        anchors.topMargin: 6
+        anchors.topMargin: bar.low ? 2 : 6
+        anchors.bottomMargin: bar.low ? seek.height : 0
         anchors.leftMargin: 8
         anchors.rightMargin: 8
         spacing: Theme.gap
@@ -295,7 +299,8 @@ Rectangle {
         id: seek
         visible: !bar.apart || bar.isVideo
         width: parent.width
-        y: -height / 2
+        y: low ? parent.height - height : -height / 2
+        low: bar.low
         implicitHeight: 20
         enabled: bar.ready && bar.player.duration > 0 && !bar.menu
         to: bar.ready ? Math.max(1, bar.player.duration) : 1
@@ -330,7 +335,7 @@ Rectangle {
         }
         visible: bar.isVideo && seek.enabled && seek.aim >= 0
         x: Math.max(4, Math.min(bar.width - width - 4, seek.markX(at) - width / 2))
-        y: seek.y - height - 4
+        y: Math.min(0, seek.y) - height - 4
         width: Math.max(markName.width, pictured ? still.width : 0) + 20
         height: markName.height + 12 + (pictured ? still.height + 6 : 0)
         color: Theme.surface

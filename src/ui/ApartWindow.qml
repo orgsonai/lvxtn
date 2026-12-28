@@ -199,6 +199,7 @@ ApplicationWindow {
             muted: window.muted
             repeat: window.prefs["play.repeat"] === "off" ? "off" : "one" // この窓では、その 1 本だけ
             fullscreen: window.fullscreen
+            low: window.fullscreen
             onRun: action => window.run(action)
             onVolumeMoved: value => window.volumeMoved(value)
         }

@@ -8,6 +8,7 @@ Slider {
 
     property real current: 0
     property color fill: Theme.accent
+    property bool low: false        // 線を下の端に付ける。画面の一番下に置く時
     property real ahead: 0          // ここまで確保してある。0 なら出さない
     property var marks: []         // 線に出す印: [{start, title}]
     property real loopFrom: -1      // 繰り返す範囲
@@ -62,9 +63,9 @@ Slider {
     background: Item {
         Rectangle {
             id: track
-            anchors.verticalCenter: parent.verticalCenter
+            y: slider.low ? parent.height - height : (parent.height - height) / 2
             width: parent.width
-            height: slider.hovered || slider.pressed ? 5 : 3
+            height: (slider.hovered || slider.pressed ? 5 : 3) + (slider.low ? 1 : 0) // PlaceLine と同じ太さ
             color: Theme.line
             Rectangle {
                 visible: slider.ahead > slider.current
@@ -87,7 +88,7 @@ Slider {
                     required property real modelData
                     visible: modelData >= 0
                     x: slider.markX(modelData)
-                    y: (parent.height - 15) / 2
+                    y: slider.low ? parent.height - 15 : (parent.height - 15) / 2
                     height: 15
                     Rectangle { x: -1; width: 2; height: parent.height; color: Theme.ink }
                     Repeater {
@@ -110,7 +111,7 @@ Slider {
                     required property var modelData
                     visible: modelData.start > 0 && modelData.start < slider.to
                     x: Math.round(slider.markX(modelData.start)) - 1
-                    y: (parent.height - height) / 2
+                    y: slider.low ? parent.height - height : (parent.height - height) / 2
                     width: 2
                     height: slider.pointed === index ? 13 : 9
                     color: slider.pointed === index ? Theme.ink : Theme.sub
@@ -121,7 +122,7 @@ Slider {
 
     handle: Rectangle {
         x: slider.visualPosition * (slider.width - width)
-        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        y: slider.low ? slider.height - height : (slider.height - height) / 2
         width: 12
         height: 12
         radius: 6
