@@ -82,22 +82,9 @@ Rectangle {
                     onClicked: panel.closed()
                 }
             }
-            Repeater {
-                model: [
-                    { key: "brightness", label: qsTr("明るさ") },
-                    { key: "contrast", label: qsTr("コントラスト") },
-                    { key: "gamma", label: qsTr("暗い所") },
-                    { key: "saturation", label: qsTr("鮮やかさ") },
-                    { key: "temperature", label: qsTr("暖かさ") },
-                    { key: "hue", label: qsTr("色合い") }
-                ]
-                delegate: AdjustRow {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    label: modelData.label
-                    current: panel.tint ? panel.tint[modelData.key] : 0
-                    onMoved: value => panel.tint[modelData.key] = value
-                }
+            ColorRows {
+                Layout.fillWidth: true
+                tint: panel.tint
             }
             Flow {
                 Layout.fillWidth: true

@@ -247,19 +247,9 @@ Rectangle {
             }
 
             Line {}
-            Repeater {
-                model: [
-                    { key: "brightness", label: qsTr("明るさ") }, { key: "contrast", label: qsTr("コントラスト") },
-                    { key: "gamma", label: qsTr("暗い所") }, { key: "saturation", label: qsTr("鮮やかさ") },
-                    { key: "temperature", label: qsTr("暖かさ") }, { key: "hue", label: qsTr("色合い") }
-                ]
-                delegate: AdjustRow {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    label: modelData.label
-                    current: panel.photo.tint[modelData.key]
-                    onMoved: value => panel.photo.tint[modelData.key] = value
-                }
+            ColorRows {
+                Layout.fillWidth: true
+                tint: panel.photo.tint
             }
 
             Line {}

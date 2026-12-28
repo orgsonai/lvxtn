@@ -1,6 +1,7 @@
 #include "PhotoEdit.h"
 
 #include "ColorState.h"
+#include "ColorTone.h"
 #include "CubeLut.h"
 
 #include <QColorSpace>
@@ -41,15 +42,22 @@ void tone(QImage &image, const QVariantMap &values)
         return;
     const QMatrix4x4 m = state.matrix();
     const float power = float(state.power());
+    const QVector4D tones = state.tones();
+    const bool spreads = tones.x() != 0 || tones.y() != 0;
+    const bool enriches = tones.z() != 0;
     const CubeLut lut = state.lut().isEmpty() ? CubeLut() : CubeLut::load(state.lut());
     std::array<float, 4096> curve;
     for (size_t i = 0; i < curve.size(); ++i)
         curve[i] = std::pow(float(i) / float(curve.size() - 1), power);
     const auto convert = [&](float &r, float &g, float &b) {
         const auto bend = [&](float v) { return curve[size_t(std::clamp(v, 0.f, 1.f) * float(curve.size() - 1) + 0.5f)]; };
-        const float x = bend(m(0, 0) * r + m(0, 1) * g + m(0, 2) * b + m(0, 3));
-        const float y = bend(m(1, 0) * r + m(1, 1) * g + m(1, 2) * b + m(1, 3));
-        const float z = bend(m(2, 0) * r + m(2, 1) * g + m(2, 2) * b + m(2, 3));
+        if (spreads)
+            ColorTone::spread(r, g, b, tones);
+        float x = bend(m(0, 0) * r + m(0, 1) * g + m(0, 2) * b + m(0, 3));
+        float y = bend(m(1, 0) * r + m(1, 1) * g + m(1, 2) * b + m(1, 3));
+        float z = bend(m(2, 0) * r + m(2, 1) * g + m(2, 2) * b + m(2, 3));
+        if (enriches)
+            ColorTone::enrich(x, y, z, tones);
         const QVector3D out = lut.valid() ? lut.at({x, y, z}) : QVector3D(x, y, z);
         r = std::clamp(out.x(), 0.f, 1.f);
         g = std::clamp(out.y(), 0.f, 1.f);

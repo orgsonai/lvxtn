@@ -13,13 +13,15 @@ namespace {
 constexpr float red = 0.2126f;
 constexpr float green = 0.7152f;
 constexpr float blue = 0.0722f;
-constexpr const char *sliders[] = {"brightness", "contrast", "gamma", "saturation", "hue", "temperature"};
+constexpr const char *sliders[] = {"brightness", "contrast", "gamma", "saturation", "hue", "temperature",
+                                   "shadows", "highlights", "blacks", "vibrance", "cast"};
 } // namespace
 
 bool ColorState::plain() const
 {
     return m_brightness == 0 && m_contrast == 0 && m_gamma == 0 && m_saturation == 0 && m_hue == 0
-        && m_temperature == 0 && m_lut.isEmpty();
+        && m_temperature == 0 && m_shadows == 0 && m_highlights == 0 && m_blacks == 0 && m_vibrance == 0 && m_cast == 0
+        && m_lut.isEmpty();
 }
 
 void ColorState::reset()
@@ -27,6 +29,7 @@ void ColorState::reset()
     if (plain())
         return;
     m_brightness = m_contrast = m_gamma = m_saturation = m_hue = m_temperature = 0;
+    m_shadows = m_highlights = m_blacks = m_vibrance = m_cast = 0;
     m_lut.clear();
     m_lutSize = 0;
     emit changed();
@@ -81,8 +84,25 @@ double ColorState::power() const
     return std::pow(2.0, -m_gamma / 100); // +100 で 0.5 乗。暗い所ほど明るくなる
 }
 
+QVector4D ColorState::tones() const
+{
+    return QVector4D(float(m_shadows), float(m_highlights), float(m_vibrance), 0) / 100;
+}
+
 QMatrix4x4 ColorState::matrix() const
 {
+    // 黒の締まり: 白は動かさず、黒の位置だけを変える
+    const float floor = float(m_blacks) / 100 * 0.2f;
+    const float stretch = 1 / (1 - floor);
+    const float sink = -floor * stretch;
+    const QMatrix4x4 blacks(stretch, 0, 0, sink, 0, stretch, 0, sink, 0, 0, stretch, sink, 0, 0, 0, 1);
+
+    // 色かぶり: 緑と、赤・青を逆向きに動かす。白の明るさは変えない
+    const float purple = 1 + float(m_cast) / 100 * 0.15f;
+    const float leaf = 1 - float(m_cast) / 100 * 0.15f;
+    const float even = 1 / (red * purple + green * leaf + blue * purple);
+    const QMatrix4x4 cast(purple * even, 0, 0, 0, 0, leaf * even, 0, 0, 0, 0, purple * even, 0, 0, 0, 0, 1);
+
     // 色温度: 赤と青を逆向きに動かす。白の明るさは変えない
     const float warm = float(m_temperature) / 100 * 0.3f;
     const float r = 1 + warm;
@@ -110,5 +130,5 @@ QMatrix4x4 ColorState::matrix() const
         red - co * red + si * 0.143f, green + co * (1 - green) + si * 0.140f, blue - co * blue - si * 0.283f, 0,
         red - co * red - si * (1 - red), green - co * green + si * green, blue + co * (1 - blue) + si * blue, 0,
         0, 0, 0, 1);
-    return hue * saturation * tone * temperature;
+    return hue * saturation * tone * temperature * cast * blacks;
 }

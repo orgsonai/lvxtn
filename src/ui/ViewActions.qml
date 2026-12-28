@@ -32,14 +32,24 @@ Item {
         case "color.brightness.up": stepColor("brightness", qsTr("明るさ"), 5); break
         case "color.contrast.down": stepColor("contrast", qsTr("コントラスト"), -5); break
         case "color.contrast.up": stepColor("contrast", qsTr("コントラスト"), 5); break
-        case "color.gamma.down": stepColor("gamma", qsTr("暗い所"), -5); break
-        case "color.gamma.up": stepColor("gamma", qsTr("暗い所"), 5); break
+        case "color.gamma.down": stepColor("gamma", qsTr("ガンマ"), -5); break
+        case "color.gamma.up": stepColor("gamma", qsTr("ガンマ"), 5); break
         case "color.saturation.down": stepColor("saturation", qsTr("鮮やかさ"), -5); break
         case "color.saturation.up": stepColor("saturation", qsTr("鮮やかさ"), 5); break
         case "color.temperature.down": stepColor("temperature", qsTr("暖かさ"), -5); break
         case "color.temperature.up": stepColor("temperature", qsTr("暖かさ"), 5); break
         case "color.hue.down": stepColor("hue", qsTr("色合い"), -5); break
         case "color.hue.up": stepColor("hue", qsTr("色合い"), 5); break
+        case "color.shadows.down": stepColor("shadows", qsTr("影"), -5); break
+        case "color.shadows.up": stepColor("shadows", qsTr("影"), 5); break
+        case "color.highlights.down": stepColor("highlights", qsTr("明るい所"), -5); break
+        case "color.highlights.up": stepColor("highlights", qsTr("明るい所"), 5); break
+        case "color.blacks.down": stepColor("blacks", qsTr("黒の締まり"), -5); break
+        case "color.blacks.up": stepColor("blacks", qsTr("黒の締まり"), 5); break
+        case "color.vibrance.down": stepColor("vibrance", qsTr("自然な鮮やかさ"), -5); break
+        case "color.vibrance.up": stepColor("vibrance", qsTr("自然な鮮やかさ"), 5); break
+        case "color.cast.down": stepColor("cast", qsTr("色かぶり"), -5); break
+        case "color.cast.up": stepColor("cast", qsTr("色かぶり"), 5); break
         case "image.nextFrame": animation?.step(1); break
         case "image.previousFrame": animation?.step(-1); break
         case "video.jumpBack": jump("video.jump", -1); break

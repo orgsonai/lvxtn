@@ -104,20 +104,12 @@
         <translation>More contrast</translation>
     </message>
     <message>
-        <source>暗い所を暗くする</source>
-        <translation>Darken shadows</translation>
-    </message>
-    <message>
-        <source>暗い所を明るくする</source>
-        <translation>Lighten shadows</translation>
-    </message>
-    <message>
         <source>鮮やかさを下げる</source>
-        <translation>Less vibrance</translation>
+        <translation>Less saturation</translation>
     </message>
     <message>
         <source>鮮やかさを上げる</source>
-        <translation>More vibrance</translation>
+        <translation>More saturation</translation>
     </message>
     <message>
         <source>冷たい色にする</source>
@@ -129,11 +121,51 @@
     </message>
     <message>
         <source>色合いを戻す側へ回す</source>
-        <translation>Shift tint back</translation>
+        <translation>Shift hue back</translation>
     </message>
     <message>
         <source>色合いを進む側へ回す</source>
-        <translation>Shift tint forward</translation>
+        <translation>Shift hue forward</translation>
+    </message>
+    <message>
+        <source>影を暗くする</source>
+        <translation>Darken shadows</translation>
+    </message>
+    <message>
+        <source>影を明るくする</source>
+        <translation>Lighten shadows</translation>
+    </message>
+    <message>
+        <source>明るい所を抑える</source>
+        <translation>Tone down highlights</translation>
+    </message>
+    <message>
+        <source>明るい所を強める</source>
+        <translation>Boost highlights</translation>
+    </message>
+    <message>
+        <source>黒を浮かせる</source>
+        <translation>Raise blacks</translation>
+    </message>
+    <message>
+        <source>黒を締める</source>
+        <translation>Deepen blacks</translation>
+    </message>
+    <message>
+        <source>自然な鮮やかさを下げる</source>
+        <translation>Decrease vibrance</translation>
+    </message>
+    <message>
+        <source>自然な鮮やかさを上げる</source>
+        <translation>Increase vibrance</translation>
+    </message>
+    <message>
+        <source>緑へ寄せる</source>
+        <translation>Shift toward green</translation>
+    </message>
+    <message>
+        <source>赤紫へ寄せる</source>
+        <translation>Shift toward magenta</translation>
     </message>
     <message>
         <source>音楽を再生 / 一時停止</source>
@@ -792,6 +824,14 @@
         <translation>Redraw with AI / As is (video)</translation>
     </message>
     <message>
+        <source>ガンマを下げる</source>
+        <translation>Decrease gamma</translation>
+    </message>
+    <message>
+        <source>ガンマを上げる</source>
+        <translation>Increase gamma</translation>
+    </message>
+    <message>
         <source>拡大（画像）</source>
         <translation>Zoom in (image)</translation>
     </message>
@@ -919,30 +959,6 @@
         <translation>Close</translation>
     </message>
     <message>
-        <source>明るさ</source>
-        <translation>Brightness</translation>
-    </message>
-    <message>
-        <source>コントラスト</source>
-        <translation>Contrast</translation>
-    </message>
-    <message>
-        <source>暗い所</source>
-        <translation>Shadows</translation>
-    </message>
-    <message>
-        <source>鮮やかさ</source>
-        <translation>Vibrance</translation>
-    </message>
-    <message>
-        <source>暖かさ</source>
-        <translation>Warmth</translation>
-    </message>
-    <message>
-        <source>色合い</source>
-        <translation>Tint</translation>
-    </message>
-    <message>
         <source>押している間、元の色</source>
         <translation>Hold for original colors</translation>
     </message>
@@ -1029,6 +1045,77 @@
     <message>
         <source>モニターを測って作ったファイルがある時に使います。デスクトップの設定でもう使っているなら、選ばないでください。二重にかかります。</source>
         <translation>For a profile made by measuring your monitor. Leave this empty if your desktop settings already use it, or it will be applied twice.</translation>
+    </message>
+</context>
+<context>
+    <name>ColorRows</name>
+    <message>
+        <source>明るさ</source>
+        <translation>Brightness</translation>
+    </message>
+    <message>
+        <source>コントラスト</source>
+        <translation>Contrast</translation>
+    </message>
+    <message>
+        <source>ガンマ</source>
+        <translation>Gamma</translation>
+    </message>
+    <message>
+        <source>白と黒は変えずに、中間の明るさを上げ下げします。</source>
+        <translation>Raises or lowers the midtones without changing black and white.</translation>
+    </message>
+    <message>
+        <source>明るい所</source>
+        <translation>Highlights</translation>
+    </message>
+    <message>
+        <source>左へ動かすと、白く飛びかけた空や照明を抑えます。</source>
+        <translation>Move left to bring back skies and lights that are almost blown out.</translation>
+    </message>
+    <message>
+        <source>影</source>
+        <translation>Shadows</translation>
+    </message>
+    <message>
+        <source>右へ動かすと、暗い所だけを明るくします。</source>
+        <translation>Move right to lighten only the dark areas.</translation>
+    </message>
+    <message>
+        <source>黒の締まり</source>
+        <translation>Black depth</translation>
+    </message>
+    <message>
+        <source>右へ動かすと、灰色に浮いた黒をしっかり黒くします。</source>
+        <translation>Move right to turn washed-out greys back into solid black.</translation>
+    </message>
+    <message>
+        <source>鮮やかさ</source>
+        <translation>Saturation</translation>
+    </message>
+    <message>
+        <source>自然な鮮やかさ</source>
+        <translation>Vibrance</translation>
+    </message>
+    <message>
+        <source>色の薄い所ほど濃くします。肌の色や、もう濃い色は変わりにくくなります。</source>
+        <translation>Strengthens pale colours the most. Skin tones and already vivid colours change less.</translation>
+    </message>
+    <message>
+        <source>暖かさ</source>
+        <translation>Warmth</translation>
+    </message>
+    <message>
+        <source>色かぶり</source>
+        <translation>Tint</translation>
+    </message>
+    <message>
+        <source>左で緑へ、右で赤紫へ寄せます。写真の緑っぽさは、右へ動かすと取れます。</source>
+        <translation>Left shifts toward green, right toward magenta. Move right to remove a green cast.</translation>
+    </message>
+    <message>
+        <source>色合い</source>
+        <translation>Hue</translation>
     </message>
 </context>
 <context>
@@ -1413,30 +1500,6 @@
     <message>
         <source>消す</source>
         <translation>Delete</translation>
-    </message>
-    <message>
-        <source>明るさ</source>
-        <translation>Brightness</translation>
-    </message>
-    <message>
-        <source>コントラスト</source>
-        <translation>Contrast</translation>
-    </message>
-    <message>
-        <source>暗い所</source>
-        <translation>Shadows</translation>
-    </message>
-    <message>
-        <source>鮮やかさ</source>
-        <translation>Vibrance</translation>
-    </message>
-    <message>
-        <source>暖かさ</source>
-        <translation>Warmth</translation>
-    </message>
-    <message>
-        <source>色合い</source>
-        <translation>Tint</translation>
     </message>
     <message>
         <source>長い辺</source>
@@ -4716,6 +4779,10 @@
         <translation>Too close to the start. Press again a little later</translation>
     </message>
     <message>
+        <source>ガンマ</source>
+        <translation>Gamma</translation>
+    </message>
+    <message>
         <source>ここから繰り返す: %1。もう一度押すと、終わりを決めます</source>
         <translation>Repeat from: %1. Press again to set the end</translation>
     </message>
@@ -4732,12 +4799,8 @@
         <translation>Contrast</translation>
     </message>
     <message>
-        <source>暗い所</source>
-        <translation>Shadows</translation>
-    </message>
-    <message>
         <source>鮮やかさ</source>
-        <translation>Vibrance</translation>
+        <translation>Saturation</translation>
     </message>
     <message>
         <source>暖かさ</source>
@@ -4745,6 +4808,26 @@
     </message>
     <message>
         <source>色合い</source>
+        <translation>Hue</translation>
+    </message>
+    <message>
+        <source>影</source>
+        <translation>Shadows</translation>
+    </message>
+    <message>
+        <source>明るい所</source>
+        <translation>Highlights</translation>
+    </message>
+    <message>
+        <source>黒の締まり</source>
+        <translation>Black depth</translation>
+    </message>
+    <message>
+        <source>自然な鮮やかさ</source>
+        <translation>Vibrance</translation>
+    </message>
+    <message>
+        <source>色かぶり</source>
         <translation>Tint</translation>
     </message>
     <message>

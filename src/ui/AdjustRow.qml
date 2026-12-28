@@ -12,15 +12,20 @@ RowLayout {
     property real most: 100 // 端の値。片方は、これの反対
     property real step: 1
     property string unit: ""
+    property string hint: "" // 名前を指すと出る説明
     signal moved(real value)
 
     spacing: 8
 
     Text {
-        Layout.preferredWidth: 96
+        Layout.preferredWidth: Math.round(96 * Theme.scale)
         text: row.label
         color: Theme.sub
         font.pixelSize: Theme.smallSize
+        HoverHandler { id: over; enabled: row.hint !== "" }
+        ToolTip.visible: over.hovered
+        ToolTip.delay: 400
+        ToolTip.text: row.hint
     }
     Slider {
         id: slider

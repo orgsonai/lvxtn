@@ -8,6 +8,7 @@ ShaderEffect {
     readonly property bool tabled: tint.lutSize > 0 && table.status === Image.Ready
     property matrix4x4 adjust: tint.matrix
     property real power: tint.power
+    property vector4d tones: tint.tones
     property real lutSize: tint.lutSize
     property var lut: table
     fragmentShader: "qrc:/qt/qml/Lvxtn/src/shaders/" + (tabled ? "lut" : "color") + ".frag.qsb"

@@ -138,6 +138,21 @@ private slots:
         QCOMPARE(e.render(grey.convertToFormat(QImage::Format_RGBA64)).depth(), 64);
     }
 
+    void newerColorsMatchTheScreen()
+    {
+        PhotoEdit e;
+        e.color = {{"shadows", 80}, {"highlights", -70}, {"blacks", 30}, {"vibrance", 60}, {"cast", -40}};
+        // 右は、シェーダーで画面に出した色と同じになると確かめた計算の値
+        const std::pair<QColor, QColor> pairs[] = {{QColor(220, 170, 140), QColor(183, 149, 95)}, {QColor(100, 130, 150), QColor(57, 114, 121)}, {QColor(20, 25, 40), QColor(14, 32, 66)}};
+        for (const auto &[from, wanted] : pairs) {
+            QImage flat(4, 4, QImage::Format_RGB32);
+            flat.fill(from);
+            const QColor out = e.render(flat).pixelColor(1, 1);
+            QVERIFY(std::abs(out.red() - wanted.red()) <= 1 && std::abs(out.green() - wanted.green()) <= 1
+                    && std::abs(out.blue() - wanted.blue()) <= 1);
+        }
+    }
+
     void marks()
     {
         QImage white(400, 200, QImage::Format_RGB32);
