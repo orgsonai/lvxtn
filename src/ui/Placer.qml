@@ -13,6 +13,7 @@ Item {
     property real wanted: 280      // 覚えている幅
     property real pulled: 0        // 引いている間の幅
     readonly property bool pulling: edge.pressed
+    readonly property bool gripped: edge.visible && (edge.containsMouse || edge.pressed) // 端にマウスがある
     property real dockWidth: stretches ? fitted(pulling && pulled > 0 ? pulled : wanted) : 280
     readonly property real least: Math.round(236 * Theme.scale) // 見出しのボタンが収まる幅
     signal stretched(real width)
@@ -93,8 +94,9 @@ Item {
             id: edge
             property real grip: 0 // 端と、押した所のずれ
             readonly property bool onLeft: placer.now === "left"
-            x: onLeft ? parent.width - 4 : -5
-            width: 9
+            // 欄の中は送りの棒があるので狭く、外は広く取る
+            x: onLeft ? parent.width - 4 : -10
+            width: 14
             height: parent.height
             visible: placer.stretches && placer.docked
             hoverEnabled: true
@@ -121,7 +123,7 @@ Item {
                 placer.stretched(280)
             }
             Rectangle {
-                x: edge.onLeft ? 3 : 4
+                x: edge.onLeft ? 3 : 9
                 width: 2
                 height: parent.height
                 visible: edge.containsMouse || edge.pressed

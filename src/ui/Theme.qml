@@ -24,6 +24,8 @@ QtObject {
     readonly property int gap: Math.round(12 * scale)
     readonly property int bar: Math.round(56 * scale)
     readonly property int barSlack: Math.round(84 * scale) // 全画面で、帯からこれだけ上へ外れても隠さない
+    readonly property int paneSlack: Math.round(32 * scale) // 全画面で、一覧の端からこれだけ外れても隠さない
+    readonly property int paneLinger: 400 // それより離れても、戻って来るのを待つ長さ
     readonly property int textSize: Math.round(14 * scale)
     readonly property int smallSize: Math.round(13 * scale)
     readonly property int titleSize: Math.round(22 * scale)

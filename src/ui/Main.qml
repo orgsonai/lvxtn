@@ -36,8 +36,8 @@ ApplicationWindow {
     // 画像と動画を窓いっぱいに出し、一覧と帯は上に重ねる。マウスを止めると中身だけになる
     readonly property bool overlay: !settingsShown && (fullscreen || (prefs["look.place"] === "over"
                                     && core.kind !== "" && core.kind !== "playlist" && (core.kind !== "audio" || effectShown)))
-    readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || libraryHover.hovered || queueHover.hovered
-    // 全画面では、マウスが端に来た時だけ、その端のものを出す。離れたらすぐ消す
+    readonly property bool barShown: edges ? barOut : !overlay || idle.running || barHover.hovered || tabsHover.hovered || paneHover.hovered || listPlace.gripped || libraryHover.hovered || queueHover.hovered
+    // 全画面では、マウスが端に来た時だけ、その端のものを出す。離れたらすぐ消す（帯と一覧は少し余裕を持たせる）
     readonly property bool edges: overlay && fullscreen
     property bool tabsOut: false
     property bool barOut: false
@@ -62,6 +62,7 @@ ApplicationWindow {
     function lookAtEdges() {
         if (!edges) {
             tabsOut = barOut = paneOut = false
+            paneLeaving.stop()
             return
         }
         if (Overlay.overlay?.visible)
@@ -71,7 +72,22 @@ ApplicationWindow {
         const far = paneSide === "right" ? width - 1 - at.x : at.x // 一覧の側の端からの距離
         tabsOut = here && (at.y < 4 || (tabsOut && at.y < tabs.height))
         barOut = here && (at.y >= stage.height - 4 || (barOut && at.y >= bar.y - Theme.barSlack)) || bar.held
-        paneOut = here && !(tabsOut && at.y < tabs.height) && (far < 4 || (paneOut && (far < listPlace.width || listPlace.pulling)))
+        const covered = tabsOut && at.y < tabs.height
+        if (here && !covered && (far < 4 || (paneOut && (far < listPlace.width + Theme.paneSlack || listPlace.pulling)))) {
+            paneLeaving.stop()
+            paneOut = true
+        } else if (covered) {
+            paneLeaving.stop()
+            paneOut = false
+        } else if (paneOut && !paneLeaving.running) {
+            paneLeaving.start()
+        }
+    }
+    // 一覧の端をつかもうとして行き過ぎても、すぐ戻れば消えない
+    Timer {
+        id: paneLeaving
+        interval: Theme.paneLinger
+        onTriggered: window.paneOut = false
     }
     Connections {
         target: window.Overlay.overlay
