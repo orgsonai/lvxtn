@@ -102,6 +102,7 @@ QList<Actions::Action> Actions::defaults()
         {text("library.open"), tr("曲を探す"), Common, {key(Qt::Key_F, ctrl)}},
         {text("view.list"), tr("一覧を出す / 隠す"), Common, {key(Qt::Key_L)}},
         {text("list.switch"), tr("一覧をフォルダ / プレイリストに切り替える"), Common, {key(Qt::Key_L, shift)}},
+        {text("list.pictures"), tr("一覧を絵だけにする / 名前も出す"), Common, {key(Qt::Key_L, alt)}},
         {text("folder.up"), tr("上のフォルダへ"), Common, {key(Qt::Key_Left, alt)}},
         {text("folder.down"), tr("元のフォルダへ下りる"), Common, {key(Qt::Key_Right, alt)}},
         {text("view.lyrics"), tr("歌詞を出す / 隠す"), Common, {key(Qt::Key_K)}},

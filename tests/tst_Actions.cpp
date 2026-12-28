@@ -40,6 +40,14 @@ private slots:
         QVERIFY(actions.lookup(Actions::Music, Actions::fromKey(Qt::Key_Left, 0)).isEmpty());
     }
 
+    void picturesOnly()
+    {
+        const Actions actions;
+        const QString key = Actions::fromKey(Qt::Key_L, int(Qt::AltModifier));
+        for (const auto scene : {Actions::Video, Actions::Image, Actions::Music})
+            QCOMPARE(actions.lookup(scene, key), id("list.pictures"));
+    }
+
     void turnsTheArrows()
     {
         QCOMPARE(Actions::turned(id("image.next"), id("Right")), id("image.previous"));

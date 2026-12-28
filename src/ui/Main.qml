@@ -342,6 +342,13 @@ ApplicationWindow {
         case "list.switch":
             showList(!(listing && paneShown))
             break
+        case "list.pictures":
+            if (held)
+                break
+            core.preferences.set(action, !prefs[action])
+            if (!paneShown || listing || searchingSongs)
+                showList(false) // 変わった所が見えるように
+            break
         case "music.shuffle":
             if (held)
                 break

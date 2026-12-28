@@ -202,7 +202,7 @@ Rectangle {
 
                 width: rows.width
                 height: Theme.row
-                color: playing ? Theme.raised : hover.hovered || drag.active ? Theme.ground : "transparent"
+                color: playing ? Theme.chosen : hover.hovered || drag.active ? Theme.ground : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: title
 
@@ -312,7 +312,7 @@ Rectangle {
         property bool here: false
         width: names.width
         height: Theme.target
-        color: here ? Theme.raised : nameHover.hovered ? Theme.ground : "transparent"
+        color: here ? Theme.chosen : nameHover.hovered ? Theme.ground : "transparent"
         Accessible.role: Accessible.ListItem
         Accessible.name: label
         HoverHandler { id: nameHover }

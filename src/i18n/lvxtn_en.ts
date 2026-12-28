@@ -228,6 +228,10 @@
         <translation>Switch the list between folder and playlist</translation>
     </message>
     <message>
+        <source>一覧を絵だけにする / 名前も出す</source>
+        <translation>Show only pictures in the list / show names too</translation>
+    </message>
+    <message>
         <source>上のフォルダへ</source>
         <translation>Up one folder</translation>
     </message>
@@ -2039,6 +2043,10 @@
         <translation>Filter</translation>
     </message>
     <message>
+        <source>絵だけにする</source>
+        <translation>Pictures only</translation>
+    </message>
+    <message>
         <source>見つかりません</source>
         <translation>Nothing found</translation>
     </message>
@@ -3207,6 +3215,14 @@
     <message>
         <source>こちらも、見出しを引いて動かせます。</source>
         <translation>These can be dragged by their header too.</translation>
+    </message>
+    <message>
+        <source>一覧を絵だけにする</source>
+        <translation>Show only pictures in the list</translation>
+    </message>
+    <message>
+        <source>フォルダの一覧で、画像と動画の名前を出さずに絵を大きく並べます。指すと名前が出ます。</source>
+        <translation>In the folder list, images and videos appear as larger pictures without names. Point at one to see its name.</translation>
     </message>
     <message>
         <source>長い名前の省き方</source>

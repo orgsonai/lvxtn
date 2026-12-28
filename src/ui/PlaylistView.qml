@@ -183,7 +183,7 @@ Rectangle {
 
                 width: list.width
                 height: Theme.row + 4
-                color: selected ? Theme.raised : hover.hovered ? Theme.surface : "transparent"
+                color: selected ? Theme.chosen : hover.hovered ? Theme.surface : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: title
 

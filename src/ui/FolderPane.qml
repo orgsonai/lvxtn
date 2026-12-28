@@ -12,6 +12,7 @@ Rectangle {
 
     required property var session
     property Placer placer: null // 見出しを引いて動かす、置き場所
+    readonly property bool pictures: session.preferences.values["list.pictures"] // 絵だけを並べる
     signal done // 画面へ戻る
     signal run(string action)
     function askPlace() { places.begin() }
@@ -72,19 +73,31 @@ Rectangle {
             session: pane.session
             onDone: pane.done()
         }
-        Field {
-            id: filter
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 12
-            Layout.rightMargin: 12
+            Layout.rightMargin: 6
             Layout.bottomMargin: 8
-            placeholderText: qsTr("絞り込み")
-            Accessible.name: placeholderText
-            text: pane.session.folder.filter
-            onTextEdited: pane.session.folder.filter = text
-            Keys.onEscapePressed: {
-                pane.session.folder.filter = ""
-                pane.done()
+            spacing: 6
+            Field {
+                id: filter
+                Layout.fillWidth: true
+                placeholderText: qsTr("絞り込み")
+                Accessible.name: placeholderText
+                text: pane.session.folder.filter
+                onTextEdited: pane.session.folder.filter = text
+                Keys.onEscapePressed: {
+                    pane.session.folder.filter = ""
+                    pane.done()
+                }
+            }
+            FlatButton {
+                text: qsTr("絵だけにする")
+                glyph: "M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"
+                on: pane.pictures
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: on
+                onClicked: pane.run("list.pictures")
             }
         }
         Rectangle {
@@ -93,8 +106,12 @@ Rectangle {
             color: Theme.line
         }
 
-        ListView {
+        // 名前も出す時は 1 列、絵だけの時は幅に入るだけ横に並べる
+        GridView {
             id: list
+            readonly property int columns: pane.pictures ? Math.max(1, Math.floor(width / (120 * Theme.scale))) : 1
+            cellWidth: Math.max(1, Math.floor(width / columns))
+            cellHeight: pane.pictures ? Math.max(1, Math.round(cellWidth * 0.75)) : Theme.row
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -103,12 +120,18 @@ Rectangle {
             ScrollBar.vertical: ScrollBar {}
 
             function showCurrent() {
+                forceLayout() // 並べ方を変えた直後は、前の大きさのまま送ってしまう
                 for (let i = 0; i < count; ++i) {
                     if (model.data(model.index(i, 0), Qt.UserRole + 2) === pane.session.path) {
-                        positionViewAtIndex(i, ListView.Contain)
+                        positionViewAtIndex(i, GridView.Contain)
                         return
                     }
                 }
+            }
+            onColumnsChanged: Qt.callLater(showCurrent)
+            Connections {
+                target: pane
+                function onPicturesChanged() { Qt.callLater(list.showCurrent) }
             }
             Connections {
                 target: pane.session
@@ -125,11 +148,19 @@ Rectangle {
                 required property double stamp
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
-                width: list.width
-                height: Theme.row
-                color: path === pane.session.path ? Theme.raised : hover.hovered ? Theme.ground : "transparent"
+                readonly property bool here: path === pane.session.path
+                // 絵の無いもの（フォルダ・曲・絵を作れなかったもの）は、絵だけの時も名前で見分ける
+                readonly property bool named: !pane.pictures || small.status === Image.Null || small.status === Image.Error
+
+                width: list.cellWidth
+                height: list.cellHeight
+                color: here ? Theme.chosen : hover.hovered ? Theme.ground : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: name
+
+                ToolTip.visible: !named && hover.hovered && !carry.active
+                ToolTip.delay: 600
+                ToolTip.text: name
 
                 HoverHandler { id: hover }
                 // 引いて、プレイリストや並べた画面へ落とせる。ZIP・CBZ の中のものは、ファイルではないので引けない
@@ -171,14 +202,14 @@ Rectangle {
 
                 Image {
                     id: small
-                    x: 12
-                    width: 44
-                    height: 32
+                    x: pane.pictures ? 4 : 12
+                    width: pane.pictures ? parent.width - 8 : 44
+                    height: pane.pictures ? parent.height - 8 : 32
                     anchors.verticalCenter: parent.verticalCenter
                     source: row.kind === "image" && pane.session.folder.packed ? "image://inside/" + encodeURIComponent(row.path)
                             : row.kind === "image" ? row.url + "#" + row.stamp // 中身が替わったら読み直す
                             : row.kind === "video" ? "image://video/" + encodeURIComponent(row.path) : ""
-                    sourceSize.width: 88
+                    sourceSize.width: pane.pictures ? 320 : 88
                     asynchronous: true
                     autoTransform: true
                     fillMode: Image.PreserveAspectCrop
@@ -201,22 +232,36 @@ Rectangle {
                     }
                 }
                 KindIcon {
-                    x: 22
-                    anchors.verticalCenter: parent.verticalCenter
+                    x: pane.pictures ? Math.round((parent.width - width) / 2) : 22
+                    y: Math.round((parent.height - height - (pane.pictures && row.named ? label.height : 0)) / 2)
                     visible: small.status !== Image.Ready
                     kind: row.kind
                     ink: row.sounding ? Theme.accent : Theme.sub
                 }
                 Text {
-                    anchors.fill: parent
-                    anchors.leftMargin: 66
-                    anchors.rightMargin: 14
-                    verticalAlignment: Text.AlignVCenter
+                    id: label
+                    x: pane.pictures ? 8 : 66
+                    y: pane.pictures ? parent.height - height - 6 : 0
+                    width: parent.width - x - (pane.pictures ? 8 : 14)
+                    height: pane.pictures ? Math.round(Theme.smallSize * 3.2) : parent.height // 2 行ぶん
+                    visible: row.named
+                    horizontalAlignment: pane.pictures ? Text.AlignHCenter : Text.AlignLeft
+                    verticalAlignment: pane.pictures ? Text.AlignTop : Text.AlignVCenter
+                    wrapMode: pane.pictures ? Text.Wrap : Text.NoWrap
+                    maximumLineCount: pane.pictures ? 2 : 1
                     text: row.name
                     textFormat: Text.PlainText
                     color: row.sounding ? Theme.accent : Theme.ink
-                    font.pixelSize: Theme.textSize
-                    elide: Theme.cut
+                    font.pixelSize: pane.pictures ? Theme.smallSize : Theme.textSize
+                    elide: pane.pictures ? Text.ElideRight : Theme.cut // 2 行の時は、後ろしか省けない
+                }
+                // 絵で地が隠れるので、枠で囲む
+                Rectangle {
+                    anchors.fill: parent
+                    visible: pane.pictures && row.here
+                    color: "transparent"
+                    border.width: 3
+                    border.color: Theme.accent
                 }
             }
 

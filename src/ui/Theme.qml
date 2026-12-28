@@ -9,6 +9,7 @@ QtObject {
     readonly property color ground: dark ? "#0a0a0a" : "#f6f6f4"
     readonly property color surface: dark ? "#111111" : "#ffffff"
     readonly property color raised: dark ? "#1a1a1a" : "#ececea"
+    readonly property color chosen: dark ? "#404040" : "#d0d0cc" // 一覧で選んでいるもの
     readonly property color line: dark ? "#262626" : "#d9d9d6"
     readonly property color ink: dark ? "#f5f5f5" : "#161616"
     readonly property color sub: dark ? "#9a9a9a" : "#5f5f5f"

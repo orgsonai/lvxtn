@@ -45,6 +45,7 @@ const QList<Item> &table()
          {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
         {"panel.place", Preferences::tr("見た目"), Preferences::tr("色・字幕・音・編集の欄の場所"), Preferences::tr("こちらも、見出しを引いて動かせます。"), QStringLiteral("right"),
          {{QStringLiteral("left"), Preferences::tr("左")}, {QStringLiteral("right"), Preferences::tr("右")}, {QStringLiteral("float"), Preferences::tr("浮かせる")}}},
+        {"list.pictures", Preferences::tr("見た目"), Preferences::tr("一覧を絵だけにする"), Preferences::tr("フォルダの一覧で、画像と動画の名前を出さずに絵を大きく並べます。指すと名前が出ます。"), false, {}},
         {"list.cut", Preferences::tr("見た目"), Preferences::tr("長い名前の省き方"), Preferences::tr("一覧・タブ・下の帯に入りきらない名前の、どこを「…」にするか。"), QStringLiteral("end"),
          {{QStringLiteral("end"), Preferences::tr("後ろを省く")}, {QStringLiteral("middle"), Preferences::tr("真ん中を省く")}}},
         {"look.scale", Preferences::tr("見た目"), Preferences::tr("文字と間隔"), "", 1.0,
