@@ -42,6 +42,7 @@ public:
 
     // 道具とモデルがそろっている。組み立てる時に ncnn が無ければ、入っていない
     Q_INVOKABLE bool installed() const;
+    Q_INVOKABLE bool works() const { return installed() && !m_dead; } // この機械で使えないと分かったら false
     // 出来上がりを出すための場所（image://better/…）。まだ無ければ空
     Q_INVOKABLE QString ready(const QString &path) const;
     QImage image(int number) const;

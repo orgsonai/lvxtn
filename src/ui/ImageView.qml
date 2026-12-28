@@ -13,8 +13,8 @@ Item {
     required property var tint       // ColorState
     property bool colored: false
     property bool enhance: false // 大きくして見る時に、輪郭を整える
-    // 自分で大きく拡大した時は、1 つ 1 つの点が見えるようにする
-    readonly property bool dots: look.percent >= 400 && !look.fitted
+    // 自分で大きく拡大した時は、1 つ 1 つの点が見えるようにする。AI で描き直す時は、そちらを出し続ける
+    readonly property bool dots: look.percent >= 400 && !look.fitted && !(ai && aiWorks && !moving)
     // 同じ場所のファイルの中身が替わった（上書きで保存した）
     function reload() {
         better = ""
@@ -25,6 +25,7 @@ Item {
     // AI で描き直したもの。できたら、同じ位置と大きさのまま入れ替える
     required property var enhancer
     property bool ai: false
+    property bool aiWorks: enhancer?.works() ?? false
     property bool plain: false // 見比べるために、描き直す前を出す
     property url better: ""
     onAiChanged: {
@@ -66,6 +67,7 @@ Item {
     }
     Connections {
         target: view.enhancer
+        function onFailed() { view.aiWorks = false }
         function onMade(path) {
             if (path === picture.path)
                 view.findBetter()
