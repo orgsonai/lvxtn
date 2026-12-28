@@ -13,6 +13,8 @@ Rectangle {
     required property var session
     property Placer placer: null // 見出しを引いて動かす、置き場所
     readonly property bool pictures: session.preferences.values["list.pictures"] // 絵だけを並べる
+    // 動画の絵の頼み方。away = ネットワーク上なので控えめに作る、kept = 前に作ったものだけ出す
+    readonly property string videoWay: !session.folder.away ? "here/" : session.preferences.values["net.pictures"] ? "away/" : "kept/"
     signal done // 画面へ戻る
     signal entered // フォルダへ入った。まだ選んでいる途中なので、一覧は出したまま
     signal run(string action)
@@ -278,7 +280,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     source: row.kind === "image" && pane.session.folder.packed ? "image://inside/" + encodeURIComponent(row.path)
                             : row.kind === "image" ? row.url + "#" + row.stamp // 中身が替わったら読み直す
-                            : row.kind === "video" ? "image://video/" + encodeURIComponent(row.path) : ""
+                            : row.kind === "video" ? "image://video/" + pane.videoWay + encodeURIComponent(row.path) : ""
                     sourceSize.width: pane.pictures ? 320 : 88
                     asynchronous: true
                     autoTransform: true

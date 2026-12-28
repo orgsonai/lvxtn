@@ -1,7 +1,6 @@
 #include "Session.h"
 
 #include "Remote.h"
-#include "Thumbnailer.h"
 
 #include "Book.h"
 #include "Encoder.h"
@@ -73,7 +72,6 @@ Session::Session(QObject *parent, const QString &dataDir)
     });
 
     m_places = QSettings().value(QStringLiteral("net/places")).toStringList();
-    Thumbnailer::setAway(enabled("net.pictures"));
     m_pool.setLimit(m_preferences.value(QStringLiteral("encode.parallel")).toInt());
     connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
         if (key == QLatin1String("encode.parallel"))
@@ -82,8 +80,6 @@ Session::Session(QObject *parent, const QString &dataDir)
             m_watched.clear();
         if (key == QLatin1String("tabs.restore"))
             save(); // 切った時は、覚えた分を消す
-        if (key == QLatin1String("net.pictures"))
-            Thumbnailer::setAway(enabled("net.pictures"));
         if (key == QLatin1String("music.shuffle"))
             startShuffle();
         if (key == QLatin1String("music.shuffle") || key == QLatin1String("music.playNext") || key == QLatin1String("play.repeat")) {

@@ -3,7 +3,7 @@
 #include <QQuickAsyncImageProvider>
 #include <QThreadPool>
 
-// 一覧の動画の小さな絵: image://video/<場所>
+// 一覧の動画の小さな絵: image://video/<here|away|kept>/<場所>
 class ThumbProvider : public QQuickAsyncImageProvider
 {
 public:
@@ -13,6 +13,7 @@ public:
 
 private:
     QThreadPool m_pool; // 再生の邪魔をしないよう、2 つずつ
+    QThreadPool m_awayPool; // ネットワーク上のものは 1 つずつ
 };
 
 // ZIP・CBZ の中の画像の小さな絵: image://inside/<場所>

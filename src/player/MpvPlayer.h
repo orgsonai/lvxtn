@@ -282,6 +282,7 @@ private:
     QByteArray m_audioDevice = "auto";
     QStringList m_upscaler; // 今かけているシェーダー
     QTimer m_watching;
+    bool m_holding = false; // 読み込み待ちなので、一覧の絵を休ませている
     uint64_t m_openRound = 0; // 開くたびに増える。前のものへ聞いた返事を見分ける
     bool m_hasSound = false;
     double m_rate = 0; // 1 秒のコマ数

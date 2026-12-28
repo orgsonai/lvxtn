@@ -6,6 +6,7 @@
 #include "PictureCache.h"
 #include "Remote.h"
 #include "SmbStream.h"
+#include "Thumbnailer.h"
 #include "UpscalePlan.h"
 
 #include <memory>
@@ -63,6 +64,10 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     }
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
     connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
+    connect(this, &MpvPlayer::waitingChanged, this, [this] {
+        if (std::exchange(m_holding, m_waiting) != m_waiting)
+            Thumbnailer::hold(m_waiting ? 1 : -1);
+    });
     m_relinking.setSingleShot(true);
     connect(&m_relinking, &QTimer::timeout, this, &MpvPlayer::relink);
     connect(&m_watching, &QTimer::timeout, this, &MpvPlayer::watchSpeed);
@@ -100,6 +105,8 @@ void MpvPlayer::observe()
 
 MpvPlayer::~MpvPlayer()
 {
+    if (m_holding)
+        Thumbnailer::hold(-1);
     if (m_core)
         m_core->setPlayer(nullptr);
 }

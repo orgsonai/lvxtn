@@ -8,8 +8,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QThread>
 #include <QUrl>
 
 #include <algorithm>
@@ -18,7 +20,8 @@
 
 namespace {
 
-std::atomic_bool withAway = false;
+std::atomic_int held = 0;
+std::atomic_bool quitting = false;
 
 QString uriOf(const QString &path)
 {
@@ -36,7 +39,7 @@ QString fileIn(const char *size, const QString &path)
     return QStringLiteral("%1/%2/%3.png").arg(root(), QString::fromLatin1(size), QString::fromLatin1(name));
 }
 
-std::optional<QByteArray> run(const QString &program, const QStringList &arguments, const std::atomic_bool &cancelled)
+std::optional<QByteArray> run(const QString &program, const QStringList &arguments, const std::atomic_bool &cancelled, int longest = 15000)
 {
     QProcess process;
     process.setChildProcessModifier([] { [[maybe_unused]] const int result = ::nice(10); });
@@ -47,7 +50,7 @@ std::optional<QByteArray> run(const QString &program, const QStringList &argumen
     for (int waited = 0; !process.waitForFinished(100); waited += 100) {
         if (process.state() == QProcess::NotRunning)
             return std::nullopt; // 始められなかった
-        if (cancelled || waited > 15000) {
+        if (cancelled || quitting || waited > longest) {
             process.kill();
             process.waitForFinished(1000);
             return std::nullopt;
@@ -60,9 +63,22 @@ std::optional<QByteArray> run(const QString &program, const QStringList &argumen
 
 } // namespace
 
-void Thumbnailer::setAway(bool on)
+void Thumbnailer::hold(int change)
 {
-    withAway = on;
+    held += change;
+}
+
+void Thumbnailer::quit()
+{
+    quitting = true;
+}
+
+bool Thumbnailer::partly(const QString &path)
+{
+    // KDE（kio-fuse）は、smb と sftp のほかは、開くとファイルを丸ごと取り寄せる
+    static const QRegularExpression kde(QStringLiteral("^/run/user/\\d+/kio-fuse-[^/]+/([a-z0-9]+)/"));
+    const QString kind = kde.match(path).captured(1);
+    return kind.isEmpty() || kind == QLatin1String("smb") || kind == QLatin1String("sftp");
 }
 
 QString Thumbnailer::cacheFile(const QString &path)
@@ -70,7 +86,8 @@ QString Thumbnailer::cacheFile(const QString &path)
     return fileIn("large", path);
 }
 
-QImage Thumbnailer::frame(const QString &path, double at, const std::atomic_bool &cancelled)
+namespace {
+QImage take(const QString &path, double at, const std::atomic_bool &cancelled, int longest)
 {
     const auto png = run(QStringLiteral("ffmpeg"),
                          {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-nostdin"),
@@ -80,14 +97,20 @@ QImage Thumbnailer::frame(const QString &path, double at, const std::atomic_bool
                           QStringLiteral("-vf"), QStringLiteral("scale=256:256:force_original_aspect_ratio=decrease"),
                           QStringLiteral("-f"), QStringLiteral("image2pipe"), QStringLiteral("-c:v"), QStringLiteral("png"),
                           QStringLiteral("-")},
-                         cancelled);
+                         cancelled, longest);
     QImage image;
     if (!png || !image.loadFromData(*png, "PNG"))
         return {};
     return image;
 }
+} // namespace
 
-QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled)
+QImage Thumbnailer::frame(const QString &path, double at, const std::atomic_bool &cancelled)
+{
+    return take(path, at, cancelled, 15000);
+}
+
+QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled, From from)
 {
     const QFileInfo info(path);
     if (!info.isFile())
@@ -99,18 +122,23 @@ QImage Thumbnailer::video(const QString &path, const std::atomic_bool &cancelled
             return image;
     }
 
-    if (!withAway && Remote::away(path))
+    if (from == From::Kept || (from == From::Away && !partly(path)))
         return {};
+    while (from == From::Away && held > 0 && !cancelled && !quitting)
+        QThread::msleep(200);
+    if (cancelled || quitting)
+        return {};
+    const int longest = from == From::Away ? 40000 : 15000;
     const QString file = QStringLiteral("file:") + path;
     const auto length = run(QStringLiteral("ffprobe"),
                             {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
                              QStringLiteral("format=duration"), QStringLiteral("-of"), QStringLiteral("csv=p=0"), file},
-                            cancelled);
+                            cancelled, longest);
     if (!length)
         return {};
     // 頭は真っ黒なことが多いので、1 割進んだ所を使う
     const double at = std::max(0.0, length->trimmed().toDouble() * 0.1);
-    QImage image = frame(path, at, cancelled);
+    QImage image = take(path, at, cancelled, longest);
     if (image.isNull())
         return {};
 

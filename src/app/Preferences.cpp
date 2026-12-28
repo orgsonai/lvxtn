@@ -87,7 +87,8 @@ const QList<Item> &table()
          {{2, "2%"}, {5, "5%"}, {10, "10%"}, {20, "20%"}, {50, "50%"}, {100, Preferences::tr("終わりまで全部")}}},
         {"net.memory", Preferences::tr("ネットワーク"), Preferences::tr("それに使うメモリの上限"), Preferences::tr("割合の分が入りきらない時は、ここまでで止めます。「おまかせ」は、空いている分の 4 分の 1（最大 4 GB）です。"), 0,
          {{0, Preferences::tr("おまかせ")}, {512, "512 MB"}, {1024, "1 GB"}, {2048, "2 GB"}, {4096, "4 GB"}, {8192, "8 GB"}}},
-        {"net.pictures", Preferences::tr("ネットワーク"), Preferences::tr("ネットワーク上の動画でも、小さな絵を作る"), Preferences::tr("一覧の絵と、再生位置の線で指した所の絵です。そのぶん、再生に使える通信が減ります。"), false, {}},
+        {"net.pictures", Preferences::tr("ネットワーク"), Preferences::tr("ネットワーク上の動画でも、一覧に小さな絵を出す"), Preferences::tr("1 つずつ作り、再生が読み込み待ちの間は休みます。一度作った絵は、次からすぐ出ます。"), true, {}},
+        {"net.peek", Preferences::tr("ネットワーク"), Preferences::tr("ネットワーク上の動画でも、再生位置の線で指した所の絵を出す"), Preferences::tr("指すたびに動画を読むので、再生に使える通信が減ります。"), false, {}},
 
         {"video.afterEnd", Preferences::tr("動画"), Preferences::tr("動画が終わったら"), "", QStringLiteral("stop"),
          {{QStringLiteral("stop"), Preferences::tr("止まる")}, {QStringLiteral("next"), Preferences::tr("同じフォルダの次の動画へ")}}},

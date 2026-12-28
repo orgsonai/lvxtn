@@ -3464,14 +3464,6 @@
         <translation>Loading stops here if the share does not fit. Automatic uses a quarter of the free memory (up to 4 GB).</translation>
     </message>
     <message>
-        <source>ネットワーク上の動画でも、小さな絵を作る</source>
-        <translation>Make thumbnails for network videos too</translation>
-    </message>
-    <message>
-        <source>一覧の絵と、再生位置の線で指した所の絵です。そのぶん、再生に使える通信が減ります。</source>
-        <translation>For the list and for the point under the seek bar. This leaves less bandwidth for playback.</translation>
-    </message>
-    <message>
         <source>動画</source>
         <translation>Video</translation>
     </message>
@@ -3978,6 +3970,22 @@
     <message>
         <source>メモリだけ</source>
         <translation>Memory only</translation>
+    </message>
+    <message>
+        <source>ネットワーク上の動画でも、一覧に小さな絵を出す</source>
+        <translation>Show thumbnails in the list for network videos too</translation>
+    </message>
+    <message>
+        <source>1 つずつ作り、再生が読み込み待ちの間は休みます。一度作った絵は、次からすぐ出ます。</source>
+        <translation>Made one at a time, pausing while playback is buffering. Once made, a thumbnail appears right away next time.</translation>
+    </message>
+    <message>
+        <source>ネットワーク上の動画でも、再生位置の線で指した所の絵を出す</source>
+        <translation>Show previews on the seek bar for network videos too</translation>
+    </message>
+    <message>
+        <source>指すたびに動画を読むので、再生に使える通信が減ります。</source>
+        <translation>The video is read each time you point, which leaves less bandwidth for playback.</translation>
     </message>
     <message>
         <source>リピート</source>

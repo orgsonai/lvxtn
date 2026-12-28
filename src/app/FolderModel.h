@@ -13,6 +13,7 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(QString path READ path NOTIFY pathChanged)
     Q_PROPERTY(QString name READ name NOTIFY pathChanged)
     Q_PROPERTY(bool packed READ packed NOTIFY pathChanged) // フォルダではなく、ZIP・CBZ の中を見ている
+    Q_PROPERTY(bool away READ away NOTIFY pathChanged) // ネットワーク上のフォルダ
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged) // ネットワークの返事を待っている
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -25,6 +26,7 @@ public:
     QString path() const { return m_path; }
     QString name() const;
     bool packed() const;
+    bool away() const { return m_away; }
     QString filter() const { return m_filter; }
     int count() const { return int(m_shown.size()); }
 

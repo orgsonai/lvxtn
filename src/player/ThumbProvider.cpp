@@ -48,18 +48,28 @@ private:
 ThumbProvider::ThumbProvider()
 {
     m_pool.setMaxThreadCount(2);
+    m_awayPool.setMaxThreadCount(1);
 }
 
 ThumbProvider::~ThumbProvider()
 {
+    Thumbnailer::quit();
+    m_awayPool.clear();
+    m_awayPool.waitForDone();
     m_pool.clear();
     m_pool.waitForDone();
 }
 
 QQuickImageResponse *ThumbProvider::requestImageResponse(const QString &id, const QSize &)
 {
-    const QString path = QUrl::fromPercentEncoding(id.toUtf8());
-    return new Response([path](const std::atomic_bool &cancelled) { return Thumbnailer::video(path, cancelled); }, &m_pool);
+    const qsizetype slash = id.indexOf(QLatin1Char('/'));
+    const QString way = id.left(slash);
+    const QString path = QUrl::fromPercentEncoding(id.mid(slash + 1).toUtf8());
+    const auto from = way == QLatin1String("away") ? Thumbnailer::From::Away
+        : way == QLatin1String("kept")             ? Thumbnailer::From::Kept
+                                                   : Thumbnailer::From::Here;
+    return new Response([path, from](const std::atomic_bool &cancelled) { return Thumbnailer::video(path, cancelled, from); },
+                        from == Thumbnailer::From::Here ? &m_pool : &m_awayPool);
 }
 
 InsideProvider::~InsideProvider()
