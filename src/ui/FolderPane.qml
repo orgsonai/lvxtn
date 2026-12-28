@@ -14,6 +14,7 @@ Rectangle {
     property Placer placer: null // 見出しを引いて動かす、置き場所
     readonly property bool pictures: session.preferences.values["list.pictures"] // 絵だけを並べる
     signal done // 画面へ戻る
+    signal entered // フォルダへ入った。まだ選んでいる途中なので、一覧は出したまま
     signal run(string action)
     function askPlace() { places.begin() }
     signal searchAsked // 曲を探したい
@@ -245,8 +246,12 @@ Rectangle {
                 readonly property bool fresh: kind !== "folder" && pane.session.path !== ""
                     && pane.session.preferences.values["open.inside"] === "tab"
                 function openIn(newTab: bool) {
+                    const folder = kind === "folder" // 開くと、この行は無くなる
                     pane.session.open(path, newTab)
-                    pane.done()
+                    if (folder)
+                        pane.entered()
+                    else
+                        pane.done()
                 }
                 TapHandler {
                     acceptedModifiers: Qt.NoModifier

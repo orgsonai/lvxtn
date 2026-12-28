@@ -1696,6 +1696,7 @@ ApplicationWindow {
             HoverHandler { id: paneHover }
             onPicked: listing => window.showList(listing)
             onSearchAsked: window.run("library.open")
+            onEntered: stage.forceActiveFocus()
             onRun: action => window.run(action)
             onDone: {
                 window.paneHeld = false
