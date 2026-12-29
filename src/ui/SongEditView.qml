@@ -40,19 +40,8 @@ Rectangle {
     property var asked: null // 用意できたら鳴らす所 { at, until }。出来上がりの秒
     property real until: 0   // ここまで鳴らしたら止める
     property string heard: "" // 鳴らしているファイル
+    property bool eager: false // 読み終わったら、頭から鳴らす
 
-    function clock(t: real): string {
-        const cent = Math.round(Math.max(0, t) * 100)
-        const minutes = Math.floor(cent / 6000)
-        return minutes + ":" + String(Math.floor(cent % 6000 / 100)).padStart(2, "0") + "." + String(cent % 100).padStart(2, "0")
-    }
-    // 「1:02.5」「62.5」。読めなければ -1
-    function parse(text: string): real {
-        const parts = text.trim().replace("：", ":").split(":")
-        if (parts.length > 3 || parts.some(p => !/^\d+(\.\d*)?$/.test(p)))
-            return -1
-        return parts.reduce((sum, p) => sum * 60 + Number(p), 0)
-    }
     function limit(t: real): real { return Math.max(0, Math.min(editor.length, t)) }
     function choose(a: real, b: real) {
         start = limit(Math.min(a, b))
@@ -160,12 +149,18 @@ Rectangle {
         function onOpened() {
             view.from = view.to = view.cursor = view.start = view.end = 0
             view.stop()
+            view.eager = false
             view.heard = ""
             view.saving = view.editor.saveOptions()
         }
         function onChanged() {
             if (view.editor.ready && view.to === 0)
                 view.look(0, view.editor.length)
+            if (view.editor.ready && view.eager) {
+                view.eager = false
+                view.play(0, 0)
+                return
+            }
             // 前の形の音は、もう合っていない
             if ((view.playing || view.asked) && view.editor.previewFile !== view.heard)
                 view.stop()
@@ -233,72 +228,6 @@ Rectangle {
         onWheel: wheel => wheel.accepted = true
     }
 
-    component Note: Text {
-        color: Theme.sub
-        font.pixelSize: Theme.smallSize
-        font.features: { "tnum": 1 }
-        wrapMode: Text.Wrap
-    }
-    component TimeField: Field {
-        id: time
-        property real seconds: 0
-        signal written(real seconds)
-        implicitWidth: 104
-        text: view.clock(seconds)
-        onEditingFinished: {
-            const value = view.parse(text)
-            if (value >= 0 && text !== view.clock(seconds))
-                written(value)
-            text = Qt.binding(() => view.clock(time.seconds))
-            view.done()
-        }
-    }
-    component Amount: Slider {
-        id: amount
-        property string unit: ""
-        property int digits: 1
-        property real current: 0
-        implicitWidth: 180
-        implicitHeight: Theme.target
-        focusPolicy: Qt.TabFocus
-        Binding on value {
-            when: !amount.pressed
-            value: amount.current
-            restoreMode: Binding.RestoreNone
-        }
-        background: Rectangle {
-            y: (amount.height - height) / 2
-            width: amount.width
-            height: 3
-            color: Theme.line
-        }
-        handle: Rectangle {
-            x: amount.visualPosition * (amount.width - width)
-            y: (amount.height - height) / 2
-            width: 12
-            height: 12
-            radius: 6
-            color: Theme.ink
-            border.width: amount.visualFocus ? 2 : 0
-            border.color: Theme.accent
-        }
-    }
-
-    component Heading: ColumnLayout {
-        property alias text: words.text
-        Layout.fillWidth: true
-        spacing: 6
-        Text {
-            id: words
-            Layout.fillWidth: true
-            color: Theme.ink
-            font.pixelSize: Theme.textSize
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
-            Accessible.role: Accessible.Heading
-        }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
-    }
     component Export: Flow {
         enabled: view.editor.ready
         spacing: 8
@@ -388,9 +317,9 @@ Rectangle {
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     text: !view.editor.ready ? qsTr("曲を読んでいます")
-                        : view.editor.cuts.length > 0 && !view.wide ? view.clock(view.editor.length) + " → " + view.clock(view.editor.resultLength)
-                        : view.editor.cuts.length > 0 ? qsTr("元の長さ %1 → 出来上がり %2").arg(view.clock(view.editor.length)).arg(view.clock(view.editor.resultLength))
-                        : qsTr("長さ %1　引いて選びます").arg(view.clock(view.editor.length))
+                        : view.editor.cuts.length > 0 && !view.wide ? Theme.fineClock(view.editor.length) + " → " + Theme.fineClock(view.editor.resultLength)
+                        : view.editor.cuts.length > 0 ? qsTr("元の長さ %1 → 出来上がり %2").arg(Theme.fineClock(view.editor.length)).arg(Theme.fineClock(view.editor.resultLength))
+                        : qsTr("長さ %1　引いて選びます").arg(Theme.fineClock(view.editor.length))
                 }
                 FlatButton { text: qsTr("拡大"); onClicked: view.run("cutting.zoomIn") }
                 FlatButton { text: qsTr("縮小"); onClicked: view.run("cutting.zoomOut") }
@@ -500,7 +429,7 @@ Rectangle {
                             x: index * ticks.width / ticks.count
                             height: ticks.height
                             Rectangle { y: ticks.height - height; width: 1; height: 8; color: Theme.sub }
-                            Note { x: 5; y: 6; text: view.clock(view.from + (view.to - view.from) * tick.index / ticks.count) }
+                            Note { x: 5; y: 6; text: Theme.fineClock(view.from + (view.to - view.from) * tick.index / ticks.count) }
                         }
                     }
                 }
@@ -526,7 +455,7 @@ Rectangle {
                         Text {
                             id: now
                             anchors.centerIn: parent
-                            text: view.clock(view.cursor)
+                            text: Theme.fineClock(view.cursor)
                             color: Theme.ground
                             font.pixelSize: Theme.smallSize
                             font.weight: Font.DemiBold
@@ -614,17 +543,19 @@ Rectangle {
                         Layout.alignment: Qt.AlignTop
                         spacing: 8
 
-                        Heading { text: qsTr("選んだ所") }
+                        PaneHeading { text: qsTr("選んだ所") }
                         Flow {
                             Layout.fillWidth: true
                             spacing: 8
                             TimeField {
+                                onFinished: view.done()
                                 seconds: view.start
                                 Accessible.name: qsTr("選んだ所の始め")
                                 onWritten: t => view.choose(t, view.end > t ? view.end : view.editor.length)
                             }
                             Note { text: "〜"; height: Theme.target; verticalAlignment: Text.AlignVCenter }
                             TimeField {
+                                onFinished: view.done()
                                 seconds: view.end
                                 Accessible.name: qsTr("選んだ所の終わり")
                                 onWritten: t => view.choose(Math.min(view.start, t), t)
@@ -648,7 +579,7 @@ Rectangle {
                                                               : qsTr("「ここを残す」は、最初はそこ以外を全部消します")
                         }
 
-                        Heading { Layout.topMargin: 12; text: qsTr("消した所") }
+                        PaneHeading { Layout.topMargin: 12; text: qsTr("消した所") }
                         Note { visible: view.editor.cuts.length === 0; text: qsTr("まだありません") }
                         Repeater {
                             model: view.editor.cuts
@@ -663,7 +594,7 @@ Rectangle {
                                     spacing: 2
                                     Text {
                                         Layout.fillWidth: true
-                                        text: qsTr("%1 〜 %2").arg(view.clock(cutRow.modelData.from)).arg(view.clock(cutRow.modelData.to))
+                                        text: qsTr("%1 〜 %2").arg(Theme.fineClock(cutRow.modelData.from)).arg(Theme.fineClock(cutRow.modelData.to))
                                         color: Theme.ink
                                         font.pixelSize: Theme.textSize
                                         font.features: { "tnum": 1 }
@@ -703,7 +634,7 @@ Rectangle {
                         Layout.alignment: Qt.AlignTop
                         spacing: 8
 
-                        Heading { text: qsTr("フェードと音量") }
+                        PaneHeading { text: qsTr("フェードと音量") }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: view.width < 420 ? 1 : 2
@@ -762,7 +693,7 @@ Rectangle {
                             }
                         }
 
-                        Heading { Layout.topMargin: 12; text: qsTr("書き出す形") }
+                        PaneHeading { Layout.topMargin: 12; text: qsTr("書き出す形") }
                         GridLayout {
                             Layout.fillWidth: true
                             columns: view.width < 420 ? 1 : 2

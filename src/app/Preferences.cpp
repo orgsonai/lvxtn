@@ -43,10 +43,10 @@ const QList<Item> &table()
 {
     static const QList<Item> items{
         // 言葉の名前は、どの言葉で使っていても読めるように、そのまま出す
-        {"look.language", Preferences::tr("見た目"), Preferences::tr("言葉"), Preferences::tr("次にアプリを開いた時から変わります。"), QStringLiteral("system"),
+        {"look.language", Preferences::tr("見た目"), Preferences::tr("言語"), Preferences::tr("次にアプリを開いた時から変わります。"), QStringLiteral("system"),
          {{QStringLiteral("system"), Preferences::tr("OS に合わせる")}, {QStringLiteral("ja"), "日本語"}, {QStringLiteral("en"), "English"}}},
-        {"look.theme", Preferences::tr("見た目"), Preferences::tr("明るさ"), "", QStringLiteral("dark"),
-         {{QStringLiteral("dark"), Preferences::tr("暗い")}, {QStringLiteral("light"), Preferences::tr("明るい")},
+        {"look.theme", Preferences::tr("見た目"), Preferences::tr("テーマ"), "", QStringLiteral("dark"),
+         {{QStringLiteral("dark"), Preferences::tr("ダーク")}, {QStringLiteral("light"), Preferences::tr("ライト")},
           {QStringLiteral("system"), Preferences::tr("OS に合わせる")}}},
         {"look.place", Preferences::tr("見た目"), Preferences::tr("一覧の置き方"), Preferences::tr("重ねると、画像と動画が窓いっぱいになります。マウスを止めると一覧と帯が消えます。"),
          QStringLiteral("beside"),

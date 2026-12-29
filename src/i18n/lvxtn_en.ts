@@ -296,6 +296,14 @@
         <translation>New playlist</translation>
     </message>
     <message>
+        <source>プレイリストをまとめて変換</source>
+        <translation>Convert all songs in the playlist</translation>
+    </message>
+    <message>
+        <source>プレイリストの曲をつなぐ</source>
+        <translation>Join the songs in the playlist</translation>
+    </message>
+    <message>
         <source>次の画像</source>
         <translation>Next picture</translation>
     </message>
@@ -3379,6 +3387,10 @@
         <source>まとめて変換</source>
         <translation>Convert all</translation>
     </message>
+    <message>
+        <source>曲をつなぐ</source>
+        <translation>Join songs</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -3387,28 +3399,12 @@
         <translation>Appearance</translation>
     </message>
     <message>
-        <source>言葉</source>
-        <translation>Language</translation>
-    </message>
-    <message>
         <source>次にアプリを開いた時から変わります。</source>
         <translation>Takes effect the next time you open the app.</translation>
     </message>
     <message>
         <source>OS に合わせる</source>
         <translation>Follow the system</translation>
-    </message>
-    <message>
-        <source>明るさ</source>
-        <translation>Theme</translation>
-    </message>
-    <message>
-        <source>暗い</source>
-        <translation>Dark</translation>
-    </message>
-    <message>
-        <source>明るい</source>
-        <translation>Light</translation>
     </message>
     <message>
         <source>一覧の置き方</source>
@@ -4151,6 +4147,22 @@
         <translation>Also keep AI pictures on disk</translation>
     </message>
     <message>
+        <source>言語</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>テーマ</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <source>ダーク</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>ライト</source>
+        <translation>Light</translation>
+    </message>
+    <message>
         <source>次に開いた時に、すぐ出ます。最大 2 GB で、長く見ていないものから消えます。切ると全部消します。</source>
         <translation>They appear at once next time. Up to 2 GB; the ones not viewed for longest go first. Turning this off deletes them all.</translation>
     </message>
@@ -4302,6 +4314,10 @@
         <translation>Convert all</translation>
     </message>
     <message>
+        <source>曲をつなぐ</source>
+        <translation>Join songs</translation>
+    </message>
+    <message>
         <source>%1 個&#x3000;%2</source>
         <translation>%1 items&#x3000;%2</translation>
     </message>
@@ -4436,6 +4452,14 @@
     <message>
         <source>この場所の曲は編集できません。手元へ写すと編集できます。</source>
         <translation>Songs in this location can’t be edited. Copy the song to this computer first.</translation>
+    </message>
+    <message>
+        <source>つなげる曲がありません。手元のファイルを並べると、つなげます。</source>
+        <translation>There are no songs to join. Add files on this computer to join them.</translation>
+    </message>
+    <message>
+        <source>%1 曲は、見つからないか手元に無いので外しました。</source>
+        <translation>Songs left out because they are missing or not on this computer: %1</translation>
     </message>
     <message>
         <source>別の窓にできるのは、動画と画像のタブです。</source>
@@ -5020,6 +5044,344 @@
     <message>
         <source>保存先に書き込めません: %1</source>
         <translation>Can’t write to the destination: %1</translation>
+    </message>
+    <message>
+        <source>書き出せませんでした。%1</source>
+        <translation>The export failed. %1</translation>
+    </message>
+</context>
+<context>
+    <name>SongJoinView</name>
+    <message>
+        <source>先に、曲を押して選びます</source>
+        <translation>Click a song first to select it</translation>
+    </message>
+    <message>
+        <source>今の位置が、選んだ曲の中にありません</source>
+        <translation>The current position is not inside the selected song</translation>
+    </message>
+    <message>
+        <source>曲をつなぐ時は使いません</source>
+        <translation>Not used when joining songs</translation>
+    </message>
+    <message>
+        <source>つなぎ目がありません</source>
+        <translation>There are no joins</translation>
+    </message>
+    <message>
+        <source>書き出しました: %1</source>
+        <translation>Exported: %1</translation>
+    </message>
+    <message>
+        <source>書き出す場所を選ぶ</source>
+        <translation>Choose where to export</translation>
+    </message>
+    <message>
+        <source>足す曲を選ぶ</source>
+        <translation>Choose songs to add</translation>
+    </message>
+    <message>
+        <source>書き出しています %1%</source>
+        <translation>Exporting %1%</translation>
+    </message>
+    <message>
+        <source>別名で書き出す</source>
+        <translation>Export a copy</translation>
+    </message>
+    <message>
+        <source>やめる</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>場所を選んで書き出す</source>
+        <translation>Export to…</translation>
+    </message>
+    <message>
+        <source>曲をつなぐ</source>
+        <translation>Join songs</translation>
+    </message>
+    <message>
+        <source>今のプレイリスト</source>
+        <translation>Current playlist</translation>
+    </message>
+    <message>
+        <source>曲をつなぐのを終える</source>
+        <translation>Finish joining songs</translation>
+    </message>
+    <message>
+        <source>並び</source>
+        <translation>Arrangement</translation>
+    </message>
+    <message>
+        <source>曲を読んでいます。あと %1 曲</source>
+        <translation>Reading songs. %1 left</translation>
+    </message>
+    <message>
+        <source>%1 曲&#x3000;出来上がり %2</source>
+        <translation>Songs: %1   Result: %2</translation>
+    </message>
+    <message>
+        <source>拡大</source>
+        <translation>Zoom in</translation>
+    </message>
+    <message>
+        <source>縮小</source>
+        <translation>Zoom out</translation>
+    </message>
+    <message>
+        <source>全体</source>
+        <translation>Whole</translation>
+    </message>
+    <message>
+        <source>曲をここへ引くと、上の段と重ねて鳴ります</source>
+        <translation>Drag a song here to play it on top of the tracks above</translation>
+    </message>
+    <message>
+        <source>空白 %1 秒</source>
+        <translation>Blank: %1 s</translation>
+    </message>
+    <message>
+        <source>段 %1 へ</source>
+        <translation>To track %1</translation>
+    </message>
+    <message>
+        <source>順番を変える</source>
+        <translation>Change the order</translation>
+    </message>
+    <message>
+        <source>%1 秒重ねる</source>
+        <translation>Overlap: %1 s</translation>
+    </message>
+    <message>
+        <source>続けて鳴らす</source>
+        <translation>Play back to back</translation>
+    </message>
+    <message>
+        <source>今の位置</source>
+        <translation>Current position</translation>
+    </message>
+    <message>
+        <source>用意しています</source>
+        <translation>Preparing</translation>
+    </message>
+    <message>
+        <source>止める</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>再生</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>曲を足す</source>
+        <translation>Add songs</translation>
+    </message>
+    <message>
+        <source>1 つ戻す</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>やり直す</source>
+        <translation>Redo</translation>
+    </message>
+    <message>
+        <source>全部戻す</source>
+        <translation>Reset all</translation>
+    </message>
+    <message>
+        <source>選んだ曲: %1</source>
+        <translation>Selected song: %1</translation>
+    </message>
+    <message>
+        <source>選んだ曲</source>
+        <translation>Selected song</translation>
+    </message>
+    <message>
+        <source>上の曲を押すと選べます。左右に引くと間と順番、上下に引くと段が変わります。</source>
+        <translation>Click a song above to select it. Drag sideways to change the gap and order, or up and down to change the track.</translation>
+    </message>
+    <message>
+        <source>始まるまで</source>
+        <translation>Before it starts</translation>
+    </message>
+    <message>
+        <source>前の曲との間</source>
+        <translation>Gap before this song</translation>
+    </message>
+    <message>
+        <source>すぐ始まる</source>
+        <translation>Starts right away</translation>
+    </message>
+    <message>
+        <source>続けて鳴らす。-3 なら 3 秒重ねる</source>
+        <translation>Back to back. -3 overlaps by 3 s</translation>
+    </message>
+    <message>
+        <source>使う所</source>
+        <translation>Part to use</translation>
+    </message>
+    <message>
+        <source>使う所の始め</source>
+        <translation>Start of the part to use</translation>
+    </message>
+    <message>
+        <source>使う所の終わり</source>
+        <translation>End of the part to use</translation>
+    </message>
+    <message>
+        <source>音量</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>%1 dB</source>
+        <translation>%1 dB</translation>
+    </message>
+    <message>
+        <source>元のまま</source>
+        <translation>As is</translation>
+    </message>
+    <message>
+        <source>始めを徐々に大きく</source>
+        <translation>Fade in</translation>
+    </message>
+    <message>
+        <source>%1 秒</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>なし</source>
+        <translation>None</translation>
+    </message>
+    <message>
+        <source>終わりを徐々に小さく</source>
+        <translation>Fade out</translation>
+    </message>
+    <message>
+        <source>段</source>
+        <translation>Track</translation>
+    </message>
+    <message>
+        <source>段 %1</source>
+        <translation>Track %1</translation>
+    </message>
+    <message>
+        <source>順番を前へ</source>
+        <translation>Move earlier</translation>
+    </message>
+    <message>
+        <source>順番を後ろへ</source>
+        <translation>Move later</translation>
+    </message>
+    <message>
+        <source>つなぎ目を聴く</source>
+        <translation>Listen to the join</translation>
+    </message>
+    <message>
+        <source>外す</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>全部の曲</source>
+        <translation>All songs</translation>
+    </message>
+    <message>
+        <source>段 1 の曲の間</source>
+        <translation>Gaps on track 1</translation>
+    </message>
+    <message>
+        <source>3 秒重ねる</source>
+        <translation>Overlap 3 s</translation>
+    </message>
+    <message>
+        <source>続ける</source>
+        <translation>Back to back</translation>
+    </message>
+    <message>
+        <source>2 秒空ける</source>
+        <translation>Leave 2 s</translation>
+    </message>
+    <message>
+        <source>曲の音量を揃える（%1 dB）</source>
+        <translation>Even out song volume (%1 dB)</translation>
+    </message>
+    <message>
+        <source>曲の音量を揃える</source>
+        <translation>Even out song volume</translation>
+    </message>
+    <message>
+        <source>揃える大きさ</source>
+        <translation>Target volume</translation>
+    </message>
+    <message>
+        <source>書き出す形</source>
+        <translation>Export format</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>元と同じ（%1）</source>
+        <translation>Same as the original (%1)</translation>
+    </message>
+    <message>
+        <source>元と同じ</source>
+        <translation>Same as the original</translation>
+    </message>
+    <message>
+        <source>音質</source>
+        <translation>Quality</translation>
+    </message>
+    <message>
+        <source>元に合わせる（%1 kbps）</source>
+        <translation>Match the original (%1 kbps)</translation>
+    </message>
+    <message>
+        <source>元の合計 %1 MB → およそ %2 MB</source>
+        <translation>Original total %1 MB → about %2 MB</translation>
+    </message>
+    <message>
+        <source>別名で書き出し、元のファイルは変えません</source>
+        <translation>Exports a copy. The original file is never changed</translation>
+    </message>
+</context>
+<context>
+    <name>SongJoiner</name>
+    <message>
+        <source>つなげるのは %1 曲までです。前から %1 曲を並べました。</source>
+        <translation>Up to %1 songs can be joined. The first %1 were added.</translation>
+    </message>
+    <message>
+        <source>つなげる曲がありません。</source>
+        <translation>There are no songs to join.</translation>
+    </message>
+    <message>
+        <source>読めなかった曲を外しました: %1</source>
+        <translation>Songs that could not be read were left out: %1</translation>
+    </message>
+    <message>
+        <source>全部は外せません。</source>
+        <translation>You cannot remove every song.</translation>
+    </message>
+    <message>
+        <source>つないだ音を作れませんでした。%1</source>
+        <translation>The joined audio could not be made. %1</translation>
+    </message>
+    <message>
+        <source>つないだ曲</source>
+        <translation>Joined songs</translation>
+    </message>
+    <message>
+        <source>同じ名前のファイルがあります: %1</source>
+        <translation>A file with this name already exists: %1</translation>
+    </message>
+    <message>
+        <source>元の曲には上書きしません。別の名前にしてください。</source>
+        <translation>The original song is never overwritten. Please choose another name.</translation>
+    </message>
+    <message>
+        <source>保存先に書き込めません: %1</source>
+        <translation>Cannot write to this folder: %1</translation>
     </message>
     <message>
         <source>書き出せませんでした。%1</source>

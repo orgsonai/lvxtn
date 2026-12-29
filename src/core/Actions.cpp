@@ -121,6 +121,8 @@ QList<Actions::Action> Actions::defaults()
         {text("view.lyrics"), tr("歌詞を出す / 隠す"), Common, {key(Qt::Key_K)}},
         {text("settings.open"), tr("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("playlist.new"), tr("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
+        {text("playlist.convert"), tr("プレイリストをまとめて変換"), Common, {}},
+        {text("playlist.join"), tr("プレイリストの曲をつなぐ"), Common, {}},
 
         {text("image.next"), tr("次の画像"), Image, {key(Qt::Key_Right), fromWheel(-1, 0)}},
         {text("image.previous"), tr("前の画像"), Image, {key(Qt::Key_Left), fromWheel(1, 0)}},

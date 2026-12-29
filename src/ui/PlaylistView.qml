@@ -12,6 +12,7 @@ Rectangle {
 
     required property var session
     required property var playlist
+    signal joinAsked // この並びの曲を 1 つにつなぎたい
     property bool converting: false
     readonly property var encoder: playlist.encoder
     // 変換の進み具合を見ている間は、音量の代わりに出す
@@ -396,6 +397,13 @@ Rectangle {
                 text: qsTr("まとめて変換")
                 framed: true
                 onClicked: view.converting = true
+            }
+            FlatButton {
+                visible: !view.converting
+                enabled: view.playlist.count > 0
+                text: qsTr("曲をつなぐ")
+                framed: true
+                onClicked: view.joinAsked()
             }
         }
         Loader {

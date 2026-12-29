@@ -138,6 +138,8 @@ ApplicationWindow {
         const all = [music]
         if (cutPane.player)
             all.push(cutPane.player)
+        if (joinPane.player)
+            all.push(joinPane.player)
         for (let i = 0; i < views.count; ++i) {
             const film = views.itemAt(i)?.["movie"] // qmllint disable missing-property
             if (film)
@@ -193,12 +195,42 @@ ApplicationWindow {
     function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。") }
     readonly property bool timing: core.lyricMaker.path !== ""  // 歌詞に時刻を付けている
     readonly property bool cutting: core.songEditor.path !== "" // 曲を編集している
-    readonly property bool making: timing || cutting            // 曲の作業の画面が出ている
+    readonly property bool joining: core.songJoiner.active      // 並びの曲をつないでいる
+    readonly property bool making: timing || cutting || joining // 曲の作業の画面が出ている
     function leaveMaking() {
         if (timing)
             lyricPane.leave()
         if (cutting)
             cutPane.leave()
+        if (joining)
+            joinPane.leave()
+    }
+    // 編集している間に、別の曲を鳴らした。その曲の編集に切り替えて、続けて鳴らす
+    function followSong() {
+        if (!cutting || core.musicPath === core.songEditor.path)
+            return
+        core.editSong()
+        if (core.songEditor.path !== core.musicPath)
+            cutPane.leave() // ネットワークの曲など、編集できないもの
+        else
+            cutPane.eager = true
+    }
+    // ほかの画面を片付けて、曲の作業の画面を出す
+    function clearStage() {
+        leaveMaking()
+        core.photo.close()
+        settingsShown = false
+        batching = false
+        makingAt = core.path
+    }
+    function convertList(list: var) {
+        clearStage()
+        batchSongs = list
+        batching = true
+    }
+    function joinList(list: var) {
+        clearStage()
+        core.joinSongs(list)
     }
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
@@ -234,7 +266,7 @@ ApplicationWindow {
             return
         }
         if (action.startsWith("cutting.")) {
-            cutPane.act(action)
+            (joining ? joinPane : cutPane).act(action)
             return
         }
         switch (action) {
@@ -246,6 +278,10 @@ ApplicationWindow {
         case "file.openDisc": core.open("/dev/sr0", freshTab); break
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
+        case "playlist.convert":
+            convertList(list ?? core.shown)
+            break
+        case "playlist.join": joinList(list ?? core.shown); break
         case "lyrics.make":
             leaveMaking()
             makingAt = core.path
@@ -810,7 +846,7 @@ ApplicationWindow {
 
     function sceneNow(): int {
         if (making)
-            return cutting ? Actions.SongEditing : Actions.LyricMaking
+            return cutting || joining ? Actions.SongEditing : Actions.LyricMaking
         let context = Actions.Common
         if (discMenu)
             context = Actions.DiscMenu
@@ -1002,8 +1038,12 @@ ApplicationWindow {
             window.findMovie()
         }
         onPlaybackChanged: {
-            if (window.cutting && core.musicPlaying)
-                cutPane.stop() // 帯のボタンで、元の曲を鳴らした
+            if (window.cutting && core.musicPath !== core.songEditor.path)
+                Qt.callLater(window.followSong)
+            else if (window.making && core.musicPlaying) { // 帯のボタンで、元の曲を鳴らした
+                cutPane.stop()
+                joinPane.stop()
+            }
             window.passSound()
         }
         onSplitChanged: window.passSound()
@@ -1018,7 +1058,9 @@ ApplicationWindow {
                 core.photo.close()
             // 一覧から別のものを開いた。覆ったままだと、開いたものが見えない
             window.batching = false
-            if (window.making && core.path !== window.makingAt)
+            if (window.cutting && core.kind === "audio")
+                window.makingAt = core.path // 曲が替わったら followSong
+            else if (window.making && core.path !== window.makingAt)
                 window.leaveMaking()
             if (core.kind !== "image") {
                 core.readAhead() // 読んでおいた分を捨てる
@@ -1414,6 +1456,7 @@ ApplicationWindow {
                             sourceComponent: PlaylistView {
                                 session: core
                                 playlist: tab.playlist
+                                onJoinAsked: window.joinList(tab.playlist)
                             }
                         }
                     }
@@ -1688,6 +1731,26 @@ ApplicationWindow {
                 onDone: stage.forceActiveFocus()
             }
 
+            SongJoinView {
+                id: joinPane
+                anchors.fill: parent
+                visible: window.joining
+                joiner: core.songJoiner
+                actions: keymap
+                volume: window.muted ? 0 : window.loudness
+                output: window.output
+                exclusive: window.exclusive
+                onRun: action => window.run(action)
+                onSaid: text => flash.show(text, 3000)
+                onFailed: reason => core.message = reason
+                onSounding: {
+                    if (player && !player.paused && core.musicPlaying)
+                        core.toggleMusic()
+                    window.passSound()
+                }
+                onDone: stage.forceActiveFocus()
+            }
+
             PhotoBatchView {
                 id: photos
                 anchors.fill: parent
@@ -1807,13 +1870,8 @@ ApplicationWindow {
             onRun: action => window.run(action)
             onDone: pane.done()
             onOpened: file => core.open(file, core.path !== "")
-            onConvertAsked: {
-                window.leaveMaking()
-                core.photo.close()
-                window.settingsShown = false
-                window.batchSongs = core.shown
-                window.batching = true
-            }
+            onConvertAsked: window.convertList(core.shown)
+            onJoinAsked: window.joinList(core.shown)
         }
 
         LibraryPane {

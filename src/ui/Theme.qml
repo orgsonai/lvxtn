@@ -43,4 +43,18 @@ QtObject {
         const s = String(t % 60).padStart(2, "0")
         return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + s : m + ":" + s
     }
+    // 0.01 秒まで
+    function fineClock(seconds: real): string {
+        const cent = Math.round(Math.abs(seconds) * 100)
+        return (seconds < 0 && cent > 0 ? "-" : "") + Math.floor(cent / 6000) + ":"
+             + String(Math.floor(cent % 6000 / 100)).padStart(2, "0") + "." + String(cent % 100).padStart(2, "0")
+    }
+    // 「1:02.5」「62.5」「-3」。読めなければ NaN
+    function parseClock(text: string): real {
+        const plain = text.trim().replace(/：/g, ":").replace(/^[−－ー]/, "-")
+        const parts = plain.replace(/^-/, "").split(":")
+        if (parts.length > 3 || parts.some(p => !/^\d+(\.\d*)?$/.test(p)))
+            return NaN
+        return (plain.startsWith("-") ? -1 : 1) * parts.reduce((sum, p) => sum * 60 + Number(p), 0)
+    }
 }

@@ -49,6 +49,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     , m_photo(dataDirectory(dataDir))
     , m_lyricMaker(dataDirectory(dataDir) + QStringLiteral("/lyrics.json"))
     , m_songEditor(dataDirectory(dataDir) + QStringLiteral("/songcuts.json"))
+    , m_songJoiner(dataDirectory(dataDir) + QStringLiteral("/songjoin.json"))
     , m_library(dataDirectory(dataDir) + QStringLiteral("/library.json"))
 {
     QDir().mkpath(m_home);
@@ -611,6 +612,30 @@ void Session::editSong()
             toggleMusic(); // 編集の画面は、自分で鳴らす
         m_songEditor.open(m_now.path);
     }
+}
+
+void Session::joinSongs(PlaylistModel *list)
+{
+    if (!list)
+        return;
+    QList<SongJoiner::Source> songs;
+    int away = 0;
+    for (const PlaylistModel::Entry &entry : list->entries()) {
+        if (entry.missing || !QFileInfo(entry.path).isFile()) {
+            ++away;
+            continue;
+        }
+        songs.append({entry.path, entry.title, entry.artist, entry.album, entry.start, entry.end, entry.loudness});
+    }
+    if (songs.isEmpty()) {
+        setMessage(tr("つなげる曲がありません。手元のファイルを並べると、つなげます。"));
+        return;
+    }
+    if (away > 0)
+        setMessage(tr("%1 曲は、見つからないか手元に無いので外しました。").arg(away));
+    if (m_state.musicPlaying)
+        toggleMusic();
+    m_songJoiner.open(list == m_list ? QStringLiteral("now") : list->file(), list->name(), songs);
 }
 
 void Session::readAhead()

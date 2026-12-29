@@ -21,6 +21,8 @@ struct MediaInfo {
     double duration = 0;
     int bitrate = 0; // 音の 1 秒あたりの量（kbps）。分からなければ 0
     int bits = 0;    // 音の細かさ（16・24）。圧縮された形式では 0
+    int rate = 0;     // 1 秒あたりの点の数（44100 など）。channels と一緒に、TrackCache には残さない
+    int channels = 0;
     bool hasAudio = false;
     bool hasVideo = false; // ジャケットは含まない
     bool hasCover = false;

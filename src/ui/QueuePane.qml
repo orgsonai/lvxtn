@@ -21,6 +21,7 @@ Rectangle {
     signal run(string action)
     signal opened(string file) // タブで開く
     signal convertAsked // 出している並びを、まとめて変換したい
+    signal joinAsked // 出している並びの曲を、つなぎたい
 
     implicitWidth: 280
     color: Theme.surface
@@ -135,9 +136,10 @@ Rectangle {
             }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
             Layout.leftMargin: 6
-            Layout.rightMargin: 14
+            Layout.rightMargin: 6
             spacing: 0
             FlatButton { text: qsTr("足す"); onClicked: adding.popup() }
             FlatButton {
@@ -156,7 +158,11 @@ Rectangle {
                 enabled: rows.count > 0
                 onClicked: pane.convertAsked()
             }
-            Item { Layout.fillWidth: true }
+            FlatButton {
+                text: qsTr("曲をつなぐ")
+                enabled: rows.count > 0
+                onClicked: pane.joinAsked()
+            }
         }
         Text {
             Layout.fillWidth: true

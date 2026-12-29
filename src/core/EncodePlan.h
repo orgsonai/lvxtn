@@ -99,6 +99,8 @@ QString filterPath(const QString &path);
 // 元に合わせた音質（kbps）。圧縮された曲は、元と同じか、別の形式なら元より上げない。
 // 元が圧縮されていない時と、分からない時は、形式の最初の値。可逆の形式なら 0
 int bitrateFor(const MediaInfo &info, const Format &format);
+// 音の形式・細かさ・音質を決める命令。info は元の音
+QStringList encodeArguments(const MediaInfo &info, const Settings &settings);
 // 曲 1 つを output へ書く ffmpeg の命令
 QStringList songArguments(const Source &source, const Settings &settings, const QString &output);
 // 音量を動かす ffmpeg の部品。動かさないなら空

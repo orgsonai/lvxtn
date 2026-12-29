@@ -101,7 +101,7 @@ QString MediaInfo::mend(const QString &text)
 QStringList MediaInfo::probeArguments(const QString &path)
 {
     return {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
-            QStringLiteral("format=duration,bit_rate:format_tags:stream=codec_type,codec_name,bit_rate,sample_fmt,bits_per_raw_sample,width,height,color_space,color_transfer:stream_tags:"
+            QStringLiteral("format=duration,bit_rate:format_tags:stream=codec_type,codec_name,bit_rate,sample_fmt,sample_rate,channels,bits_per_raw_sample,width,height,color_space,color_transfer:stream_tags:"
                            "stream_disposition=attached_pic"),
             // 読めない文字を「�」に替えさせず、こちらで直す
             QStringLiteral("-of"), QStringLiteral("json=string_validation=ignore"), QStringLiteral("file:") + path};
@@ -130,6 +130,8 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
             if (rate <= 0)
                 rate = format.value(QLatin1String("bit_rate")).toString().toDouble();
             info.bitrate = int(std::lround(rate / 1000));
+            info.rate = stream.value(QLatin1String("sample_rate")).toString().toInt();
+            info.channels = stream.value(QLatin1String("channels")).toInt();
             const QString sample = stream.value(QLatin1String("sample_fmt")).toString();
             const int raw = stream.value(QLatin1String("bits_per_raw_sample")).toString().toInt();
             if (sample.startsWith(QLatin1Char('s')))
