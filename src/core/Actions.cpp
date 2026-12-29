@@ -126,8 +126,8 @@ QList<Actions::Action> Actions::defaults()
         {text("image.spread"), tr("1 枚ずつ / 2 枚並べる / 表紙だけ 1 枚"), Image, {key(Qt::Key_W)}},
         {text("image.pageWay"), tr("右へめくる / 左へめくる"), Image, {key(Qt::Key_W, shift)}},
         {text("image.slideshow"), tr("スライドショーを始める / 止める"), Image, {key(Qt::Key_S)}},
-        {text("image.zoomIn"), tr("拡大（画像）"), Image, {fromWheel(1, ctrl), fromWheel(1, alt), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("image.zoomOut"), tr("縮小（画像）"), Image, {fromWheel(-1, ctrl), fromWheel(-1, alt), key(Qt::Key_Minus)}},
+        {text("image.zoomIn"), tr("拡大（画像）"), Image, {fromWheel(1, ctrl), key(Qt::Key_Plus)}},
+        {text("image.zoomOut"), tr("縮小（画像）"), Image, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
         {text("image.fit"), tr("窓に合わせる"), Image, {key(Qt::Key_0, ctrl)}},
         {text("image.actual"), tr("等倍"), Image, {key(Qt::Key_1, ctrl)}},
         {text("image.centre"), tr("真ん中に戻す"), Image, {key(Qt::Key_2, ctrl)}},
@@ -167,8 +167,8 @@ QList<Actions::Action> Actions::defaults()
         {text("edit.compare"), tr("押している間、出来上がりを見る"), ImageEdit, {key(Qt::Key_C, shift)}},
         {text("edit.brighter"), tr("明るくする（編集）"), ImageEdit, {}},
         {text("edit.darker"), tr("暗くする（編集）"), ImageEdit, {}},
-        {text("edit.zoomIn"), tr("拡大（編集）"), ImageEdit, {fromWheel(1, ctrl), fromWheel(1, 0), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
-        {text("edit.zoomOut"), tr("縮小（編集）"), ImageEdit, {fromWheel(-1, ctrl), fromWheel(-1, 0), key(Qt::Key_Minus)}},
+        {text("edit.zoomIn"), tr("拡大（編集）"), ImageEdit, {fromWheel(1, ctrl), key(Qt::Key_Plus)}},
+        {text("edit.zoomOut"), tr("縮小（編集）"), ImageEdit, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
         {text("edit.fit"), tr("窓に合わせる（編集）"), ImageEdit, {key(Qt::Key_0)}},
         {text("edit.pan"), tr("見る場所を動かす（編集）"), ImageEdit, {fromDrag(int(Qt::RightButton), 0), fromDrag(int(Qt::MiddleButton), 0)}},
 
@@ -205,7 +205,7 @@ QList<Actions::Action> Actions::defaults()
         {text("video.addSection"), tr("今の位置に区切りを足す"), Video, {key(Qt::Key_G, ctrl)}},
         {text("video.loopPoints"), tr("A-B を繰り返す（始め → 終わり → やめる）"), Video, {key(Qt::Key_I)}},
         {text("video.zoomIn"), tr("拡大（動画）"), Video,
-         {fromWheel(1, ctrl), fromWheel(1, alt), key(Qt::Key_Plus), key(Qt::Key_Plus, shift)}},
+         {fromWheel(1, ctrl), fromWheel(1, alt), key(Qt::Key_Plus)}},
         {text("video.zoomOut"), tr("縮小（動画）"), Video, {fromWheel(-1, ctrl), fromWheel(-1, alt), key(Qt::Key_Minus)}},
         {text("video.fit"), tr("窓に合わせる（動画）"), Video, {key(Qt::Key_0, ctrl)}},
         {text("video.actual"), tr("等倍（動画）"), Video, {key(Qt::Key_1, ctrl)}},
@@ -279,6 +279,9 @@ QString Actions::fromKey(int k, int modifiers)
     case Qt::Key_Backtab:
         k = Qt::Key_Tab;
         modifiers |= int(Qt::ShiftModifier);
+        break;
+    case Qt::Key_Plus: // Shift を押して打つキーボードと、押さずに打てる数字キーを、同じ「+」にする
+        modifiers &= ~int(Qt::ShiftModifier);
         break;
     default:
         break;
@@ -493,7 +496,12 @@ const Actions::Action &Actions::original(const QString &id)
 
 bool Actions::isDefault(const QString &id) const
 {
-    return inputs(id) == original(id).inputs;
+    // 外して付け直すと順番が変わる。中身が同じなら、最初のまま
+    QStringList now = inputs(id);
+    QStringList first = original(id).inputs;
+    now.sort();
+    first.sort();
+    return now == first;
 }
 
 QStringList Actions::reset(const QString &id, bool replace)
@@ -652,7 +660,9 @@ void Actions::applyChanges(const QVariantMap &changes)
             continue;
         action.inputs.clear();
         const QStringList wanted = changes.value(action.id).toStringList();
-        for (const QString &input : wanted) {
+        for (QString input : wanted) {
+            if (input.endsWith(QLatin1String("Shift++"))) // 前の版では「+」と分けていた
+                input = input.chopped(7) + QLatin1Char('+');
             const std::pair<int, QString> place(action.context, input);
             if (input.isEmpty() || taken.contains(place))
                 continue;

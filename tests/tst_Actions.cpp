@@ -103,6 +103,23 @@ private slots:
         QVERIFY(actions.leads(id("Shift+Meta+K")));
     }
 
+    void plusIsOneKey()
+    {
+        // 日本語や英語のキーボードでは、+ は Shift を押して打つ
+        QCOMPARE(Actions::fromKey(Qt::Key_Plus, int(Qt::ShiftModifier)), id("+"));
+        QCOMPARE(Actions::fromKey(Qt::Key_Plus, int(Qt::ControlModifier | Qt::ShiftModifier)), id("Ctrl++"));
+        Actions actions;
+        for (const int scene : {int(Actions::Video), int(Actions::Image), int(Actions::ImageEdit)})
+            QVERIFY(!actions.lookup(scene, Actions::fromKey(Qt::Key_Plus, int(Qt::ShiftModifier))).isEmpty());
+        // 前の版で保存したもの
+        actions.applyChanges({{id("image.zoomIn"), QStringList{id("+"), id("Shift++"), id("Alt+WheelUp")}}});
+        QCOMPARE(actions.inputs(id("image.zoomIn")), (QStringList{id("+"), id("Alt+WheelUp")}));
+        // 順番だけの違いは、変えたことにしない
+        actions.applyChanges({{id("image.zoomIn"), QStringList{id("+"), id("Ctrl+WheelUp")}}});
+        QVERIFY(actions.isDefault(id("image.zoomIn")));
+        QVERIFY(actions.changes().isEmpty());
+    }
+
     void shelves()
     {
         Actions actions;
