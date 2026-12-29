@@ -1,0 +1,25 @@
+# Maintainer: Zero to Ship <270548806+orgsonai@users.noreply.github.com>
+# 公開した版を、GitHub のソースから組み立てる。要る版（Qt 6.8 以上・mpv 0.42 以上）は edge にしか無い
+pkgname=lvxtn
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="Open videos, music and pictures in one window"
+url="https://github.com/orgsonai/lvxtn"
+arch="x86_64 aarch64"
+license="GPL-3.0-or-later AND LGPL-3.0-or-later AND MIT AND BSD-3-Clause"
+# QML の部品と、名前で呼ぶ ffmpeg・ffprobe は、つながりから自動では分からないので書く
+depends="ffmpeg qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtimageformats"
+makedepends="cmake samurai qt6-qtbase-dev qt6-qtdeclarative-dev qt6-qtshadertools-dev qt6-qttools-dev mpv-dev zlib-dev samba-dev"
+# テストは PC・Arch のパッケージ・AppImage を作る時に通している。ここでは組み立てない
+options="!check"
+source="$pkgname-$pkgver.tar.gz::https://github.com/orgsonai/lvxtn/archive/v$pkgver.tar.gz"
+
+build() {
+	# 画像の AI（ncnn）は Alpine に無いので外す
+	cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DLVXTN_AI=OFF
+	cmake --build build --target lvxtn
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
