@@ -132,7 +132,9 @@ grep "tests passed" "$W/test.log"
 DESTDIR="$W/AppDir" cmake --install "$W/build" > /dev/null
 
 step AppImage
-# LVXTN は ffmpeg・ffprobe・fluidsynth を名前で呼ぶので、中に入れて PATH の先頭に置く
+# LVXTN は ffmpeg・ffprobe・fluidsynth を名前で呼ぶので、中に入れて PATH の先頭に置く。
+# libGL・libasound・libfreetype などは AppImage の決まりで入れない（どのデスクトップにもある）。
+# libjack だけは、fluidsynth が求めるのにデスクトップに無いことが多いので入れる（LVXTN は jack では鳴らさない）
 cp "$D/bin/ffmpeg" "$D/bin/ffprobe" /usr/bin/fluidsynth "$W/AppDir/usr/bin/"
 cat > "$W/AppRun" <<'RUN'
 #!/bin/sh
@@ -158,6 +160,7 @@ extra=()
 [ -x "$W/AppDir/usr/bin/lvxtn-enhance" ] && extra=(-e "$W/AppDir/usr/bin/lvxtn-enhance")
 "$W/linuxdeploy.AppImage" --appdir "$W/AppDir" -e "$W/AppDir/usr/bin/lvxtn" -e "$W/AppDir/usr/bin/ffmpeg" \
     -e "$W/AppDir/usr/bin/ffprobe" -e "$W/AppDir/usr/bin/fluidsynth" "${extra[@]}" \
+    -l "$(ldconfig -p | sed -n 's/.*libjack.so.0 (libc6,x86-64) => //p' | head -1)" \
     -d "$W/AppDir/usr/share/applications/com.zerotoship.lvxtn.desktop" \
     -i "$W/AppDir/usr/share/icons/hicolor/scalable/apps/com.zerotoship.lvxtn.svg" \
     --custom-apprun "$W/AppRun" --plugin qt --output appimage > "$W/linuxdeploy.log" 2>&1 || { tail -30 "$W/linuxdeploy.log"; exit 1; }
