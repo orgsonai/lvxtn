@@ -369,7 +369,7 @@ void Encoder::finishAll()
     }
     if (m_playlistFile.isEmpty()) {
         const QDir dir(m_directory);
-        const QString name = m_playlist->name();
+        const QString name = m_playlist->name().isEmpty() ? tr("プレイリスト") : m_playlist->name(); // 「今のプレイリスト」には名前が無い
         m_playlistFile = dir.absoluteFilePath(name + QStringLiteral(".m3u8"));
         for (int i = 2; QFileInfo::exists(m_playlistFile); ++i)
             m_playlistFile = dir.absoluteFilePath(QStringLiteral("%1 (%2).m3u8").arg(name).arg(i));

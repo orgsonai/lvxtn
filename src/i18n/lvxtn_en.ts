@@ -2164,6 +2164,10 @@
         <translation>Converted: %1.</translation>
     </message>
     <message>
+        <source>プレイリスト</source>
+        <translation>Playlist</translation>
+    </message>
+    <message>
         <source>プレイリストは作れませんでした。</source>
         <translation>The playlist could not be made.</translation>
     </message>
@@ -2719,6 +2723,10 @@
     <message>
         <source>画像を読んでいます</source>
         <translation>Reading the picture</translation>
+    </message>
+    <message>
+        <source>今のプレイリスト</source>
+        <translation>Current playlist</translation>
     </message>
     <message>
         <source>「%1」が一時停止中です。</source>
@@ -4290,6 +4298,10 @@
         <translation>Open in tab</translation>
     </message>
     <message>
+        <source>まとめて変換</source>
+        <translation>Convert all</translation>
+    </message>
+    <message>
         <source>%1 個&#x3000;%2</source>
         <translation>%1 items&#x3000;%2</translation>
     </message>
@@ -4683,6 +4695,41 @@
     <message>
         <source>%1では、「%2」が先に効きます。</source>
         <translation>In %1, “%2” comes first.</translation>
+    </message>
+</context>
+<context>
+    <name>SongBatchView</name>
+    <message>
+        <source>まとめて変換</source>
+        <translation>Convert all</translation>
+    </message>
+    <message>
+        <source>%1 曲&#x3000;%2</source>
+        <translation>Songs: %1   %2</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>ファイルが見つかりません</source>
+        <translation>The file was not found</translation>
+    </message>
+    <message>
+        <source>待ち</source>
+        <translation>Waiting</translation>
+    </message>
+    <message>
+        <source>済み</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>失敗</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <source>止めた</source>
+        <translation>Stopped</translation>
     </message>
 </context>
 <context>

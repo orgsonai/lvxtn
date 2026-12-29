@@ -62,6 +62,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     m_playlists << m_list;
     m_shownList = m_list;
     watchList(m_list);
+    connect(m_list->encoder(), &Encoder::changed, this, &Session::convertingChanged);
     for (const auto signal : {&Session::stageChanged, &Session::playbackChanged, &Session::shownChanged, &Session::currentChanged})
         connect(this, signal, this, &Session::modesChanged);
     connect(&m_folder, &FolderModel::countChanged, this, &Session::modesChanged);

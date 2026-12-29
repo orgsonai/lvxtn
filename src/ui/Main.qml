@@ -17,7 +17,12 @@ ApplicationWindow {
     readonly property real loudness: muted ? 0 : volume
     property bool listShown: true
     readonly property bool paneShown: (edges ? paneOut || paneHeld : listShown && barShown) && (wide || !(making || batching))
-    property bool batching: false // 画像をまとめて変える画面
+    property bool batching: false // まとめて変える画面（画像か曲）
+    property var batchSongs: null // 変換する並び。画像の時は null
+    onBatchingChanged: {
+        if (!batching)
+            batchSongs = null
+    }
     property bool listing: false        // 一覧の場所に、フォルダではなく今のプレイリストを出す
     property bool searchingSongs: false // 一覧の場所に、フォルダではなく曲探しを出す
     readonly property bool fullscreen: visibility === Window.FullScreen
@@ -281,6 +286,7 @@ ApplicationWindow {
         case "making.save": lyricPane.save(); break
         case "making.close": lyricPane.leave(); break
         case "image.batch":
+            batchSongs = null
             batching = true
             photos.begin(core.photo.record(), core.path)
             break
@@ -1685,11 +1691,24 @@ ApplicationWindow {
             PhotoBatchView {
                 id: photos
                 anchors.fill: parent
-                visible: window.batching
+                visible: window.batching && window.batchSongs === null
                 session: core
                 onClosed: {
                     window.batching = false
                     stage.forceActiveFocus()
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: window.batching && window.batchSongs !== null
+                sourceComponent: SongBatchView {
+                    playlist: window.batchSongs
+                    name: window.batchSongs === core.list ? qsTr("今のプレイリスト") : window.batchSongs.name
+                    onClosed: {
+                        window.batching = false
+                        stage.forceActiveFocus()
+                    }
                 }
             }
 
@@ -1788,6 +1807,13 @@ ApplicationWindow {
             onRun: action => window.run(action)
             onDone: pane.done()
             onOpened: file => core.open(file, core.path !== "")
+            onConvertAsked: {
+                window.leaveMaking()
+                core.photo.close()
+                window.settingsShown = false
+                window.batchSongs = core.shown
+                window.batching = true
+            }
         }
 
         LibraryPane {

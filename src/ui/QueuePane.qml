@@ -20,6 +20,7 @@ Rectangle {
     signal picked(bool listing)
     signal run(string action)
     signal opened(string file) // タブで開く
+    signal convertAsked // 出している並びを、まとめて変換したい
 
     implicitWidth: 280
     color: Theme.surface
@@ -150,15 +151,24 @@ Rectangle {
                 text: qsTr("タブで開く")
                 onClicked: pane.opened(pane.list.file)
             }
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                text: rows.count > 0 ? qsTr("%1 個　%2").arg(rows.count).arg(Theme.clock(pane.list.duration)) : ""
-                color: Theme.sub
-                font.pixelSize: Theme.smallSize
-                font.features: { "tnum": 1 }
-                elide: Text.ElideRight
+            FlatButton {
+                text: qsTr("まとめて変換")
+                enabled: rows.count > 0
+                onClicked: pane.convertAsked()
             }
+            Item { Layout.fillWidth: true }
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: 14
+            Layout.rightMargin: 14
+            Layout.bottomMargin: 6
+            visible: text
+            text: rows.count > 0 ? qsTr("%1 個　%2").arg(rows.count).arg(Theme.clock(pane.list.duration)) : ""
+            color: Theme.sub
+            font.pixelSize: Theme.smallSize
+            font.features: { "tnum": 1 }
+            elide: Text.ElideRight
         }
         Text {
             Layout.fillWidth: true
