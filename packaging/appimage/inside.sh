@@ -27,7 +27,7 @@ apt-get install -y -qq --no-install-recommends build-essential git curl ca-certi
     libass-dev libdvdnav-dev libdvdread-dev libva-dev libvdpau-dev libdrm-dev libegl-dev libgl-dev libgles-dev \
     libx11-dev libxext-dev libxrandr-dev libxpresent-dev libxss-dev libxkbcommon-dev libpulse-dev libasound2-dev \
     libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libdav1d-dev libvpx-dev \
-    libglslang-dev glslang-tools libvulkan-dev zlib1g-dev libzstd-dev libfontconfig1-dev libfreetype-dev \
+    glslang-dev glslang-tools libvulkan-dev zlib1g-dev libzstd-dev libfontconfig1-dev libfreetype-dev \
     libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxcb-sync1 libxcb-shm0 libxcb-util1 \
     libwayland-client0 libwayland-cursor0 libwayland-egl1 libdbus-1-3 libgl1 libegl1 libopengl0 libglib2.0-0 \
