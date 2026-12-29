@@ -3603,10 +3603,6 @@
         <translation>How much each press of “Faster” or “Slower” changes the speed. From 0.01 to 1. Steps always pass through normal speed (1×).</translation>
     </message>
     <message>
-        <source>最初の割り当ては Shift + ホイールです。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。</source>
-        <translation>Default: Shift + wheel. Seconds can also be entered as 1:30. % is a share of the whole video.</translation>
-    </message>
-    <message>
         <source>最初の割り当ては Alt + ホイールです。</source>
         <translation>Default: Alt + wheel.</translation>
     </message>
@@ -4109,6 +4105,10 @@
     <message>
         <source>スキップ 1 の量</source>
         <translation>Skip 1 amount</translation>
+    </message>
+    <message>
+        <source>最初の割り当ては Shift + ホイールと ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。</source>
+        <translation>Default: Shift + wheel and ← →. Seconds can also be entered as 1:30. % is a share of the whole video.</translation>
     </message>
     <message>
         <source>スキップ 2 の量</source>

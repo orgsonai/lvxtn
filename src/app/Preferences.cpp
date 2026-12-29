@@ -11,7 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <tuple>
+#include <utility>
 
 namespace {
 
@@ -116,7 +116,7 @@ const QList<Item> &table()
         {"video.speedStep", Preferences::tr("動画"), Preferences::tr("速さを変える時の 1 回の量"), Preferences::tr("「速くする」「遅くする」を 1 回押すごとに変わる倍率です。0.01 から 1 まで。等倍（1 倍）は必ず通ります。"), QStringLiteral("0.1x"), {}, "x"},
         {"video.nextSpeed", Preferences::tr("動画"), Preferences::tr("次の動画の速さ"), "", QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
-        {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては Shift + ホイールです。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
+        {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては Shift + ホイールと ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
         {"video.jump", Preferences::tr("動画"), Preferences::tr("スキップ 2 の量"), Preferences::tr("最初の割り当てはホイールです。"), QStringLiteral("1%"), {}, "%s"},
         {"video.fine", Preferences::tr("動画"), Preferences::tr("スキップ 3 の量"), Preferences::tr("最初の割り当ては Alt + ホイールです。"), QStringLiteral("0.1%"), {}, "%s"},
         {"video.peek", Preferences::tr("動画"), Preferences::tr("再生位置の線で指した所の絵を出す"), Preferences::tr("指すたびに、動画の中のその場所を読みます。"), true, {}},
@@ -322,12 +322,17 @@ QVariantMap Preferences::bindings() const
     QVariantMap map = saved.value(QStringLiteral("bindings")).toMap();
     if (saved.contains(QStringLiteral("bindingsVersion")))
         return map;
-    // 前の版で Alt+ホイールを外していた画像の拡大・縮小は、新しい最初の値にする。1 度だけなので、この後で外せばそのまま残る
-    for (const auto &[id, key, wheel] : {std::tuple{"image.zoomIn", "+", "Ctrl+WheelUp"}, {"image.zoomOut", "-", "Ctrl+WheelDown"}}) {
-        QStringList inputs = map.value(QLatin1String(id)).toStringList();
+    // 前の版で保存した、画像の拡大・縮小とスキップ 1 は、新しい最初の値にする。1 度だけなので、この後で外せばそのまま残る
+    const QList<std::pair<QString, QStringList>> old{
+        {QStringLiteral("image.zoomIn"), {QStringLiteral("+"), QStringLiteral("Ctrl+WheelUp")}},
+        {QStringLiteral("image.zoomOut"), {QStringLiteral("-"), QStringLiteral("Ctrl+WheelDown")}},
+        {QStringLiteral("video.back"), {QStringLiteral("Shift+WheelDown")}},
+        {QStringLiteral("video.forward"), {QStringLiteral("Shift+WheelUp")}}};
+    for (const auto &[id, before] : old) {
+        QStringList inputs = map.value(id).toStringList();
         inputs.sort();
-        if (inputs == QStringList{QLatin1String(key), QLatin1String(wheel)})
-            map.remove(QLatin1String(id));
+        if (inputs == before)
+            map.remove(id);
     }
     return map;
 }

@@ -192,8 +192,8 @@ QList<Actions::Action> Actions::defaults()
 
         {text("song.toggle"), tr("再生 / 一時停止（音楽のタブ）"), Song, {left}},
         {text("video.toggle"), tr("動画を再生 / 一時停止"), Video, {left}},
-        {text("video.back"), tr("戻る（スキップ 1）"), Video, {fromWheel(-1, shift)}},
-        {text("video.forward"), tr("進む（スキップ 1）"), Video, {fromWheel(1, shift)}},
+        {text("video.back"), tr("戻る（スキップ 1）"), Video, {fromWheel(-1, shift), key(Qt::Key_Left)}},
+        {text("video.forward"), tr("進む（スキップ 1）"), Video, {fromWheel(1, shift), key(Qt::Key_Right)}},
         {text("video.jumpBack"), tr("戻る（スキップ 2）"), Video, {fromWheel(-1, 0)}},
         {text("video.jumpForward"), tr("進む（スキップ 2）"), Video, {fromWheel(1, 0)}},
         {text("video.fineBack"), tr("戻る（スキップ 3）"), Video, {fromWheel(-1, alt)}},

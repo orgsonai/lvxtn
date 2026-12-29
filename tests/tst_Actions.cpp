@@ -97,6 +97,7 @@ private slots:
         QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+WheelUp")), id("video.zoomIn"));
         QCOMPARE(actions.lookup(Actions::Video, id("Shift+WheelUp")), id("video.forward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Right")), id("video.forward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Alt+WheelDown")), id("video.volumeDown"));
         actions.bind(id("play.toggle"), id("Shift+K+WheelDown"));
         actions.hold(Qt::Key_K);

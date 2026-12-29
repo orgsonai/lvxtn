@@ -20,6 +20,7 @@ private slots:
     {
         const QVariantMap old{{QStringLiteral("image.zoomIn"), QStringList{QStringLiteral("+"), QStringLiteral("Ctrl+WheelUp")}},
                               {QStringLiteral("image.zoomOut"), QStringList{QStringLiteral("-"), QStringLiteral("Ctrl+WheelDown")}},
+                              {QStringLiteral("video.back"), QStringList{QStringLiteral("Shift+WheelDown")}},
                               {QStringLiteral("play.toggle"), QStringList{QStringLiteral("P")}}};
         QSettings().remove(QStringLiteral("bindingsVersion"));
         QSettings().setValue(QStringLiteral("bindings"), old);
