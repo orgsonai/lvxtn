@@ -29,6 +29,15 @@ struct Item {
     QString units = {}; // 数を打ち込むもの。使える単位（s = 秒、%、x = 倍）で、最初の字は単位が無い時のもの
 };
 
+// 揃える大きさ。小さい方から 1 dB ずつ
+QList<Option> levels()
+{
+    QList<Option> list;
+    for (int level = -28; level <= -4; ++level)
+        list << Option{level, QStringLiteral("%1 dB").arg(level)};
+    return list;
+}
+
 const QList<Item> &table()
 {
     static const QList<Item> items{
@@ -145,6 +154,7 @@ const QList<Item> &table()
 
         {"open.inside", Preferences::tr("タブ"), Preferences::tr("ファイルを開く時"), Preferences::tr("ほかのアプリから開いた時も、一覧で選んだ時も同じです。上書きする時、曲は音楽のタブに入ります。音楽のタブで動画や画像を開くと、音楽を止めないように、新しいタブで開きます。一覧では、Ctrl を押しながらのクリックでもう片方になります。"), QStringLiteral("current"),
          {{QStringLiteral("current"), Preferences::tr("今のタブに上書き")}, {QStringLiteral("tab"), Preferences::tr("新しいタブ")}}},
+        {"tabs.ask", Preferences::tr("タブ"), Preferences::tr("× で閉じる前に確かめる"), Preferences::tr("動画や曲が、再生中か一時停止中の時だけ聞きます。タブの × と、窓の × に効きます。"), false, {}},
         {"tabs.restore", Preferences::tr("タブ"), Preferences::tr("タブを覚えておき、次に開いた時に戻す"), Preferences::tr("動画は止まった状態で戻ります。切ると、覚えた分も消します。"), false, {}},
 
         {"encode.parallel", Preferences::tr("変換"), Preferences::tr("同時に変換する曲数"), Preferences::tr("少なくすると、変換している間もほかの作業が重くなりません。"), 0,
@@ -162,6 +172,8 @@ const QList<Item> &table()
         {"list.shown", "", "", "", true, {}},
         {"volume", "", "", "", 100.0, {}},
         {"look.screenProfile", "", "", "", QString(), {}}, // モニターの色のファイルの場所。この PC だけのものなので書き出さない
+        {"sound.level", Preferences::tr("音楽"), Preferences::tr("ファイルごとの音量の差をなくす"), Preferences::tr("動画にも効きます。ファイルごとに大きさを測り、下の大きさに揃えて鳴らします。元のファイルは変えません。初めてのファイルは、測り終わるまでの少しの間だけ音量が変わります。"), false, {}},
+        {"sound.levelAt", Preferences::tr("音楽"), Preferences::tr("揃える大きさ"), Preferences::tr("0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。"), -16, levels()},
         {"sound.exclusive", Preferences::tr("音楽"), Preferences::tr("ほかのアプリの音と混ぜずに出す"), Preferences::tr("音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。"), false, {}},
         {"sound.device", "", "", "", QStringLiteral("auto"), {}}, // 音の出口。名前は libmpv のもの。この PC だけのものなので書き出さない
         {"eq.on", "", "", "", false, {}},

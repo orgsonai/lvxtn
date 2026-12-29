@@ -88,6 +88,19 @@ Session::Session(QObject *parent, const QString &dataDir)
         }
     });
 
+    const auto level = [this] { m_levels.set(enabled("sound.level"), m_preferences.value(QStringLiteral("sound.levelAt")).toDouble()); };
+    level();
+    connect(&m_preferences, &Preferences::changed, this, [level](const QString &key) {
+        if (key.startsWith(QLatin1String("sound.level")))
+            level();
+    });
+    connect(&m_levels, &Leveler::changed, this, [this] {
+        if (!m_state.hasMusic)
+            return;
+        emit musicGainChanged(currentGain());
+        queueNext();
+    });
+
     connect(&m_song, &SongDetails::namesChanged, this, &Session::playbackChanged);
     connect(&m_photoBatch, &PhotoBatch::changed, this, &Session::convertingChanged);
     connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
@@ -1316,15 +1329,23 @@ void Session::newTab()
     activate(insertTab());
 }
 
+bool Session::holdsMusic(int index) const
+{
+    if (index < 0 || index != musicRow())
+        return false;
+    // 同じプレイリストのタブがほかにもあれば、音楽はそちらに残る
+    const Tab &gone = m_tabs[index];
+    return std::none_of(m_tabs.cbegin(), m_tabs.cend(), [&](const Tab &tab) {
+        return tab.id != gone.id && gone.playlist && tab.playlist == gone.playlist;
+    });
+}
+
 void Session::close(int index)
 {
     if (index < 0 || index >= count())
         return;
     const Tab gone = m_tabs[index];
-    // 同じプレイリストのタブがほかにもあれば、音楽はそちらに残る
-    if (index == musicRow() && std::none_of(m_tabs.cbegin(), m_tabs.cend(), [&](const Tab &tab) {
-            return tab.id != gone.id && gone.playlist && tab.playlist == gone.playlist;
-        }))
+    if (holdsMusic(index))
         endMusic();
     if (!gone.path.isEmpty()) {
         m_closed << gone;
@@ -1543,9 +1564,19 @@ QString Session::musicArtist() const
     return m_song.artist();
 }
 
-double Session::currentGain() const
+double Session::currentGain()
 {
-    return m_source ? m_source->playbackGain(m_source->current()) : 0;
+    return levelled(m_source ? m_source->playbackGain(m_source->current()) : 0, m_now);
+}
+
+double Session::levelled(double gain, const M3u::Entry &song)
+{
+    return m_levels.on() ? m_levels.gain(song.path, song.start, song.end) : gain;
+}
+
+QVariantMap Session::levelOf(bool video) const
+{
+    return video ? m_levels.seen(path()) : m_state.hasMusic ? m_levels.seen(m_now.path, m_now.start, m_now.end) : m_levels.seen({});
 }
 
 void Session::sendStart()
@@ -1609,6 +1640,8 @@ void Session::queueNext()
         if (at >= 0)
             coming = m_queue.value(at);
     }
+    if (!coming.path.isEmpty())
+        gain = levelled(gain, coming); // 次の曲も、ここで測っておく
     // 1 つのファイルの続きの所なら、もともと切れ目が無い。重ねると同じ所が 2 度鳴る
     const bool seamless = coming.start > 0 && coming.path == m_now.path && std::abs(m_now.end - coming.start) < 0.01;
     m_overlaps = !coming.path.isEmpty() && !seamless;

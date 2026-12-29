@@ -11,6 +11,7 @@ Rectangle {
 
     required property var equalizer // Equalizer
     required property var preferences
+    property var level: ({ state: "none" }) // 今鳴っているものの大きさ。Leveler::seen
     property var outputs: []       // つながっている音の出口: [{value, label}]
     property string output: "auto" // 今使っているもの
     property Placer placer: null // 見出しを引いて動かす、置き場所
@@ -55,6 +56,48 @@ Rectangle {
                     glyph: "M7 7l10 10M17 7L7 17"
                     onClicked: panel.closed()
                 }
+            }
+            CheckRow {
+                Layout.fillWidth: true
+                text: qsTr("ファイルごとの音量の差をなくす")
+                checked: panel.preferences.values["sound.level"]
+                onClicked: {
+                    panel.preferences.set("sound.level", checked)
+                    checked = Qt.binding(() => panel.preferences.values["sound.level"])
+                }
+            }
+            AdjustRow {
+                Layout.fillWidth: true
+                opacity: panel.preferences.values["sound.level"] ? 1 : 0.5
+                label: qsTr("揃える大きさ")
+                hint: qsTr("右へ動かすほど、どのファイルも大きく鳴ります。")
+                middle: -16
+                most: 12
+                unit: " dB"
+                current: panel.preferences.values["sound.levelAt"]
+                onMoved: value => {
+                    panel.preferences.set("sound.levelAt", Math.round(value))
+                    panel.preferences.set("sound.level", true)
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: panel.preferences.values["sound.level"]
+                text: panel.level.state === "measuring" ? qsTr("今のファイルの大きさを測っています。")
+                      : panel.level.state !== "known" ? qsTr("動画や曲を鳴らすと、動かした量が出ます。測れないものは、そのままの大きさです。")
+                      : Math.abs(panel.level.gain) < 0.05 ? qsTr("今のファイルは %1 dB なので、そのままです。").arg(panel.level.lufs.toFixed(1))
+                      : panel.level.gain > 0 ? qsTr("今のファイルは %1 dB なので、%2 dB 上げています。").arg(panel.level.lufs.toFixed(1)).arg(panel.level.gain.toFixed(1))
+                      : qsTr("今のファイルは %1 dB なので、%2 dB 下げています。").arg(panel.level.lufs.toFixed(1)).arg((-panel.level.gain).toFixed(1))
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+                wrapMode: Text.Wrap
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: 10
+                Layout.bottomMargin: 10
+                implicitHeight: 1
+                color: Theme.line
             }
             RowLayout {
                 spacing: 8

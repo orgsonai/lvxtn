@@ -72,6 +72,8 @@ Item {
     property bool keepPitch: true
     property var sound: ({ gains: [], headroom: 0 }) // イコライザー。gains が空なら切
     onSoundChanged: movie.setEqualizer(sound.gains, sound.headroom)
+    property bool leveling: false // ファイルごとの音量の差をなくす
+    onLevelingChanged: movie.setLeveling(leveling)
     property string audioDevice: "auto"
     onAudioDeviceChanged: movie.setAudioDevice(audioDevice)
     onKeepPitchChanged: movie.setKeepPitch(keepPitch)
@@ -186,7 +188,7 @@ Item {
             view.settled = false
             view.path = path
             view.from = view.session.resumeAt(path)
-            movie.openPath(path, paused, 0, view.from)
+            movie.openPath(path, paused, view.session.levels.gain(path), view.from)
             view.readSections()
         }
         function onPlayVideo(id) {
@@ -201,6 +203,10 @@ Item {
             if (id === view.tabId)
                 movie.pause()
         }
+    }
+    Connections {
+        target: view.session.levels
+        function onChanged() { movie.setGain(view.session.levels.gain(view.path)) }
     }
     // スクリーンショットに色も入るように、色をかけた面をもう 1 つ包む
     Item {

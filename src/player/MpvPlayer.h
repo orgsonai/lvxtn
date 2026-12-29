@@ -105,7 +105,9 @@ public:
     Q_INVOKABLE void queuePath(const QString &path, double gain = 0, double start = 0, double end = 0);
     // ファイルの一部だけを、1 曲として鳴らす。位置と長さは、その曲の頭から数える。end が 0 なら最後まで
     Q_INVOKABLE void openPart(const QString &path, double gain, double start, double end, double from = 0);
-    Q_INVOKABLE void setGain(double gain);
+    Q_INVOKABLE void setGain(double gain); // 少しずつ動かす
+    // 上げる曲で音が割れないように、音の道の最後に頭を抑える部品を挟む
+    Q_INVOKABLE void setLeveling(bool on);
     // 終わりの何秒を、次の曲と重ねるか。その時が来ると overlapDue が出る。
     // 重ねてよければ overlapNext を呼んでから、次の曲を開く
     Q_INVOKABLE void setOverlap(double seconds) { m_overlap = seconds; }
@@ -313,6 +315,14 @@ private:
     bool m_away = false;    // ネットワーク上のものを再生している
     double m_gain = 0;
     double m_nextGain = 0;
+    double m_wantedGain = 0; // m_gain を近づけていく先
+    QTimer m_gliding;
+    bool m_opening = false; // 頼んだものが、まだ開いていない。今動かすと、前のものにかかる
+    bool m_leveling = false;
+    double m_sentLimit = 1;
+    void glide();
+    void sendLimit(double gain);
+    QByteArray soundChain(const QList<double> &gains, double headroom) const; // 挟むもの全部
     Landing m_landing = Landing::Trusted;
     double m_aim = -1; // 飛び先（ファイルの中の秒）。無ければ -1
     int m_seeks = 0;   // 頼んで、まだ受け取られていないもの

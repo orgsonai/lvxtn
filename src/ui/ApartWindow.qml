@@ -44,13 +44,20 @@ ApplicationWindow {
     color: Theme.ground
     onClosing: close => {
         close.accepted = false // 片付けは、タブが無くなった時に行う
-        session.closeApart(tab.tabId)
+        if (prefs["tabs.ask"] && !closing.confirmed && movie && movie.loaded && !movie.ended) {
+            if (visibility === Window.Minimized)
+                showNormal()
+            requestActivate()
+            closing.ask()
+        } else {
+            session.closeApart(tab.tabId)
+        }
     }
 
     function run(action: string) {
         switch (action) {
         case "tab.detach": session.attach(tab.tabId); break
-        case "tab.close": close(); break
+        case "tab.close": session.closeApart(tab.tabId); break
         case "window.fullscreen": setFullscreen(!fullscreen); break
         case "window.leaveFullscreen": setFullscreen(false); break
         case "play.toggle":
@@ -177,6 +184,17 @@ ApplicationWindow {
             onHoveredChanged: look()
         }
         Flash { id: flash }
+        AskStrip {
+            id: closing
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: window.barShown ? bar.height : 0
+            text: (window.movie?.paused ? qsTr("「%1」が一時停止中です。") : qsTr("「%1」を再生中です。")).arg(window.tab?.title ?? "")
+                + qsTr("この窓を閉じますか？")
+            onAccepted: window.close()
+            onStayed: stage.forceActiveFocus()
+        }
         PlaceLine {
             id: line
             player: window.movie

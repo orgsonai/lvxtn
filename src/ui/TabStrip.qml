@@ -178,7 +178,7 @@ Rectangle {
                 text: qsTr("閉じる")
                 glyph: "M8 8l8 8M16 8l-8 8"
                 focusPolicy: Qt.NoFocus
-                onClicked: strip.session.close(tab.index)
+                onClicked: strip.crossed(tab.index)
             }
             Rectangle {
                 anchors.right: parent.right
@@ -199,6 +199,7 @@ Rectangle {
     property int carried: 0
     property bool pulling: false // 列の外まで引き出している
     property int overId: 0       // 重ねている相手
+    signal crossed(int index) // × を押した
     signal pulled(int id, string title) // 列の外へ出た。離すまで戻らない
     // ここから先は、ほかの窓へも持って行けるように、デスクトップの「引いて落とす」に任せる
     function pull(handler: DragHandler, title: string) {

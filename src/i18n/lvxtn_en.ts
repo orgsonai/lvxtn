@@ -80,6 +80,18 @@
         <translation>Equalizer on / off</translation>
     </message>
     <message>
+        <source>ファイルごとの音量の差をなくす / そのまま</source>
+        <translation>Even out volume between files / leave as is</translation>
+    </message>
+    <message>
+        <source>揃える大きさを 1 dB 上げる</source>
+        <translation>Raise the target level by 1 dB</translation>
+    </message>
+    <message>
+        <source>揃える大きさを 1 dB 下げる</source>
+        <translation>Lower the target level by 1 dB</translation>
+    </message>
+    <message>
         <source>色の調整を出す / 隠す</source>
         <translation>Show / hide color settings</translation>
     </message>
@@ -927,6 +939,29 @@
     <message>
         <source>音量 %1</source>
         <translation>Volume %1</translation>
+    </message>
+    <message>
+        <source>「%1」が一時停止中です。</source>
+        <translation>“%1” is paused. </translation>
+    </message>
+    <message>
+        <source>「%1」を再生中です。</source>
+        <translation>“%1” is playing. </translation>
+    </message>
+    <message>
+        <source>この窓を閉じますか？</source>
+        <translation>Close this window?</translation>
+    </message>
+</context>
+<context>
+    <name>AskStrip</name>
+    <message>
+        <source>やめる</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>Close</translation>
     </message>
 </context>
 <context>
@@ -2506,6 +2541,18 @@
         <translation>AI redraw on (the original is already sharp enough at this size; zoom in to see it)</translation>
     </message>
     <message>
+        <source>音量の差をなくす: %1 dB に揃える</source>
+        <translation>Even out volume: to %1 dB</translation>
+    </message>
+    <message>
+        <source>音量の差をなくす: 切</source>
+        <translation>Even out volume: off</translation>
+    </message>
+    <message>
+        <source>揃える大きさ %1 dB</source>
+        <translation>Target level %1 dB</translation>
+    </message>
+    <message>
         <source>イコライザー: 入</source>
         <translation>Equalizer: on</translation>
     </message>
@@ -2572,6 +2619,22 @@
     <message>
         <source>画像を読んでいます</source>
         <translation>Reading the picture</translation>
+    </message>
+    <message>
+        <source>「%1」が一時停止中です。</source>
+        <translation>“%1” is paused. </translation>
+    </message>
+    <message>
+        <source>「%1」を再生中です。</source>
+        <translation>“%1” is playing. </translation>
+    </message>
+    <message>
+        <source>LVXTN を閉じますか？</source>
+        <translation>Close LVXTN?</translation>
+    </message>
+    <message>
+        <source>このタブを閉じますか？</source>
+        <translation>Close this tab?</translation>
     </message>
     <message>
         <source>離すと、この窓のタブになります</source>
@@ -3201,6 +3264,10 @@
         <translation>Matched to %1 LUFS</translation>
     </message>
     <message>
+        <source>再生には、設定の「ファイルごとの音量の差をなくす」が効いています</source>
+        <translation>Playback is using “Even out volume between files” from Settings</translation>
+    </message>
+    <message>
         <source>まとめて変換</source>
         <translation>Convert all</translation>
     </message>
@@ -3732,6 +3799,14 @@
         <translation>New tab</translation>
     </message>
     <message>
+        <source>× で閉じる前に確かめる</source>
+        <translation>Ask before closing with ×</translation>
+    </message>
+    <message>
+        <source>動画や曲が、再生中か一時停止中の時だけ聞きます。タブの × と、窓の × に効きます。</source>
+        <translation>Asks only when a video or song is playing or paused. Applies to the × on tabs and on the window.</translation>
+    </message>
+    <message>
         <source>変換</source>
         <translation>Convert</translation>
     </message>
@@ -3758,6 +3833,22 @@
     <message>
         <source>4 曲</source>
         <translation>4</translation>
+    </message>
+    <message>
+        <source>ファイルごとの音量の差をなくす</source>
+        <translation>Even out volume between files</translation>
+    </message>
+    <message>
+        <source>動画にも効きます。ファイルごとに大きさを測り、下の大きさに揃えて鳴らします。元のファイルは変えません。初めてのファイルは、測り終わるまでの少しの間だけ音量が変わります。</source>
+        <translation>Applies to videos too. Each file is measured and played at the level below. The files themselves are not changed. The first time you play a file, its volume shifts briefly until measuring finishes.</translation>
+    </message>
+    <message>
+        <source>揃える大きさ</source>
+        <translation>Target level</translation>
+    </message>
+    <message>
+        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <translation>Closer to 0 is louder. You can also adjust it while listening, in the Sound panel.</translation>
     </message>
     <message>
         <source>書き出せませんでした: %1</source>
@@ -4521,6 +4612,38 @@
     <message>
         <source>閉じる</source>
         <translation>Close</translation>
+    </message>
+    <message>
+        <source>ファイルごとの音量の差をなくす</source>
+        <translation>Even out volume between files</translation>
+    </message>
+    <message>
+        <source>揃える大きさ</source>
+        <translation>Target level</translation>
+    </message>
+    <message>
+        <source>右へ動かすほど、どのファイルも大きく鳴ります。</source>
+        <translation>Move right to play every file louder.</translation>
+    </message>
+    <message>
+        <source>今のファイルの大きさを測っています。</source>
+        <translation>Measuring the current file.</translation>
+    </message>
+    <message>
+        <source>動画や曲を鳴らすと、動かした量が出ます。測れないものは、そのままの大きさです。</source>
+        <translation>Play a video or song to see how much it is adjusted. Files that cannot be measured play as they are.</translation>
+    </message>
+    <message>
+        <source>今のファイルは %1 dB なので、そのままです。</source>
+        <translation>The current file is at %1 dB, so it is left as is.</translation>
+    </message>
+    <message>
+        <source>今のファイルは %1 dB なので、%2 dB 上げています。</source>
+        <translation>The current file is at %1 dB, so it is raised by %2 dB.</translation>
+    </message>
+    <message>
+        <source>今のファイルは %1 dB なので、%2 dB 下げています。</source>
+        <translation>The current file is at %1 dB, so it is lowered by %2 dB.</translation>
     </message>
     <message>
         <source>イコライザー</source>

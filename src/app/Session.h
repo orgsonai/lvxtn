@@ -6,6 +6,7 @@
 #include "EffectDeck.h"
 #include "Enhancer.h"
 #include "Equalizer.h"
+#include "Leveler.h"
 #include "LyricMaker.h"
 #include "PhotoBatch.h"
 #include "PhotoEditor.h"
@@ -67,6 +68,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(bool listSteps READ listSteps NOTIFY playbackChanged) // 今の動画から、並びの前後へ動ける
     Q_PROPERTY(SongDetails *song READ song CONSTANT)
     Q_PROPERTY(Equalizer *equalizer READ equalizer CONSTANT)
+    Q_PROPERTY(Leveler *levels READ levels CONSTANT)
     Q_PROPERTY(EffectDeck *effects READ effects CONSTANT)
     Q_PROPERTY(bool aiRests READ aiRests NOTIFY aiRestsChanged) // 電池で動いているので、AI を休ませている
     Q_PROPERTY(Enhancer *enhancer READ enhancer CONSTANT)
@@ -135,6 +137,9 @@ public:
     Preferences *preferences() { return &m_preferences; }
     SongDetails *song() { return &m_song; }
     Equalizer *equalizer() { return &m_equalizer; }
+    Leveler *levels() { return &m_levels; }
+    // 今鳴っているもの（動画か曲）の大きさ。中身は Leveler::seen
+    Q_INVOKABLE QVariantMap levelOf(bool video) const;
     EffectDeck *effects() { return &m_effects; }
     bool aiRests() const { return m_aiRests; }
     // 画像の先読みに使っている量と上限を、1 文で
@@ -200,6 +205,7 @@ public:
 
     Q_INVOKABLE void newTab();
     Q_INVOKABLE void close(int index);
+    Q_INVOKABLE bool holdsMusic(int index) const; // このタブを閉じると、音楽が終わる
     Q_INVOKABLE void reopen();
     Q_INVOKABLE void activate(int index);
     Q_INVOKABLE void activateId(int id) { activate(rowOf(id)); }
@@ -402,7 +408,8 @@ private:
     bool m_overlaps = false;
     QString musicKey() const; // シャッフルが曲を見分ける名前
     void startCurrentMusic(bool byUser, bool go = false);
-    double currentGain() const;
+    double currentGain();
+    double levelled(double gain, const M3u::Entry &song); // 差をなくす設定なら、そちらの量
     void sendStart();
 
     bool enabled(const char *key) const { return m_preferences.value(QString::fromLatin1(key)).toBool(); }
@@ -413,6 +420,7 @@ private:
     EffectDeck m_effects{&m_preferences};
     TaskPool m_pool;
     TrackCache m_cache;
+    Leveler m_levels{&m_cache};
     WatchLog m_watched;
     SectionBook m_sections;
     QString m_readFrom; // 前に見ていた画像。めくる向きを知るため

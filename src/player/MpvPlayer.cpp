@@ -48,6 +48,12 @@ QByteArray fileOptions(double gain, double start, double end)
     return options;
 }
 
+// gain だけ上げても -1 dB を超えないように、上げる前の音をどこで抑えるか
+double limitFor(double gain)
+{
+    return gain > 0 ? std::clamp(std::pow(10, (-1 - gain) / 20), 0.0625, 1.0) : 1;
+}
+
 constexpr int kWatchTime = 3000; // ミリ秒
 constexpr int kRelinkTime = 3000;
 constexpr int kRelinkTimes = 20;
@@ -64,6 +70,7 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     }
     connect(&m_shaping, &QTimer::timeout, this, &MpvPlayer::shapeSound);
     connect(&m_fading, &QTimer::timeout, this, &MpvPlayer::fade);
+    connect(&m_gliding, &QTimer::timeout, this, &MpvPlayer::glide);
     connect(this, &MpvPlayer::waitingChanged, this, [this] {
         if (std::exchange(m_holding, m_waiting) != m_waiting)
             Thumbnailer::hold(m_waiting ? 1 : -1);
@@ -269,7 +276,13 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     m_aim = -1;
     m_seeks = 0;
     setLanding(Landing::Trusted);
-    m_gain = gain;
+    m_gliding.stop();
+    m_opening = true;
+    m_gain = m_wantedGain = gain;
+    if (m_leveling && m_sentLimit != limitFor(gain)) {
+        m_sentLimit = limitFor(gain);
+        m_chainOld = true;
+    }
     m_away = discDevice.isEmpty() && Remote::away(target);
     m_relinking.stop();
     m_relinkPlays = false;
@@ -316,8 +329,60 @@ void MpvPlayer::queuePath(const QString &path, double gain, double start, double
 
 void MpvPlayer::setGain(double gain)
 {
-    if (m_core && m_loaded)
-        mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &gain);
+    if (!m_core)
+        return;
+    if (!m_pending.isEmpty()) // まだ開いていない
+        m_pendingGain = gain;
+    m_wantedGain = gain;
+    if (m_loaded && !m_opening && m_gain != gain)
+        m_gliding.start(20);
+}
+
+// 一度に変えると、音量が跳ねて聞こえる
+void MpvPlayer::glide()
+{
+    if (m_rest != Rest::No) {
+        m_gain = m_wantedGain; // 起きる時に、この値で開く
+        m_chainOld = m_chainOld || m_leveling;
+        m_sentLimit = limitFor(m_gain);
+        m_gliding.stop();
+        return;
+    }
+    if (m_wantedGain > m_gain)
+        sendLimit(m_wantedGain); // 上げる前に抑える
+    m_gain = m_paused ? m_wantedGain : m_gain + std::clamp(m_wantedGain - m_gain, -0.3, 0.3);
+    mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &m_gain);
+    if (m_gain == m_wantedGain) {
+        sendLimit(m_gain);
+        m_gliding.stop();
+    }
+}
+
+void MpvPlayer::sendLimit(double gain)
+{
+    if (!m_leveling || m_sentLimit == limitFor(gain))
+        return;
+    m_sentLimit = limitFor(gain);
+    command({"af-command", "level", "limit", QByteArray::number(m_sentLimit, 'f', 4), "alimiter@cap"});
+}
+
+void MpvPlayer::setLeveling(bool on)
+{
+    if (!m_core || on == m_leveling)
+        return;
+    m_leveling = on;
+    m_sentLimit = limitFor(m_wantedGain);
+    m_chainOld = true;
+    refreshEqualizer();
+}
+
+QByteArray MpvPlayer::soundChain(const QList<double> &gains, double headroom) const
+{
+    QByteArray chain = m_chained ? equalizerChain(gains, headroom) : QByteArray();
+    if (m_leveling)
+        chain += (chain.isEmpty() ? "" : ",") + QByteArray("@level:lavfi=[alimiter@cap=level=0:latency=1:release=100:limit=")
+            + QByteArray::number(m_sentLimit, 'f', 4) + "]";
+    return chain;
 }
 
 QByteArray MpvPlayer::equalizerChain(const QList<double> &gains, double headroom) const
@@ -354,7 +419,7 @@ void MpvPlayer::setEqualizer(const QVariantList &wanted, double headroom)
         m_chained = true;
         m_sentGains.fill(0, Equalizer::bands().size());
         m_sentHeadroom = 0;
-        command({"af", "set", equalizerChain(m_sentGains, 0)});
+        command({"af", "set", soundChain(m_sentGains, 0)});
         m_shaping.start(250); // 部品は、次の音が通った時に組み上がる。値を送れるのはその後
     } else if (!m_shaping.isActive()) {
         m_shaping.start(20);
@@ -390,7 +455,7 @@ void MpvPlayer::refreshEqualizer()
     m_chained = !m_gains.isEmpty();
     m_sentGains = m_gains;
     m_sentHeadroom = m_headroom;
-    command({"af", "set", m_chained ? equalizerChain(m_gains, m_headroom) : QByteArray()});
+    command({"af", "set", soundChain(m_gains, m_headroom)});
 }
 
 QVariantList MpvPlayer::audioDevices() const
@@ -1216,7 +1281,9 @@ void MpvPlayer::processEvents()
             m_file = m_advancedTo;
             m_aim = -1;
             setLanding(Landing::Trusted);
-            m_gain = m_nextGain;
+            m_gliding.stop();
+            m_gain = m_wantedGain = m_nextGain;
+            sendLimit(m_gain);
             m_away = Remote::away(m_file);
             update(m_ahead, 0.0, &MpvPlayer::aheadChanged);
             mpv_free(path);
@@ -1229,6 +1296,13 @@ void MpvPlayer::processEvents()
                 break;
             }
             update(m_loaded, true, &MpvPlayer::loadedChanged);
+            m_opening = false;
+            if (m_gain != m_wantedGain) { // 開いている間に、測り終わった
+                // まだ鳴り始めていないので、すぐに合わせる
+                sendLimit(m_wantedGain);
+                m_gain = m_wantedGain;
+            }
+            mpv_set_property_async(m_core->handle(), 0, "volume-gain", MPV_FORMAT_DOUBLE, &m_gain);
             if (m_leaving && !m_fadeClock.isValid()) {
                 m_fadeClock.start();
                 m_fading.start(20);

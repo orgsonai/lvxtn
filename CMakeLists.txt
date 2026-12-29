@@ -72,6 +72,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/TaskPool.cpp src/app/TaskPool.h
     src/app/Thumbnailer.cpp src/app/Thumbnailer.h
     src/app/TrackCache.cpp src/app/TrackCache.h
+    src/app/Leveler.cpp src/app/Leveler.h
     src/app/WatchLog.cpp src/app/WatchLog.h
 )
 target_include_directories(lvxtn_core PUBLIC src/core src/app src/enhance)
@@ -103,7 +104,7 @@ qt_add_qml_module(lvxtn
     QML_FILES
         src/ui/Main.qml src/ui/TabStrip.qml src/ui/FolderPane.qml src/ui/VideoView.qml src/ui/ImageView.qml
         src/ui/PlaylistView.qml src/ui/SongView.qml src/ui/EffectView.qml src/ui/EffectPanel.qml src/ui/TracksPanel.qml src/ui/SectionsPanel.qml
-        src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/LyricTracer.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/ColorRows.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
+        src/ui/ColorPanel.qml src/ui/EditPanel.qml src/ui/AddToListMenu.qml src/ui/PhotoBatchView.qml src/ui/LibraryPane.qml src/ui/LyricMakerView.qml src/ui/LyricTracer.qml src/ui/ColorLayer.qml src/ui/ScreenLayer.qml src/ui/AdjustRow.qml src/ui/AskStrip.qml src/ui/ColorRows.qml src/ui/EncodePanel.qml src/ui/SettingsView.qml src/ui/SoundPanel.qml src/ui/KeyCapture.qml src/ui/ControlBar.qml src/ui/SeekBar.qml
         src/ui/FlatButton.qml src/ui/CheckRow.qml src/ui/Choice.qml src/ui/KindIcon.qml src/ui/Field.qml
         src/ui/ViewActions.qml src/ui/InputArea.qml src/ui/Flash.qml src/ui/Placer.qml src/ui/Grip.qml src/ui/ListBar.qml src/ui/PlaceLine.qml src/ui/ApartWindow.qml
         src/ui/PaneTabs.qml src/ui/QueuePane.qml src/ui/ModeRow.qml src/ui/PlaceBox.qml src/ui/LoginStrip.qml
@@ -158,7 +159,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif ImageState Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif ImageState Leveler Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongDetails SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

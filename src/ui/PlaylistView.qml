@@ -382,6 +382,14 @@ Rectangle {
                 color: Theme.sub
                 font.pixelSize: Theme.smallSize
             }
+            Text {
+                visible: view.playlist.align && view.session.levels.on
+                height: Theme.target
+                verticalAlignment: Text.AlignVCenter
+                text: qsTr("再生には、設定の「ファイルごとの音量の差をなくす」が効いています")
+                color: Theme.sub
+                font.pixelSize: Theme.smallSize
+            }
             FlatButton {
                 visible: !view.converting
                 enabled: view.playlist.count > 0

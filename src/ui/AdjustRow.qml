@@ -3,13 +3,14 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Lvxtn
 
-// 真ん中が 0 の調整。数字を押すと 0 に戻る
+// 真ん中が元の値（ふつうは 0）の調整。数字を押すと元の値に戻る
 RowLayout {
     id: row
 
     property string label: ""
     property real current: 0
-    property real most: 100 // 端の値。片方は、これの反対
+    property real middle: 0
+    property real most: 100 // 真ん中から端まで
     property real step: 1
     property string unit: ""
     property string hint: "" // 名前を指すと出る説明
@@ -32,8 +33,8 @@ RowLayout {
         Layout.fillWidth: true
         implicitHeight: Theme.target
         padding: 0
-        from: -row.most
-        to: row.most
+        from: row.middle - row.most
+        to: row.middle + row.most
         stepSize: row.step
         focusPolicy: Qt.TabFocus
         Accessible.name: row.label
@@ -74,6 +75,6 @@ RowLayout {
         Layout.preferredWidth: 56
         text: (row.current > 0 ? "+" : "") + (row.step < 1 ? row.current.toFixed(1) : Math.round(row.current)) + row.unit
         Accessible.name: qsTr("%1を元に戻す").arg(row.label)
-        onClicked: row.moved(0)
+        onClicked: row.moved(row.middle)
     }
 }

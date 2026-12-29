@@ -462,6 +462,16 @@ ApplicationWindow {
         case "playlist.findMissing": views.itemAt(core.current)?.["songs"]?.findMissing(); break // qmllint disable missing-property
         case "video.tracks": side = side === "tracks" ? "" : "tracks"; break
         case "sound.open": side = side === "sound" ? "" : "sound"; break
+        case "sound.level":
+            core.preferences.set("sound.level", !prefs["sound.level"])
+            flash.show(prefs["sound.level"] ? qsTr("音量の差をなくす: %1 dB に揃える").arg(prefs["sound.levelAt"]) : qsTr("音量の差をなくす: 切"), 1500)
+            break
+        case "sound.levelUp":
+        case "sound.levelDown":
+            core.preferences.set("sound.levelAt", Math.max(-28, Math.min(-4, prefs["sound.levelAt"] + (action === "sound.levelUp" ? 1 : -1))))
+            core.preferences.set("sound.level", true)
+            flash.show(qsTr("揃える大きさ %1 dB").arg(prefs["sound.levelAt"]), Theme.glance)
+            break
         case "sound.equalizer":
             core.equalizer.on = !core.equalizer.on
             flash.show(core.equalizer.on ? qsTr("イコライザー: 入") : qsTr("イコライザー: 切"))
@@ -880,6 +890,12 @@ ApplicationWindow {
             core.restore(startPaths)
         findMovie()
     }
+    // そのタブを閉じると止まる、再生中か一時停止中のもの。無ければ null
+    function playerAt(row: int): MpvPlayer {
+        const film = views.itemAt(row)?.["movie"] ?? null // qmllint disable missing-property
+        const player = film ?? (core.holdsMusic(row) ? music : null)
+        return player && player.loaded && !player.ended ? player : null
+    }
     onClosing: close => {
         core.save()
         for (let i = 0; i < views.count; ++i)
@@ -887,6 +903,12 @@ ApplicationWindow {
         if (core.converting > 0 && !leave.confirmed) {
             close.accepted = false
             leave.ask()
+        } else if (prefs["tabs.ask"] && !leave.confirmed && !(closing.confirmed && closing.tabId === 0) && playerAt(core.current)) {
+            close.accepted = false
+            if (visibility === Window.Minimized)
+                showNormal() // 見えない所で聞いても気づけない
+            requestActivate()
+            closing.askFor(core.current, 0)
         }
         if (close.accepted)
             Qt.quit() // 切り離した窓が残っていても終わる
@@ -948,6 +970,7 @@ ApplicationWindow {
         onCurrentChanged: {
             window.settingsShown = false
             window.batching = false
+            closing.asking = false // 聞いていたタブが、もう無いかもしれない
             core.photo.close()
             if (window.making)
                 lyricPane.leave()
@@ -979,6 +1002,8 @@ ApplicationWindow {
     }
     MusicPlayer {
         id: music
+        readonly property bool leveling: window.prefs["sound.level"]
+        onLevelingChanged: setLeveling(leveling)
         readonly property int netAhead: window.prefs["net.ahead"]
         readonly property int netMemory: window.prefs["net.memory"]
         onNetAheadChanged: setAhead(netAhead, netMemory)
@@ -1270,6 +1295,7 @@ ApplicationWindow {
                                 toneMapping: window.prefs["video.toneMapping"]
                                 sound: window.sound
                                 audioDevice: window.output
+                                leveling: window.prefs["sound.level"]
                                 subtitleScale: window.prefs["subtitle.scale"]
                                 subtitlePosition: window.prefs["subtitle.position"]
                                 look: tab.look
@@ -1746,6 +1772,12 @@ ApplicationWindow {
             // 引いているタブを離すと、どうなるか。Drag の受け皿（tabDrop）が決める
             property var aim: null
             onPulled: (id, title) => window.carryOut(id, title)
+            onCrossed: index => {
+                if (window.prefs["tabs.ask"] && window.playerAt(index))
+                    closing.askFor(index, views.itemAt(index)["tabId"]) // qmllint disable missing-property
+                else
+                    core.close(index)
+            }
         }
 
         // 色・字幕・音・編集などの欄を置く所。どれも 1 つずつ出る
@@ -1805,6 +1837,12 @@ ApplicationWindow {
             placer: panelPlace
             visible: window.side === "sound" && !window.editing && !window.settingsShown
             equalizer: core.equalizer
+            level: {
+                core.levels.revision // 測り終わるたびに読み直す
+                core.path
+                core.musicPath
+                return core.levelOf(core.barIsVideo)
+            }
             outputs: window.outputs
             output: window.output
             onVisibleChanged: {
@@ -1910,68 +1948,44 @@ ApplicationWindow {
         }
 
         // 変換の途中で閉じようとした時の確認。変換が終われば消える
-        Rectangle {
+        AskStrip {
             id: leave
-            property bool asking: false
-            property bool confirmed: false
-            function ask() {
-                asking = true
-                stay.forceActiveFocus()
-            }
-            function cancel() {
-                asking = false
-                stage.forceActiveFocus()
-            }
-
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.bottomMargin: parent.height - stage.floor
-            height: leaveRow.implicitHeight + 20
-            visible: asking && core.converting > 0
-            onVisibleChanged: {
-                if (!visible && asking)
-                    Qt.callLater(cancel) // visible を決めている途中で、その元の asking は変えられない
+            needed: core.converting > 0
+            text: qsTr("あと %1 個を変換しています。閉じると、残りは変換されません。").arg(core.converting)
+            stay: qsTr("変換を続ける")
+            go: qsTr("変換を止めて閉じる")
+            onAccepted: window.close()
+            onStayed: stage.forceActiveFocus()
+        }
+        // 再生中か一時停止中のものを、× で閉じようとした時の確認
+        AskStrip {
+            id: closing
+            property int tabId: 0 // 0 なら、窓ごと閉じる
+            function askFor(row: int, id: int) {
+                const player = window.playerAt(row)
+                const name = views.itemAt(row)["title"] // qmllint disable missing-property
+                tabId = id
+                confirmed = false
+                text = (player.paused ? qsTr("「%1」が一時停止中です。") : qsTr("「%1」を再生中です。")).arg(name)
+                    + (id === 0 ? qsTr("LVXTN を閉じますか？") : qsTr("このタブを閉じますか？"))
+                ask()
             }
-            color: Theme.surface
-            Keys.onEscapePressed: cancel()
-            // 下の画面へクリックやホイールを通さない
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-                onWheel: wheel => wheel.accepted = true
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height - stage.floor
+            onAccepted: {
+                if (tabId === 0)
+                    window.close()
+                else
+                    core.closeApart(tabId) // 番号ではなく名札で閉じる。待つ間に並びが変わっていても間違えない
+                stage.forceActiveFocus()
             }
-            Rectangle { width: parent.width; height: 1; color: Theme.line }
-            Flow {
-                id: leaveRow
-                anchors.verticalCenter: parent.verticalCenter
-                x: 16
-                width: parent.width - 32
-                spacing: Theme.gap
-                Text {
-                    width: Math.min(implicitWidth, parent.width)
-                    height: Math.max(implicitHeight, Theme.target)
-                    verticalAlignment: Text.AlignVCenter
-                    text: qsTr("あと %1 個を変換しています。閉じると、残りは変換されません。").arg(core.converting)
-                    textFormat: Text.PlainText
-                    color: Theme.ink
-                    font.pixelSize: Theme.textSize
-                    wrapMode: Text.Wrap
-                }
-                FlatButton {
-                    id: stay
-                    text: qsTr("変換を続ける")
-                    framed: true
-                    onClicked: leave.cancel()
-                }
-                FlatButton {
-                    text: qsTr("変換を止めて閉じる")
-                    onClicked: {
-                        leave.confirmed = true
-                        window.close()
-                    }
-                }
-            }
+            onStayed: stage.forceActiveFocus()
         }
 
         PlaceLine {
