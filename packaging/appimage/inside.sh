@@ -118,7 +118,10 @@ rm -rf "$W/build" "$W/AppDir"
 cmake -S "$W/src" -B "$W/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_PREFIX_PATH="$QTDIR;$D" -Dncnn_DIR="$D/lib/cmake/ncnn"
 cmake --build "$W/build" > /dev/null
-(cd "$W/build" && QT_QPA_PLATFORM=offscreen ctest --output-on-failure -j8 | tail -3)
+# 並び順は言語の設定で変わる。PC と同じ日本語の設定で確かめる（C のままだと、Qt は数字を数として並べない）
+(cd "$W/build" && LANG=ja_JP.UTF-8 QT_QPA_PLATFORM=offscreen ctest --output-on-failure -j8 > "$W/test.log" 2>&1) \
+    || { grep -E "FAIL|Loc|Actual|Expected|tests passed|Failed" "$W/test.log" | head -40; exit 1; }
+grep "tests passed" "$W/test.log"
 DESTDIR="$W/AppDir" cmake --install "$W/build" > /dev/null
 
 step AppImage
