@@ -48,6 +48,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     , m_colors(dataDirectory(dataDir) + QStringLiteral("/colors.json"))
     , m_photo(dataDirectory(dataDir))
     , m_lyricMaker(dataDirectory(dataDir) + QStringLiteral("/lyrics.json"))
+    , m_songEditor(dataDirectory(dataDir) + QStringLiteral("/songcuts.json"))
     , m_library(dataDirectory(dataDir) + QStringLiteral("/library.json"))
 {
     QDir().mkpath(m_home);
@@ -594,6 +595,21 @@ void Session::makeLyrics()
         setMessage(tr("1 つのファイルを分けた曲（CUE シート）の歌詞は作れません。曲ごとに変換すると作れます。"));
     else
         m_lyricMaker.open(m_now.path, m_song.lyrics());
+}
+
+void Session::editSong()
+{
+    if (m_now.path.isEmpty()) {
+        setMessage(tr("曲を鳴らしてから、編集できます。"));
+    } else if (m_now.part()) {
+        setMessage(tr("1 つのファイルを分けた曲（CUE シート）は編集できません。曲ごとに変換すると編集できます。"));
+    } else if (!QFileInfo(m_now.path).isFile()) {
+        setMessage(tr("この場所の曲は編集できません。手元へ写すと編集できます。"));
+    } else {
+        if (m_state.musicPlaying)
+            toggleMusic(); // 編集の画面は、自分で鳴らす
+        m_songEditor.open(m_now.path);
+    }
 }
 
 void Session::readAhead()

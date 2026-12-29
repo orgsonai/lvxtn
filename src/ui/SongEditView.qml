@@ -1,0 +1,643 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import Lvxtn
+import Lvxtn.Core
+
+// 曲を編集する。波形を引いて選び、消すか残す。鳴らすのは、いつも出来上がりの音
+Rectangle {
+    id: view
+
+    required property var editor // SongEditor
+    required property Actions actions
+    property string title: ""
+    property real volume: 100
+    property string output: "auto"
+    property bool exclusive: false
+    readonly property MpvPlayer player: sound.item as MpvPlayer
+    signal run(string action)
+    signal said(string text)
+    signal failed(string reason)
+    signal sounding // 鳴り始めた・止まった
+    signal done     // 数字の欄を離れて、キー操作を画面へ戻す
+
+    // すべて元の曲の秒
+    property real from: 0   // 見えている範囲
+    property real to: 0
+    property real cursor: 0
+    property real start: 0  // 選んだ所。同じなら、選んでいない
+    property real end: 0
+    readonly property bool chosen: end > start
+    readonly property var options: editor.options
+    property var saving: editor.saveOptions()
+    readonly property var formats: editor.formats()
+    readonly property var format: formats.find(f => f.id === saving.format) ?? null
+    readonly property bool playing: player !== null && player.loaded && !player.paused && !player.ended
+    property var asked: null // 用意できたら鳴らす所 { at, until }。出来上がりの秒
+    property real until: 0   // ここまで鳴らしたら止める
+    property string heard: "" // 鳴らしているファイル
+
+    function clock(t: real): string {
+        const cent = Math.round(Math.max(0, t) * 100)
+        const minutes = Math.floor(cent / 6000)
+        return minutes + ":" + String(Math.floor(cent % 6000 / 100)).padStart(2, "0") + "." + String(cent % 100).padStart(2, "0")
+    }
+    // 「1:02.5」「62.5」。読めなければ -1
+    function parse(text: string): real {
+        const parts = text.trim().replace("：", ":").split(":")
+        if (parts.length > 3 || parts.some(p => !/^\d+(\.\d*)?$/.test(p)))
+            return -1
+        return parts.reduce((sum, p) => sum * 60 + Number(p), 0)
+    }
+    function limit(t: real): real { return Math.max(0, Math.min(editor.length, t)) }
+    function choose(a: real, b: real) {
+        start = limit(Math.min(a, b))
+        end = limit(Math.max(a, b))
+    }
+    function look(a: real, size: real) {
+        const span = Math.max(0.02, Math.min(editor.length, size))
+        from = Math.max(0, Math.min(editor.length - span, a))
+        to = from + span
+    }
+    function zoom(factor: real) {
+        const at = over.hovered ? from + (to - from) * over.point.position.x / waves.width
+                 : cursor >= from && cursor <= to ? cursor : (from + to) / 2
+        const size = Math.max(0.02, Math.min(editor.length, (to - from) * factor))
+        look(at - (at - from) * size / (to - from), size)
+    }
+    function stop() {
+        asked = null
+        until = 0
+        player?.pause()
+    }
+    function play(at: real, last: real) {
+        asked = { at: Math.max(0, at), until: last }
+        editor.prepare()
+    }
+    function go(t: real) {
+        cursor = limit(t)
+        if (playing || asked)
+            play(editor.toResult(cursor), 0)
+    }
+    function hearSeam(cut: var) {
+        cursor = cut.to
+        play(cut.at - 3, Math.min(editor.resultLength, cut.at + 3))
+    }
+    function act(action: string) {
+        if (action === "cutting.close") {
+            leave()
+            return
+        }
+        if (!editor.ready)
+            return
+        switch (action) {
+        case "cutting.toggle":
+            if (playing || asked)
+                stop()
+            else
+                play(editor.toResult(cursor) >= editor.resultLength - 0.05 ? 0 : editor.toResult(cursor), 0)
+            break
+        case "cutting.back": go(editor.toOriginal(editor.toResult(cursor) - 2)); break
+        case "cutting.forward": go(editor.toOriginal(editor.toResult(cursor) + 2)); break
+        case "cutting.from": choose(cursor, end > cursor ? end : editor.length); break
+        case "cutting.to": choose(start < cursor ? start : 0, cursor); break
+        case "cutting.remove":
+        case "cutting.keep":
+            if (!chosen) {
+                said(qsTr("先に、波形を引いて選びます"))
+                break
+            }
+            if (action === "cutting.remove") {
+                editor.remove(start, end)
+                cursor = end
+            } else {
+                editor.keep(start, end)
+                cursor = start
+            }
+            start = end = 0
+            break
+        case "cutting.giveBack":
+            if (chosen)
+                editor.giveBack(start, end)
+            else
+                said(qsTr("先に、波形を引いて選びます"))
+            break
+        case "cutting.seam": {
+            // 今の位置に一番近いつなぎ目
+            const seams = editor.cuts.filter(c => c.joined)
+            if (seams.length === 0) {
+                said(qsTr("つなぎ目がありません"))
+                break
+            }
+            const gap = c => cursor < c.from ? c.from - cursor : cursor > c.to ? cursor - c.to : 0
+            hearSeam(seams.reduce((a, b) => gap(b) < gap(a) ? b : a))
+            break
+        }
+        case "cutting.undo": editor.undo(); break
+        case "cutting.redo": editor.redo(); break
+        case "cutting.zoomIn": zoom(1 / 1.5); break
+        case "cutting.zoomOut": zoom(1.5); break
+        case "cutting.whole": look(0, editor.length); break
+        case "cutting.viewBack": look(from - (to - from) / 8, to - from); break
+        case "cutting.viewForward": look(from + (to - from) / 8, to - from); break
+        case "cutting.save": editor.save(saving); break
+        }
+    }
+    function leave() {
+        stop()
+        editor.close()
+        done()
+    }
+
+    color: Theme.ground
+    onVisibleChanged: {
+        if (!visible) {
+            asked = null
+            heard = ""
+        }
+    }
+    Connections {
+        target: view.editor
+        function onOpened() {
+            view.from = view.to = view.cursor = view.start = view.end = 0
+            view.stop()
+            view.heard = ""
+            view.saving = view.editor.saveOptions()
+        }
+        function onChanged() {
+            if (view.editor.ready && view.to === 0)
+                view.look(0, view.editor.length)
+            // 前の形の音は、もう合っていない
+            if ((view.playing || view.asked) && view.editor.previewFile !== view.heard)
+                view.stop()
+        }
+        function onPrepared() {
+            if (!view.asked || !view.player)
+                return
+            const { at, until } = view.asked
+            view.asked = null
+            view.until = 0
+            if (view.heard === view.editor.previewFile && view.player.loaded) {
+                view.player.seekTo(at)
+                view.player.play()
+            } else {
+                view.heard = view.editor.previewFile
+                view.player.openPath(view.heard, false, 0, at)
+            }
+            view.until = until
+        }
+        function onSaved(path) { view.said(qsTr("書き出しました: %1").arg(path)) }
+        function onFailed(reason) {
+            view.asked = null
+            view.failed(reason)
+        }
+    }
+    // 編集している間だけ持つ。音楽のタブの曲とは別のもの
+    Loader {
+        id: sound
+        active: view.visible
+        sourceComponent: MusicPlayer {
+            volume: view.volume
+            Component.onCompleted: {
+                setAudioDevice(view.output)
+                setExclusive(view.exclusive)
+            }
+            onPausedChanged: view.sounding()
+            onOpened: view.sounding()
+            onFailed: reason => view.failed(reason)
+            onEndedChanged: {
+                if (ended)
+                    view.cursor = view.editor.length
+            }
+            onPositionChanged: {
+                if (!view.playing || view.heard !== view.editor.previewFile)
+                    return
+                view.cursor = view.editor.toOriginal(position)
+                if (view.until > 0 && position >= view.until)
+                    view.stop()
+                else if (view.cursor > view.to && view.to - view.from < view.editor.length && !area.pressed)
+                    view.look(view.cursor, view.to - view.from)
+            }
+        }
+    }
+    FileDialog {
+        id: place
+        title: qsTr("書き出す場所を選ぶ")
+        fileMode: FileDialog.SaveFile
+        onAccepted: view.editor.save(view.saving, selectedFile)
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onClicked: view.done()
+        onWheel: wheel => wheel.accepted = true
+    }
+
+    component Note: Text {
+        color: Theme.sub
+        font.pixelSize: Theme.smallSize
+        font.features: { "tnum": 1 }
+        wrapMode: Text.Wrap
+    }
+    component TimeField: Field {
+        id: time
+        property real seconds: 0
+        signal written(real seconds)
+        implicitWidth: 104
+        text: view.clock(seconds)
+        onEditingFinished: {
+            const value = view.parse(text)
+            if (value >= 0 && text !== view.clock(seconds))
+                written(value)
+            text = Qt.binding(() => view.clock(time.seconds))
+            view.done()
+        }
+    }
+    component Amount: Slider {
+        id: amount
+        property string unit: ""
+        property int digits: 1
+        property real current: 0
+        implicitWidth: 180
+        implicitHeight: Theme.target
+        focusPolicy: Qt.TabFocus
+        Binding on value {
+            when: !amount.pressed
+            value: amount.current
+            restoreMode: Binding.RestoreNone
+        }
+        background: Rectangle {
+            y: (amount.height - height) / 2
+            width: amount.width
+            height: 3
+            color: Theme.line
+        }
+        handle: Rectangle {
+            x: amount.visualPosition * (amount.width - width)
+            y: (amount.height - height) / 2
+            width: 12
+            height: 12
+            radius: 6
+            color: Theme.ink
+            border.width: amount.visualFocus ? 2 : 0
+            border.color: Theme.accent
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 8
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: view.title
+                textFormat: Text.PlainText
+                color: Theme.ink
+                font.pixelSize: Theme.titleSize
+                elide: Text.ElideRight
+            }
+            FlatButton {
+                text: qsTr("曲の編集を終える")
+                glyph: "M7 7l10 10M17 7L7 17"
+                onClicked: view.run("cutting.close")
+            }
+        }
+        Note {
+            Layout.fillWidth: true
+            text: !view.editor.ready ? qsTr("曲を読んでいます")
+                : view.editor.cuts.length > 0 ? qsTr("元の長さ %1 → 出来上がり %2").arg(view.clock(view.editor.length)).arg(view.clock(view.editor.resultLength))
+                : qsTr("長さ %1　波形を引いて選びます。元のファイルは変えません").arg(view.clock(view.editor.length))
+        }
+
+        Item {
+            id: waveBox
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.max(96, Math.min(240, view.height * 0.3))
+
+            Rectangle { anchors.fill: waves; color: Theme.surface }
+            Rectangle {
+                visible: view.chosen
+                x: Math.max(0, waves.at(view.start))
+                width: Math.min(waves.width, waves.at(view.end)) - x
+                height: waves.height
+                color: Theme.chosen
+            }
+            WaveView {
+                id: waves
+                function at(t: real): real { return (t - view.from) / (view.to - view.from) * width }
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: ticks.top
+                editor: view.editor
+                from: view.from
+                to: view.to
+                ink: Theme.ink
+                faint: Theme.line
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("曲の波形")
+            }
+            Repeater { // つなぎ目
+                model: view.editor.cuts.filter(c => c.joined)
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property real place: waves.at(modelData.to)
+                    visible: place >= 0 && place <= waves.width
+                    x: place
+                    width: 1
+                    height: waves.height
+                    color: Theme.sub
+                }
+            }
+            Rectangle {
+                readonly property real place: waves.at(view.cursor)
+                visible: view.editor.ready && place >= 0 && place <= waves.width
+                x: Math.min(waves.width - width, place)
+                width: 2
+                height: waves.height
+                color: Theme.accent
+            }
+            HoverHandler { id: over; target: waves }
+            MouseArea {
+                id: area
+                property real pressedAt: 0
+                property real fixed: 0 // 引いている時に、動かない側
+                property bool drawing: false
+                function time(x: real): real { return view.limit(view.from + (view.to - view.from) * x / width) }
+                anchors.fill: waves
+                enabled: view.editor.ready
+                cursorShape: view.chosen && (Math.abs(waves.at(view.start) - mouseX) < 6 || Math.abs(waves.at(view.end) - mouseX) < 6)
+                             ? Qt.SizeHorCursor : Qt.IBeamCursor
+                hoverEnabled: true
+                preventStealing: true
+                onPressed: mouse => {
+                    view.done()
+                    pressedAt = mouse.x
+                    drawing = false
+                    const nearStart = view.chosen && Math.abs(waves.at(view.start) - mouse.x) < 6
+                    const nearEnd = view.chosen && Math.abs(waves.at(view.end) - mouse.x) < 6
+                    // 選んだ所の端をつかんだら、そちらだけ動かす
+                    fixed = nearEnd ? view.start : nearStart ? view.end : time(mouse.x)
+                    drawing = nearStart || nearEnd
+                }
+                onPositionChanged: mouse => {
+                    if (!pressed || (!drawing && Math.abs(mouse.x - pressedAt) < 4))
+                        return
+                    drawing = true
+                    view.choose(fixed, time(mouse.x))
+                }
+                onClicked: mouse => {
+                    if (drawing)
+                        return
+                    view.start = view.end = 0
+                    view.go(time(mouse.x))
+                }
+                property real turned: 0
+                onWheel: wheel => {
+                    turned += wheel.angleDelta.y || wheel.angleDelta.x
+                    while (Math.abs(turned) >= 120) {
+                        const action = view.actions.lookup(Actions.SongEditing, view.actions.fromWheel(turned, wheel.modifiers))
+                        if (action.startsWith("cutting."))
+                            view.act(action)
+                        turned -= Math.sign(turned) * 120
+                    }
+                }
+            }
+            Item {
+                id: ticks
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: bar.top
+                height: 20
+                readonly property int count: Math.max(2, Math.floor(width / 120))
+                Repeater {
+                    model: view.editor.ready ? ticks.count : 0
+                    delegate: Note {
+                        required property int index
+                        x: index * ticks.width / ticks.count
+                        y: 2
+                        text: view.clock(view.from + (view.to - view.from) * index / ticks.count)
+                    }
+                }
+            }
+            ScrollBar {
+                id: bar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                orientation: Qt.Horizontal
+                policy: size < 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                height: 14
+                size: view.editor.length > 0 ? (view.to - view.from) / view.editor.length : 1
+                onPositionChanged: {
+                    if (pressed)
+                        view.look(position * view.editor.length, view.to - view.from)
+                }
+                Binding on position {
+                    when: !bar.pressed
+                    value: view.editor.length > 0 ? view.from / view.editor.length : 0
+                    restoreMode: Binding.RestoreNone
+                }
+            }
+        }
+
+        Flickable {
+            id: scroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentHeight: body.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+
+            ColumnLayout {
+                id: body
+                width: scroll.width - 14
+                spacing: 8
+                enabled: view.editor.ready
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    FlatButton {
+                        text: view.asked ? qsTr("用意しています") : view.playing ? qsTr("止める") : qsTr("再生")
+                        framed: true
+                        onClicked: view.run("cutting.toggle")
+                    }
+                    FlatButton { text: qsTr("ここを消す"); enabled: view.chosen; framed: true; onClicked: view.run("cutting.remove") }
+                    FlatButton { text: qsTr("ここだけ残す"); enabled: view.chosen; framed: true; onClicked: view.run("cutting.keep") }
+                    FlatButton { text: qsTr("1 つ戻す"); enabled: view.editor.canUndo; onClicked: view.run("cutting.undo") }
+                    FlatButton { text: qsTr("やり直す"); enabled: view.editor.canRedo; onClicked: view.run("cutting.redo") }
+                    FlatButton { text: qsTr("全部戻す"); enabled: view.editor.touched; onClicked: view.editor.reset() }
+                    FlatButton { text: qsTr("拡大"); onClicked: view.run("cutting.zoomIn") }
+                    FlatButton { text: qsTr("縮小"); onClicked: view.run("cutting.zoomOut") }
+                    FlatButton { text: qsTr("全体を見る"); onClicked: view.run("cutting.whole") }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Note { text: qsTr("選んだ所"); height: Theme.target; verticalAlignment: Text.AlignVCenter }
+                    TimeField {
+                        seconds: view.start
+                        Accessible.name: qsTr("選んだ所の始め")
+                        onWritten: t => view.choose(t, view.end > t ? view.end : view.editor.length)
+                    }
+                    Note { text: "〜"; height: Theme.target; verticalAlignment: Text.AlignVCenter }
+                    TimeField {
+                        seconds: view.end
+                        Accessible.name: qsTr("選んだ所の終わり")
+                        onWritten: t => view.choose(Math.min(view.start, t), t)
+                    }
+                    Note {
+                        text: view.chosen ? qsTr("%1 秒　今の位置 %2").arg((view.end - view.start).toFixed(2)).arg(view.clock(view.cursor))
+                                          : qsTr("今の位置 %1").arg(view.clock(view.cursor))
+                        height: Theme.target
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Repeater {
+                    model: view.editor.cuts
+                    delegate: RowLayout {
+                        id: cutRow
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("消した所 %1 〜 %2").arg(view.clock(cutRow.modelData.from)).arg(view.clock(cutRow.modelData.to))
+                                  + (!cutRow.modelData.joined ? ""
+                                     : "　" + (Math.abs(cutRow.modelData.shift) < 0.005 ? ""
+                                              : qsTr("%1 秒ずらしてつないだ　").arg((cutRow.modelData.shift > 0 ? "+" : "") + cutRow.modelData.shift.toFixed(2)))
+                                       + qsTr("波形の合い具合 %1%").arg(Math.round(cutRow.modelData.match * 100)))
+                            color: Theme.ink
+                            font.pixelSize: Theme.textSize
+                            font.features: { "tnum": 1 }
+                            wrapMode: Text.Wrap
+                        }
+                        FlatButton {
+                            visible: cutRow.modelData.joined
+                            text: qsTr("つなぎ目を聴く")
+                            onClicked: view.hearSeam(cutRow.modelData)
+                        }
+                        FlatButton {
+                            text: qsTr("元に戻す")
+                            onClicked: view.editor.restore(cutRow.index)
+                        }
+                    }
+                }
+                CheckRow {
+                    Layout.fillWidth: true
+                    text: qsTr("つなぎ目を最大 0.25 秒ずらして、波形の合う所でつなぐ")
+                    checked: view.options.align
+                    onClicked: {
+                        view.editor.set("align", checked)
+                        checked = Qt.binding(() => view.options.align)
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: view.width < 560 ? 1 : 2
+                    columnSpacing: 16
+                    rowSpacing: 4
+
+                    Note { text: qsTr("始めを徐々に大きく") }
+                    RowLayout {
+                        Amount { from: 0; to: 10; stepSize: 0.1; current: view.options.fadeIn; Accessible.name: qsTr("始めを徐々に大きく"); onMoved: view.editor.set("fadeIn", value) }
+                        Note { text: view.options.fadeIn > 0 ? qsTr("%1 秒").arg(view.options.fadeIn.toFixed(1)) : qsTr("なし") }
+                    }
+                    Note { text: qsTr("終わりを徐々に小さく") }
+                    RowLayout {
+                        Amount { from: 0; to: 10; stepSize: 0.1; current: view.options.fadeOut; Accessible.name: qsTr("終わりを徐々に小さく"); onMoved: view.editor.set("fadeOut", value) }
+                        Note { text: view.options.fadeOut > 0 ? qsTr("%1 秒").arg(view.options.fadeOut.toFixed(1)) : qsTr("なし") }
+                    }
+                    Note { text: qsTr("音量") }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Choice {
+                            implicitWidth: 220
+                            Accessible.name: qsTr("音量")
+                            options: [{ value: "keep", label: qsTr("元のまま") }, { value: "target", label: qsTr("決めた大きさに揃える") },
+                                      { value: "shift", label: qsTr("決めた量だけ動かす") }]
+                            current: view.options.level
+                            onPicked: value => view.editor.set("level", value)
+                        }
+                        Amount {
+                            visible: view.options.level === "target"
+                            from: -30; to: -6; stepSize: 0.5
+                            current: view.options.levelAt
+                            Accessible.name: qsTr("揃える大きさ")
+                            onMoved: view.editor.set("levelAt", value)
+                        }
+                        Amount {
+                            visible: view.options.level === "shift"
+                            from: -20; to: 20; stepSize: 0.5
+                            current: view.options.levelBy
+                            Accessible.name: qsTr("動かす量")
+                            onMoved: view.editor.set("levelBy", value)
+                        }
+                        Note {
+                            visible: view.options.level !== "keep"
+                            height: Theme.target
+                            verticalAlignment: Text.AlignVCenter
+                            text: view.options.level === "shift" ? qsTr("%1 dB").arg((view.options.levelBy > 0 ? "+" : "") + view.options.levelBy.toFixed(1))
+                                : qsTr("%1 dB").arg(view.options.levelAt.toFixed(1))
+                                  + (view.editor.loudness === undefined ? "" : qsTr("（今は %1 dB）").arg(view.editor.loudness.toFixed(1)))
+                        }
+                    }
+                    Note { text: qsTr("形式") }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Choice {
+                            implicitWidth: 180
+                            Accessible.name: qsTr("形式")
+                            options: [{ value: "", label: qsTr("元と同じ") }].concat(view.formats.map(f => ({ value: f.id, label: f.label })))
+                            current: view.saving.format
+                            onPicked: value => view.saving = { format: value, bitrate: 0 }
+                        }
+                        Choice {
+                            visible: view.format !== null && !view.format.lossless
+                            implicitWidth: 150
+                            Accessible.name: qsTr("音質")
+                            options: (view.format?.bitrates ?? []).map(r => ({ value: r, label: r + " kbps" }))
+                            current: view.saving.bitrate || view.format?.defaultBitrate
+                            onPicked: value => view.saving = { format: view.saving.format, bitrate: value }
+                        }
+                    }
+                }
+            }
+        }
+        Flow {
+            Layout.fillWidth: true
+            enabled: view.editor.ready
+            spacing: 8
+            FlatButton {
+                text: view.editor.saving ? qsTr("書き出しています %1%").arg(Math.floor(view.editor.progress * 100)) : qsTr("別名で書き出す")
+                enabled: !view.editor.saving
+                framed: true
+                onClicked: view.run("cutting.save")
+            }
+            FlatButton { visible: view.editor.saving; text: qsTr("やめる"); onClicked: view.editor.stopSaving() }
+            FlatButton {
+                visible: !view.editor.saving
+                text: qsTr("場所を選んで書き出す")
+                onClicked: {
+                    place.selectedFile = view.editor.suggested(view.saving)
+                    place.open()
+                }
+            }
+        }
+    }
+}

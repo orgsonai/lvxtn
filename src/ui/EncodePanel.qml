@@ -18,6 +18,8 @@ Rectangle {
     property var settings: encoder.settings()
     readonly property var format: formats.find(f => f.id === settings.format) ?? formats[0]
     property var preview: ({ jobs: 0, existing: 0, skipped: 0, lossyAgain: 0, movies: 0, lostSubtitles: 0, example: "" })
+    // 一覧で揃えていなければ、それと同じにするものが無い
+    readonly property string level: settings.level === "list" && !playlist.align ? "keep" : settings.level
     readonly property bool narrow: width < 560
 
     implicitHeight: foot.implicitHeight + 22 + (encoder.running ? 0 : body.implicitHeight + 16)
@@ -35,6 +37,8 @@ Rectangle {
     }
     function refresh() {
         preview = encoder.preview(settings)
+        if (level === "target")
+            playlist.measure() // 測ってあるものは、測り直さない
     }
 
     Component.onCompleted: refresh()
@@ -268,16 +272,56 @@ Rectangle {
                 }
 
                 Label { text: qsTr("音量") }
-                CheckRow {
+                Flow {
                     Layout.fillWidth: true
-                    text: panel.playlist.align ? qsTr("揃えた音量で書き込む")
-                                               : qsTr("揃えた音量で書き込む（上の「音量を揃える」も入れます）")
-                    checked: panel.settings.applyGain && panel.playlist.align
-                    onClicked: {
-                        if (checked)
-                            panel.playlist.align = true
-                        panel.change("applyGain", checked)
-                        checked = Qt.binding(() => panel.settings.applyGain && panel.playlist.align)
+                    spacing: 8
+                    Choice {
+                        implicitWidth: 260
+                        Accessible.name: qsTr("音量")
+                        options: [{ value: "keep", label: qsTr("元のまま") }]
+                            .concat(panel.playlist.align ? [{ value: "list", label: qsTr("一覧の「音量を揃える」と同じ") }] : [])
+                            .concat([{ value: "target", label: qsTr("決めた大きさに揃える") }, { value: "shift", label: qsTr("決めた量だけ動かす") }])
+                        current: panel.level
+                        onPicked: value => panel.change("level", value)
+                    }
+                    Slider {
+                        id: loud
+                        readonly property bool aim: panel.level === "target"
+                        readonly property string key: aim ? "levelAt" : "levelBy"
+                        visible: aim || panel.level === "shift"
+                        implicitWidth: 180
+                        implicitHeight: Theme.target
+                        from: aim ? -30 : -20
+                        to: aim ? -6 : 20
+                        stepSize: 0.5
+                        focusPolicy: Qt.TabFocus
+                        Accessible.name: aim ? qsTr("揃える大きさ") : qsTr("動かす量")
+                        onMoved: panel.change(key, value)
+                        Binding on value {
+                            when: !loud.pressed
+                            value: panel.settings[loud.key]
+                            restoreMode: Binding.RestoreNone
+                        }
+                        background: Rectangle { y: (loud.height - height) / 2; width: loud.width; height: 3; color: Theme.line }
+                        handle: Rectangle {
+                            x: loud.visualPosition * (loud.width - width)
+                            y: (loud.height - height) / 2
+                            width: 12
+                            height: 12
+                            radius: 6
+                            color: Theme.ink
+                            border.width: loud.visualFocus ? 2 : 0
+                            border.color: Theme.accent
+                        }
+                    }
+                    Text {
+                        visible: loud.visible
+                        height: Theme.target
+                        verticalAlignment: Text.AlignVCenter
+                        text: qsTr("%1 dB").arg((!loud.aim && panel.settings.levelBy > 0 ? "+" : "") + Number(panel.settings[loud.key]).toFixed(1))
+                        color: Theme.ink
+                        font.pixelSize: Theme.textSize
+                        font.features: { "tnum": 1 }
                     }
                 }
 
@@ -417,13 +461,13 @@ Rectangle {
         Row {
             spacing: 8
             FlatButton {
-                readonly property bool measuring: panel.settings.applyGain && panel.playlist.unmeasured > 0
+                readonly property bool measuring: (panel.level === "target" || panel.level === "list") && panel.playlist.unmeasured > 0
                 visible: !panel.encoder.running
                 enabled: panel.preview.jobs > 0 && !measuring
                 text: measuring ? qsTr("音量を測っています") : qsTr("変換を始める")
                 framed: true
                 onClicked: panel.encoder.start(Object.assign({}, panel.settings, {
-                    applyGain: panel.settings.applyGain && panel.playlist.align,
+                    level: panel.level,
                     movieRedraw: movies.on && panel.encoder.canRedraw ? panel.settings.movieRedraw : "",
                     movieGpu: panel.settings.movieGpu && movies.gpuReady
                 }))

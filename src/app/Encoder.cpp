@@ -34,7 +34,13 @@ EncodePlan::Settings fromMap(const QVariantMap &map)
     s.bits = map.value(QStringLiteral("bits"), s.bits).toInt();
     s.directory = localPath(map.value(QStringLiteral("directory")).toString());
     s.nameTemplate = map.value(QStringLiteral("nameTemplate"), s.nameTemplate).toString();
-    s.applyGain = map.value(QStringLiteral("applyGain"), s.applyGain).toBool();
+    const QString level = map.value(QStringLiteral("level")).toString();
+    s.level = level == QLatin1String("keep") ? EncodePlan::Level::Keep
+        : level == QLatin1String("target")   ? EncodePlan::Level::Target
+        : level == QLatin1String("shift")    ? EncodePlan::Level::Shift
+                                             : EncodePlan::Level::List;
+    s.levelAt = map.value(QStringLiteral("levelAt"), s.levelAt).toDouble();
+    s.levelBy = map.value(QStringLiteral("levelBy"), s.levelBy).toDouble();
     s.copyUnchanged = map.value(QStringLiteral("copyUnchanged"), s.copyUnchanged).toBool();
     const QString movies = map.value(QStringLiteral("movies")).toString();
     s.movies = movies == QLatin1String("convert") ? EncodePlan::Movies::Convert
@@ -60,6 +66,10 @@ QVariantMap upgraded(QVariantMap map)
     const QVariant old = map.take(QStringLiteral("takeAudioFromVideo"));
     if (old.isValid() && !map.contains(QStringLiteral("movies")))
         map.insert(QStringLiteral("movies"), old.toBool() ? QStringLiteral("audio") : QStringLiteral("skip"));
+    // 音量も「揃えた音量で書き込む」の入り切りだけだった
+    const QVariant gain = map.take(QStringLiteral("applyGain"));
+    if (gain.isValid() && !map.contains(QStringLiteral("level")))
+        map.insert(QStringLiteral("level"), gain.toBool() ? QStringLiteral("list") : QStringLiteral("keep"));
     return map;
 }
 
@@ -108,7 +118,7 @@ void Encoder::checkGpu()
     }
 }
 
-QVariantList Encoder::formats() const
+QVariantList Encoder::formats()
 {
     QVariantList list;
     for (const EncodePlan::Format &f : EncodePlan::formats()) {
@@ -134,7 +144,9 @@ QVariantMap Encoder::settings() const
                     {QStringLiteral("directory"),
                      QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + QStringLiteral("/lvxtn")},
                     {QStringLiteral("nameTemplate"), d.nameTemplate},
-                    {QStringLiteral("applyGain"), d.applyGain},
+                    {QStringLiteral("level"), QStringLiteral("list")},
+                    {QStringLiteral("levelAt"), d.levelAt},
+                    {QStringLiteral("levelBy"), d.levelBy},
                     {QStringLiteral("copyUnchanged"), d.copyUnchanged},
                     {QStringLiteral("movies"), QStringLiteral("audio")},
                     {QStringLiteral("movieContainer"), d.movieContainer},
@@ -204,8 +216,8 @@ EncodePlan::Plan Encoder::plan(const QVariantMap &settings, QList<int> *entries)
     for (const PlaylistModel::Entry &entry : m_playlist->entries()) {
         if (onlySelected && !entry.selected)
             continue;
-        sources.append({entry.path, entry.missing ? MediaInfo() : entry.info.value_or(MediaInfo()), entry.gain,
-                        entry.start, entry.end});
+        sources.append({entry.path, entry.missing ? MediaInfo() : entry.info.value_or(MediaInfo()),
+                        m_playlist->align() ? entry.gain : 0, entry.start, entry.end, entry.loudness});
         if (entries)
             *entries << entry.id;
     }
@@ -235,7 +247,9 @@ void Encoder::start(const QVariantMap &settings)
         emit changed();
         return; // 描き直していないものを、黙って作らない
     }
-    const bool gains = wanted.applyGain;
+    const bool gains = wanted.level == EncodePlan::Level::Target || (wanted.level == EncodePlan::Level::List && m_playlist->align());
+    if (gains)
+        m_playlist->measure();
     if (gains && m_playlist->unmeasured() > 0)
         return; // 測り終わる前に始めると、揃わないまま書き込んでしまう
 

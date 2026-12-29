@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QString>
 
 #include <optional>
 
@@ -28,5 +29,9 @@ struct Plan {
 
 // 無音などで測れなかった曲（lufs が -70 以下）は動かさず、計算にも入れない
 Plan plan(const QList<Track> &tracks, const Options &options = {});
+
+// 音量を gain だけ動かす ffmpeg の部品。動かさないなら空。
+// guard なら、上げて -1 dB を超える瞬間だけを抑える（下げる時は付けない）
+QString filter(double gain, bool guard);
 
 } // namespace Loudness

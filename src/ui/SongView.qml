@@ -12,6 +12,7 @@ Rectangle {
     required property MpvPlayer player
     property string title: ""
     signal makeAsked // 歌詞に時刻を付けたい
+    signal editAsked // 曲を編集したい
     signal input(string name) // 歌詞の余白を押した
     property bool large: false       // 画面いっぱいに出す時。文字を大きくする
     property bool over: false        // エフェクトの上に重ねる。歌詞は真ん中、曲の名前は左下
@@ -141,6 +142,14 @@ Rectangle {
             visible: view.title !== "" && (!view.over || view.awake)
             text: view.song.timed ? qsTr("時刻を直す") : qsTr("歌詞を作る")
             onClicked: view.makeAsked()
+        }
+        FlatButton {
+            id: cutting
+            anchors.right: make.left
+            y: make.y
+            visible: make.visible
+            text: qsTr("曲を編集")
+            onClicked: view.editAsked()
         }
         Text {
             anchors.top: heading.bottom

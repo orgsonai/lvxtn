@@ -35,7 +35,7 @@ public:
     QString message() const { return m_message; }
 
     // 選べる形式: [{id, label, lossless, bitrates, defaultBitrate}]
-    Q_INVOKABLE QVariantList formats() const;
+    Q_INVOKABLE static QVariantList formats();
     // 動画の入れ物: [{id, label, codecs}]
     Q_INVOKABLE QVariantList containers() const;
     // この機械の GPU で作れる映像の形式。checkGpu で調べる

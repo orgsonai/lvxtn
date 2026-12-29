@@ -37,6 +37,8 @@ const QList<Container> &containers();
 const Container &container(const QString &id); // 知らない名前なら先頭
 
 enum class Movies { Audio, Convert, Skip }; // 音だけ取り出す / 動画のまま変換 / 飛ばす
+// 元のまま / 一覧の「音量を揃える」と同じ / 決めた大きさに揃える / 決めた量だけ動かす
+enum class Level { Keep, List, Target, Shift };
 enum class Existing { Rename, Skip, Overwrite };
 
 struct Settings {
@@ -46,7 +48,9 @@ struct Settings {
     int bits = 0;       // 0 は自動。可逆の形式だけ
     QString directory;
     QString nameTemplate = QCoreApplication::translate("EncodePlan", "{番号} {曲名}");
-    bool applyGain = true;
+    Level level = Level::List;
+    double levelAt = -16; // Target の時に揃える大きさ（LUFS）
+    double levelBy = 0;   // Shift の時に動かす量（dB）
     bool copyUnchanged = false; // 形式が同じで音量も変えない曲は、そのまま写す
     Movies movies = Movies::Audio;
     QString movieContainer = QStringLiteral("mp4");
@@ -61,9 +65,12 @@ struct Settings {
 struct Source {
     QString path;
     MediaInfo info;
-    double gain = 0;
+    double gain = 0; // 一覧の「音量を揃える」で決めた量
     double start = 0; // ファイルの一部だけを 1 曲にする時の範囲。end が 0 なら最後まで
     double end = 0;
+    std::optional<Loudness::Track> loudness; // 測ってあれば
+    QString graph;            // 曲の編集の filter_complex。出口は [out]。音量の部品も中に入っている
+    bool dropLyrics = false;  // 中の歌詞を写さない
     bool part() const { return start > 0 || end > 0; }
 };
 
@@ -88,6 +95,11 @@ struct Plan {
 
 // ffmpeg の部品の設定に、ファイルの場所を書く時の形。記号をそのまま渡すと、区切りと取り違える
 QString filterPath(const QString &path);
+
+// 曲 1 つを output へ書く ffmpeg の命令
+QStringList songArguments(const Source &source, const Settings &settings, const QString &output);
+// 音量を動かす ffmpeg の部品。動かさないなら空
+QString levelFilter(const Source &source, const Settings &settings);
 
 Plan make(const QList<Source> &sources, const Settings &settings);
 

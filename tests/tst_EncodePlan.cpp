@@ -362,8 +362,38 @@ private slots:
         QVERIFY(line.endsWith(QStringLiteral(".part")));
         QCOMPARE(plan.lossyAgain, 1);
 
-        settings.applyGain = false;
+        settings.level = Level::Keep;
         QVERIFY(!make({s}, settings).jobs[0].arguments.contains(QStringLiteral("-af")));
+    }
+
+    // −16 に揃える: −10 の曲は 6 下げ、−22 の曲は 6 上げる
+    void setsLevels()
+    {
+        Settings settings;
+        settings.level = Level::Target;
+        settings.levelAt = -16;
+        Source s = song(QStringLiteral("/曲/a.flac"), "flac", 9); // 一覧の量は使わない
+        s.loudness = Loudness::Track{-10, -0.5};
+        QCOMPARE(levelFilter(s, settings), QStringLiteral("volume=-6.00dB"));
+        s.loudness = Loudness::Track{-22, -9};
+        QCOMPARE(levelFilter(s, settings), QStringLiteral("volume=6.00dB")); // 上げても -3 dB。抑えなくてよい
+        s.loudness = Loudness::Track{-22, -4};
+        QVERIFY(levelFilter(s, settings).startsWith(QStringLiteral("volume=6.00dB,alimiter=")));
+        s.loudness = Loudness::Track{-200, -200}; // 無音
+        QCOMPARE(levelFilter(s, settings), QString());
+        s.loudness.reset();
+        QCOMPARE(levelFilter(s, settings), QString());
+
+        settings.level = Level::Shift;
+        settings.levelBy = 3;
+        QVERIFY(levelFilter(s, settings).startsWith(QStringLiteral("volume=3.00dB,alimiter=")));
+        settings.levelBy = -3;
+        QCOMPARE(levelFilter(s, settings), QStringLiteral("volume=-3.00dB"));
+        settings.levelBy = 0;
+        settings.copyUnchanged = true;
+        QVERIFY(make({s}, settings).jobs[0].arguments.isEmpty()); // 何も変えないなら、写すだけ
+        settings.levelBy = 1;
+        QVERIFY(!make({s}, settings).jobs[0].arguments.isEmpty());
     }
 
     void copiesWhenNothingChanges()

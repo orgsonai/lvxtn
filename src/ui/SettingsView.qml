@@ -50,7 +50,7 @@ Rectangle {
 
     // 同じ場面のものを続けて並べる。どこでも効くものは後ろ
     function order(id: string): int {
-        const scenes = [Actions.Video, Actions.DiscMenu, Actions.Song, Actions.Music, Actions.LyricMaking, Actions.Image, Actions.ImageEdit]
+        const scenes = [Actions.Video, Actions.DiscMenu, Actions.Song, Actions.Music, Actions.LyricMaking, Actions.SongEditing, Actions.Image, Actions.ImageEdit]
             .map(c => actions.sceneName(c))
         const at = scenes.indexOf(actions.scene(id))
         return at < 0 ? scenes.length : at

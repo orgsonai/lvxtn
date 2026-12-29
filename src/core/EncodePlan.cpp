@@ -91,11 +91,6 @@ QString clean(QString name)
     return name.trimmed();
 }
 
-QString number(double value)
-{
-    return QString::number(value, 'f', 2);
-}
-
 QStringList arguments(const Source &source, const Format &target, const Settings &settings, const QString &output)
 {
     const auto t = [](const char *s) { return QString::fromLatin1(s); };
@@ -106,7 +101,10 @@ QStringList arguments(const Source &source, const Format &target, const Settings
     // 途中から読むと、頭にあるジャケットを読み飛ばす。もう一度、頭から開いて取る
     if (cover && source.part())
         a << t("-i") << t("file:") + source.path;
-    a << t("-map") << t("0:a:0");
+    if (source.graph.isEmpty())
+        a << t("-map") << t("0:a:0");
+    else
+        a << t("-filter_complex") << source.graph << t("-map") << t("[out]");
     if (cover) {
         a << t("-map") << (source.part() ? t("1:v:disp:attached_pic?") : t("0:v:disp:attached_pic?")) << t("-c:v") << t("copy") << t("-disposition:v")
           << t("attached_pic");
@@ -127,8 +125,15 @@ QStringList arguments(const Source &source, const Format &target, const Settings
         tag("lyrics", {});
         a << t("-map_chapters") << t("-1");
     }
-    if (settings.applyGain && std::abs(source.gain) >= 0.05)
-        a << t("-af") << t("volume=") + number(source.gain) + t("dB");
+    if (source.dropLyrics) {
+        for (const char *name : {"lyrics", "LYRICS", "lyrics-eng", "lyrics-jpn", "lyrics-xxx", "UNSYNCEDLYRICS", "SYNCEDLYRICS"}) {
+            for (const char *place : {"-metadata", "-metadata:s:a:0"})
+                a << t(place) << t(name) + QLatin1Char('=');
+        }
+        a << t("-map_chapters") << t("-1");
+    }
+    if (const QString level = levelFilter(source, settings); source.graph.isEmpty() && !level.isEmpty())
+        a << t("-af") << level;
 
     QString encoder = target.encoder;
     if (target.id == QLatin1String("wav") && settings.bits == 24)
@@ -228,10 +233,11 @@ QStringList movieArguments(const Source &source, const Container &box, const QSt
     if (codec == QLatin1String("hevc") && !mkv)
         a << t("-tag:v") << t("hvc1"); // Apple の機械でも開けるように
 
-    const bool louder = settings.applyGain && std::abs(source.gain) >= 0.05;
+    const QString level = levelFilter(source, settings);
+    const bool louder = !level.isEmpty();
     QStringList filters;
     if (louder)
-        filters << t("volume=") + number(source.gain) + t("dB");
+        filters << level;
     if (box.id == QLatin1String("webm")) {
         filters << t("aformat=channel_layouts=7.1|5.1|stereo|mono"); // Opus が受け取れる並び
         a << t("-c:a") << t("libopus");
@@ -266,6 +272,30 @@ QString filterPath(const QString &path)
         result += c;
     }
     return result;
+}
+
+QString levelFilter(const Source &source, const Settings &settings)
+{
+    switch (settings.level) {
+    case Level::Keep:
+        break;
+    case Level::List:
+        return Loudness::filter(source.gain, false); // 割れないように、もう全曲を下げてある
+    case Level::Target: {
+        if (!source.loudness || !(source.loudness->lufs > -70)) // 無音か、測れなかった
+            break;
+        const double gain = std::clamp(settings.levelAt - source.loudness->lufs, -40.0, 20.0);
+        return Loudness::filter(gain, source.loudness->truePeak + gain > Loudness::Options().ceiling);
+    }
+    case Level::Shift:
+        return Loudness::filter(settings.levelBy, true);
+    }
+    return {};
+}
+
+QStringList songArguments(const Source &source, const Settings &settings, const QString &output)
+{
+    return arguments(source, format(settings.format), settings, output);
 }
 
 QString fileName(const Source &source, int number, int count, const QString &nameTemplate)
@@ -369,7 +399,7 @@ Plan make(const QList<Source> &sources, const Settings &settings)
             continue;
         }
 
-        const bool louder = settings.applyGain && std::abs(source.gain) >= 0.05;
+        const bool louder = !levelFilter(source, settings).isEmpty();
         const bool copy = settings.copyUnchanged && !source.part() && !louder && !source.info.hasVideo && settings.sampleRate == 0
             && settings.bits == 0 && settings.bitrate == 0 && sameCodec(source.info.codec, target)
             && QFileInfo(source.path).suffix().compare(target.suffix, Qt::CaseInsensitive) == 0;

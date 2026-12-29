@@ -131,6 +131,8 @@ ApplicationWindow {
     }
     function players(): var {
         const all = [music]
+        if (cutPane.player)
+            all.push(cutPane.player)
         for (let i = 0; i < views.count; ++i) {
             const film = views.itemAt(i)?.["movie"] // qmllint disable missing-property
             if (film)
@@ -184,7 +186,15 @@ ApplicationWindow {
         return null
     }
     function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。") }
-    readonly property bool making: core.lyricMaker.path !== "" // 歌詞に時刻を付けている
+    readonly property bool timing: core.lyricMaker.path !== ""  // 歌詞に時刻を付けている
+    readonly property bool cutting: core.songEditor.path !== "" // 曲を編集している
+    readonly property bool making: timing || cutting            // 曲の作業の画面が出ている
+    function leaveMaking() {
+        if (timing)
+            lyricPane.leave()
+        if (cutting)
+            cutPane.leave()
+    }
     readonly property bool editing: core.photo.path !== "" // 画像の編集中
     readonly property bool discMenu: movie !== null && movie.discMenu
 
@@ -218,6 +228,10 @@ ApplicationWindow {
             runSplit(action.slice(6))
             return
         }
+        if (action.startsWith("cutting.")) {
+            cutPane.act(action)
+            return
+        }
         switch (action) {
         case "file.open": fileDialog.open(); break
         case "file.openPlace":
@@ -228,8 +242,14 @@ ApplicationWindow {
         case "file.next": core.openNeighbor(1); break
         case "file.previous": core.openNeighbor(-1); break
         case "lyrics.make":
+            leaveMaking()
             makingAt = core.path
             core.makeLyrics()
+            break
+        case "song.edit":
+            leaveMaking()
+            makingAt = core.path
+            core.editSong()
             break
         case "making.mark":
             if (core.lyricMaker.stage === 3) {
@@ -784,7 +804,7 @@ ApplicationWindow {
 
     function sceneNow(): int {
         if (making)
-            return Actions.LyricMaking
+            return cutting ? Actions.SongEditing : Actions.LyricMaking
         let context = Actions.Common
         if (discMenu)
             context = Actions.DiscMenu
@@ -972,11 +992,14 @@ ApplicationWindow {
             window.batching = false
             closing.asking = false // 聞いていたタブが、もう無いかもしれない
             core.photo.close()
-            if (window.making)
-                lyricPane.leave()
+            window.leaveMaking()
             window.findMovie()
         }
-        onPlaybackChanged: window.passSound()
+        onPlaybackChanged: {
+            if (window.cutting && core.musicPlaying)
+                cutPane.stop() // 帯のボタンで、元の曲を鳴らした
+            window.passSound()
+        }
         onSplitChanged: window.passSound()
         property string songTab: "" // 音楽のタブで、曲が替わっただけの時を見分ける
         onStageChanged: {
@@ -990,7 +1013,7 @@ ApplicationWindow {
             // 一覧から別のものを開いた。覆ったままだと、開いたものが見えない
             window.batching = false
             if (window.making && core.path !== window.makingAt)
-                lyricPane.leave()
+                window.leaveMaking()
             if (core.kind !== "image") {
                 core.readAhead() // 読んでおいた分を捨てる
                 window.askBetter()
@@ -1598,6 +1621,7 @@ ApplicationWindow {
                 artist: core.musicArtist
                 song: core.song
                 onMakeAsked: window.run("lyrics.make")
+                onEditAsked: window.run("song.edit")
                 player: music
                 title: core.musicTitle
                 Rectangle {
@@ -1624,7 +1648,7 @@ ApplicationWindow {
             LyricMakerView {
                 id: lyricPane
                 anchors.fill: parent
-                visible: window.making
+                visible: window.timing
                 maker: core.lyricMaker
                 player: music
                 title: core.musicTitle
@@ -1634,6 +1658,27 @@ ApplicationWindow {
                 onSaid: text => flash.show(text, 3000)
                 onFailed: reason => core.message = reason
                 onSaved: core.song.reload()
+                onDone: stage.forceActiveFocus()
+            }
+
+            SongEditView {
+                id: cutPane
+                anchors.fill: parent
+                visible: window.cutting
+                editor: core.songEditor
+                actions: keymap
+                title: core.musicTitle
+                volume: window.muted ? 0 : window.loudness
+                output: window.output
+                exclusive: window.exclusive
+                onRun: action => window.run(action)
+                onSaid: text => flash.show(text, 3000)
+                onFailed: reason => core.message = reason
+                onSounding: {
+                    if (player && !player.paused && core.musicPlaying)
+                        core.toggleMusic()
+                    window.passSound()
+                }
                 onDone: stage.forceActiveFocus()
             }
 

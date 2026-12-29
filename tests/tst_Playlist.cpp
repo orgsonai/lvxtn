@@ -276,7 +276,7 @@ private slots:
         QVariantMap settings = m_list->encoder()->settings();
         settings.insert(QStringLiteral("directory"), at(QStringLiteral("出力")));
         settings.insert(QStringLiteral("format"), QStringLiteral("flac"));
-        settings.insert(QStringLiteral("applyGain"), true);
+        settings.insert(QStringLiteral("level"), QStringLiteral("list"));
         settings.insert(QStringLiteral("copyUnchanged"), true);
         m_list->encoder()->start(settings);
         QTRY_VERIFY_WITH_TIMEOUT(!m_list->encoder()->running(), 20000);
@@ -303,6 +303,56 @@ private slots:
         QCOMPARE(again.entries()[0].duration, 6.0);
     }
 
+    // 前の版の「揃えた音量で書き込む」を読み替える
+    void readsOldLevels()
+    {
+        Encoder *encoder = m_list->encoder();
+        QSettings().setValue(QStringLiteral("encodePresets"),
+                             QVariantMap{{QStringLiteral("入"), QVariantMap{{QStringLiteral("applyGain"), true}}},
+                                         {QStringLiteral("切"), QVariantMap{{QStringLiteral("applyGain"), false}}}});
+        QCOMPARE(encoder->preset(QStringLiteral("入")).value(QStringLiteral("level")).toString(), QStringLiteral("list"));
+        QCOMPARE(encoder->preset(QStringLiteral("切")).value(QStringLiteral("level")).toString(), QStringLiteral("keep"));
+        QVERIFY(!encoder->preset(QStringLiteral("切")).contains(QStringLiteral("applyGain")));
+        QSettings().remove(QStringLiteral("encodePresets"));
+    }
+
+    // 一覧で揃えていなくても、変換の欄だけで大きさを決められる
+    void convertsToALevel()
+    {
+        if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
+            QSKIP("ffmpeg がありません");
+        for (const auto &[name, volume] : {std::pair("大.flac", "-3dB"), std::pair("小.flac", "-20dB")}) {
+            QCOMPARE(QProcess::execute(QStringLiteral("ffmpeg"),
+                                       {QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-f"), QStringLiteral("lavfi"),
+                                        QStringLiteral("-i"), QStringLiteral("aevalsrc='(0.4+0.6*lt(mod(t,1),0.05))*sin(2764*t)':d=8"),
+                                        QStringLiteral("-af"), QStringLiteral("volume=") + QString::fromLatin1(volume), at(QString::fromUtf8(name))}), 0);
+            m_list->addPaths({at(QString::fromUtf8(name))});
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(!m_list->analyzing(), 20000);
+        QVERIFY(!m_list->align());
+        QVariantMap settings = m_list->encoder()->settings();
+        settings.insert(QStringLiteral("directory"), at(QStringLiteral("揃")));
+        settings.insert(QStringLiteral("nameTemplate"), QStringLiteral("{name}"));
+        settings.insert(QStringLiteral("format"), QStringLiteral("flac"));
+        settings.insert(QStringLiteral("level"), QStringLiteral("target"));
+        settings.insert(QStringLiteral("levelAt"), -14);
+        m_list->encoder()->start(settings); // まだ測っていないので、測るだけ
+        QVERIFY(!m_list->encoder()->running());
+        QTRY_VERIFY_WITH_TIMEOUT(m_list->unmeasured() == 0, 20000);
+        QCOMPARE(m_list->playbackGain(1), 0.0); // 再生の音量は変わらない
+        m_list->encoder()->start(settings);
+        QTRY_COMPARE_WITH_TIMEOUT(m_list->encoder()->finished(), 2, 20000);
+        for (const char *name : {"大.flac", "小.flac"}) {
+            QProcess ffmpeg;
+            ffmpeg.start(QStringLiteral("ffmpeg"), MediaInfo::loudnessArguments(at(QStringLiteral("揃/") + QString::fromUtf8(name))));
+            QVERIFY(ffmpeg.waitForFinished());
+            const auto got = MediaInfo::parseLoudness(ffmpeg.readAllStandardError());
+            QVERIFY(got);
+            QVERIFY2(std::abs(got->lufs + 14) < 1.0 && got->truePeak < -0.5,
+                     qPrintable(QStringLiteral("%1 %2").arg(got->lufs).arg(got->truePeak)));
+        }
+    }
+
     void stopLeavesNothingBehind()
     {
         if (QStandardPaths::findExecutable(QStringLiteral("ffmpeg")).isEmpty())
@@ -317,7 +367,7 @@ private slots:
         QVariantMap settings = m_list->encoder()->settings();
         settings.insert(QStringLiteral("directory"), at(QStringLiteral("出力")));
         settings.insert(QStringLiteral("format"), QStringLiteral("opus"));
-        settings.insert(QStringLiteral("applyGain"), false);
+        settings.insert(QStringLiteral("level"), QStringLiteral("keep"));
         m_list->encoder()->start(settings);
         QCOMPARE(m_list->encoder()->waiting(), 1);
         QTest::qWait(150);

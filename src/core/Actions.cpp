@@ -253,6 +253,26 @@ QList<Actions::Action> Actions::defaults()
         {text("making.save"), tr("歌詞を保存"), LyricMaking, {key(Qt::Key_S, ctrl)}},
         {text("making.close"), tr("歌詞作りを終える"), LyricMaking, {key(Qt::Key_Escape)}},
 
+        {text("song.edit"), tr("曲を編集する"), Song, {key(Qt::Key_E)}},
+        {text("cutting.toggle"), tr("再生 / 一時停止（曲の編集）"), SongEditing, {key(Qt::Key_Space), key(Qt::Key_P)}},
+        {text("cutting.back"), tr("2 秒戻る（曲の編集）"), SongEditing, {key(Qt::Key_Left)}},
+        {text("cutting.forward"), tr("2 秒進む（曲の編集）"), SongEditing, {key(Qt::Key_Right)}},
+        {text("cutting.from"), tr("今の位置から選ぶ"), SongEditing, {key(Qt::Key_BracketLeft)}},
+        {text("cutting.to"), tr("今の位置まで選ぶ"), SongEditing, {key(Qt::Key_BracketRight)}},
+        {text("cutting.remove"), tr("選んだ所を消す"), SongEditing, {key(Qt::Key_Delete), key(Qt::Key_Backspace)}},
+        {text("cutting.keep"), tr("選んだ所だけ残す"), SongEditing, {key(Qt::Key_K)}},
+        {text("cutting.giveBack"), tr("選んだ所の、消した分を戻す"), SongEditing, {key(Qt::Key_Delete, shift)}},
+        {text("cutting.seam"), tr("近くのつなぎ目を聴く"), SongEditing, {key(Qt::Key_T)}},
+        {text("cutting.undo"), tr("1 つ戻す（曲の編集）"), SongEditing, {key(Qt::Key_Z, ctrl)}},
+        {text("cutting.redo"), tr("戻したのをやり直す（曲の編集）"), SongEditing, {key(Qt::Key_Z, ctrl | shift), key(Qt::Key_Y, ctrl)}},
+        {text("cutting.zoomIn"), tr("波形を拡大"), SongEditing, {fromWheel(1, ctrl), key(Qt::Key_Plus)}},
+        {text("cutting.zoomOut"), tr("波形を縮小"), SongEditing, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
+        {text("cutting.whole"), tr("波形の全体を見る"), SongEditing, {key(Qt::Key_0)}},
+        {text("cutting.viewBack"), tr("波形の前の方を見る"), SongEditing, {fromWheel(1, 0)}},
+        {text("cutting.viewForward"), tr("波形の後ろの方を見る"), SongEditing, {fromWheel(-1, 0)}},
+        {text("cutting.save"), tr("別名で書き出す"), SongEditing, {key(Qt::Key_S, ctrl)}},
+        {text("cutting.close"), tr("曲の編集を終える"), SongEditing, {key(Qt::Key_Escape), key(Qt::Key_E)}},
+
         {text("disc.up"), tr("メニュー: 上"), DiscMenu, {key(Qt::Key_Up)}},
         {text("disc.down"), tr("メニュー: 下"), DiscMenu, {key(Qt::Key_Down)}},
         {text("disc.left"), tr("メニュー: 左"), DiscMenu, {key(Qt::Key_Left)}},
@@ -599,6 +619,8 @@ QString Actions::sceneName(Context context)
         return tr("音楽のタブ");
     case LyricMaking:
         return tr("歌詞作り");
+    case SongEditing:
+        return tr("曲の編集");
     case DiscMenu:
         return tr("ディスクのメニュー");
     case Common:
@@ -620,6 +642,7 @@ Actions::Context Actions::shelf(const QString &id) const
     case Music:
     case Song:
     case LyricMaking:
+    case SongEditing:
         return Music;
     case Common:
         break;

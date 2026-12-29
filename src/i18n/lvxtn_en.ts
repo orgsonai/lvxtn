@@ -720,6 +720,82 @@
         <translation>Finish lyrics timing</translation>
     </message>
     <message>
+        <source>曲を編集する</source>
+        <translation>Edit the song</translation>
+    </message>
+    <message>
+        <source>再生 / 一時停止（曲の編集）</source>
+        <translation>Play / pause (song editing)</translation>
+    </message>
+    <message>
+        <source>2 秒戻る（曲の編集）</source>
+        <translation>Back 2 seconds (song editing)</translation>
+    </message>
+    <message>
+        <source>2 秒進む（曲の編集）</source>
+        <translation>Forward 2 seconds (song editing)</translation>
+    </message>
+    <message>
+        <source>今の位置から選ぶ</source>
+        <translation>Select from here</translation>
+    </message>
+    <message>
+        <source>今の位置まで選ぶ</source>
+        <translation>Select up to here</translation>
+    </message>
+    <message>
+        <source>選んだ所を消す</source>
+        <translation>Remove the selection</translation>
+    </message>
+    <message>
+        <source>選んだ所だけ残す</source>
+        <translation>Keep only the selection</translation>
+    </message>
+    <message>
+        <source>選んだ所の、消した分を戻す</source>
+        <translation>Bring back what was removed in the selection</translation>
+    </message>
+    <message>
+        <source>近くのつなぎ目を聴く</source>
+        <translation>Listen to the nearest join</translation>
+    </message>
+    <message>
+        <source>1 つ戻す（曲の編集）</source>
+        <translation>Undo (song editing)</translation>
+    </message>
+    <message>
+        <source>戻したのをやり直す（曲の編集）</source>
+        <translation>Redo (song editing)</translation>
+    </message>
+    <message>
+        <source>波形を拡大</source>
+        <translation>Zoom in on the waveform</translation>
+    </message>
+    <message>
+        <source>波形を縮小</source>
+        <translation>Zoom out of the waveform</translation>
+    </message>
+    <message>
+        <source>波形の全体を見る</source>
+        <translation>Show the whole waveform</translation>
+    </message>
+    <message>
+        <source>波形の前の方を見る</source>
+        <translation>Move the waveform view back</translation>
+    </message>
+    <message>
+        <source>波形の後ろの方を見る</source>
+        <translation>Move the waveform view forward</translation>
+    </message>
+    <message>
+        <source>別名で書き出す</source>
+        <translation>Export a copy</translation>
+    </message>
+    <message>
+        <source>曲の編集を終える</source>
+        <translation>Finish editing the song</translation>
+    </message>
+    <message>
         <source>メニュー: 上</source>
         <translation>Menu: up</translation>
     </message>
@@ -822,6 +898,10 @@
     <message>
         <source>歌詞作り</source>
         <translation>Lyrics timing</translation>
+    </message>
+    <message>
+        <source>曲の編集</source>
+        <translation>Song editing</translation>
     </message>
     <message>
         <source>ディスクのメニュー</source>
@@ -1882,14 +1962,6 @@
         <translation>Volume</translation>
     </message>
     <message>
-        <source>揃えた音量で書き込む</source>
-        <translation>Write with matched volume</translation>
-    </message>
-    <message>
-        <source>揃えた音量で書き込む（上の「音量を揃える」も入れます）</source>
-        <translation>Write with matched volume (also turns on “Match volume” above)</translation>
-    </message>
-    <message>
         <source>保存先</source>
         <translation>Destination</translation>
     </message>
@@ -2008,6 +2080,34 @@
     <message>
         <source>%1p まで</source>
         <translation>Up to %1p</translation>
+    </message>
+    <message>
+        <source>元のまま</source>
+        <translation>As it is</translation>
+    </message>
+    <message>
+        <source>一覧の「音量を揃える」と同じ</source>
+        <translation>Same as “Match loudness” in the list</translation>
+    </message>
+    <message>
+        <source>決めた大きさに揃える</source>
+        <translation>Match a set loudness</translation>
+    </message>
+    <message>
+        <source>決めた量だけ動かす</source>
+        <translation>Change by a set amount</translation>
+    </message>
+    <message>
+        <source>揃える大きさ</source>
+        <translation>Loudness to match</translation>
+    </message>
+    <message>
+        <source>動かす量</source>
+        <translation>Amount to change</translation>
+    </message>
+    <message>
+        <source>%1 dB</source>
+        <translation>%1 dB</translation>
     </message>
     <message>
         <source>動画は AI で縦横 2 倍（%1p まで）に描き直します。時間がかかります。</source>
@@ -4314,6 +4414,18 @@
         <translation>Lyrics cannot be made for songs split from one file (CUE sheet). Convert them to separate songs first.</translation>
     </message>
     <message>
+        <source>曲を鳴らしてから、編集できます。</source>
+        <translation>Play a song first, then you can edit it.</translation>
+    </message>
+    <message>
+        <source>1 つのファイルを分けた曲（CUE シート）は編集できません。曲ごとに変換すると編集できます。</source>
+        <translation>Songs split from one file (CUE sheet) can’t be edited. Convert them to separate files first.</translation>
+    </message>
+    <message>
+        <source>この場所の曲は編集できません。手元へ写すと編集できます。</source>
+        <translation>Songs in this location can’t be edited. Copy the song to this computer first.</translation>
+    </message>
+    <message>
         <source>別の窓にできるのは、動画と画像のタブです。</source>
         <translation>Only video and picture tabs can have their own window.</translation>
     </message>
@@ -4574,6 +4686,252 @@
     </message>
 </context>
 <context>
+    <name>SongEditView</name>
+    <message>
+        <source>先に、波形を引いて選びます</source>
+        <translation>Drag across the waveform to select first</translation>
+    </message>
+    <message>
+        <source>つなぎ目がありません</source>
+        <translation>There are no joins</translation>
+    </message>
+    <message>
+        <source>書き出しました: %1</source>
+        <translation>Exported: %1</translation>
+    </message>
+    <message>
+        <source>書き出す場所を選ぶ</source>
+        <translation>Choose where to export</translation>
+    </message>
+    <message>
+        <source>曲の編集を終える</source>
+        <translation>Finish editing the song</translation>
+    </message>
+    <message>
+        <source>曲を読んでいます</source>
+        <translation>Reading the song</translation>
+    </message>
+    <message>
+        <source>元の長さ %1 → 出来上がり %2</source>
+        <translation>Original %1 → result %2</translation>
+    </message>
+    <message>
+        <source>長さ %1&#x3000;波形を引いて選びます。元のファイルは変えません</source>
+        <translation>Length %1. Drag across the waveform to select. The original file is never changed</translation>
+    </message>
+    <message>
+        <source>曲の波形</source>
+        <translation>Song waveform</translation>
+    </message>
+    <message>
+        <source>用意しています</source>
+        <translation>Preparing</translation>
+    </message>
+    <message>
+        <source>止める</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>再生</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>ここを消す</source>
+        <translation>Remove this</translation>
+    </message>
+    <message>
+        <source>ここだけ残す</source>
+        <translation>Keep only this</translation>
+    </message>
+    <message>
+        <source>1 つ戻す</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>やり直す</source>
+        <translation>Redo</translation>
+    </message>
+    <message>
+        <source>全部戻す</source>
+        <translation>Reset all</translation>
+    </message>
+    <message>
+        <source>拡大</source>
+        <translation>Zoom in</translation>
+    </message>
+    <message>
+        <source>縮小</source>
+        <translation>Zoom out</translation>
+    </message>
+    <message>
+        <source>全体を見る</source>
+        <translation>Show all</translation>
+    </message>
+    <message>
+        <source>選んだ所</source>
+        <translation>Selection</translation>
+    </message>
+    <message>
+        <source>選んだ所の始め</source>
+        <translation>Start of the selection</translation>
+    </message>
+    <message>
+        <source>選んだ所の終わり</source>
+        <translation>End of the selection</translation>
+    </message>
+    <message>
+        <source>%1 秒&#x3000;今の位置 %2</source>
+        <translation>%1 s, now at %2</translation>
+    </message>
+    <message>
+        <source>今の位置 %1</source>
+        <translation>Now at %1</translation>
+    </message>
+    <message>
+        <source>消した所 %1 〜 %2</source>
+        <translation>Removed %1 – %2</translation>
+    </message>
+    <message>
+        <source>%1 秒ずらしてつないだ&#x3000;</source>
+        <translation>Join moved by %1 s. </translation>
+    </message>
+    <message>
+        <source>波形の合い具合 %1%</source>
+        <translation>Waveform match %1%</translation>
+    </message>
+    <message>
+        <source>つなぎ目を聴く</source>
+        <translation>Listen to the join</translation>
+    </message>
+    <message>
+        <source>元に戻す</source>
+        <translation>Bring back</translation>
+    </message>
+    <message>
+        <source>つなぎ目を最大 0.25 秒ずらして、波形の合う所でつなぐ</source>
+        <translation>Move joins by up to 0.25 s to where the waveforms match</translation>
+    </message>
+    <message>
+        <source>始めを徐々に大きく</source>
+        <translation>Fade in</translation>
+    </message>
+    <message>
+        <source>%1 秒</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>なし</source>
+        <translation>None</translation>
+    </message>
+    <message>
+        <source>終わりを徐々に小さく</source>
+        <translation>Fade out</translation>
+    </message>
+    <message>
+        <source>音量</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>元のまま</source>
+        <translation>As it is</translation>
+    </message>
+    <message>
+        <source>決めた大きさに揃える</source>
+        <translation>Match a set loudness</translation>
+    </message>
+    <message>
+        <source>決めた量だけ動かす</source>
+        <translation>Change by a set amount</translation>
+    </message>
+    <message>
+        <source>揃える大きさ</source>
+        <translation>Loudness to match</translation>
+    </message>
+    <message>
+        <source>動かす量</source>
+        <translation>Amount to change</translation>
+    </message>
+    <message>
+        <source>%1 dB</source>
+        <translation>%1 dB</translation>
+    </message>
+    <message>
+        <source>（今は %1 dB）</source>
+        <translation> (now %1 dB)</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>元と同じ</source>
+        <translation>Same as the original</translation>
+    </message>
+    <message>
+        <source>音質</source>
+        <translation>Quality</translation>
+    </message>
+    <message>
+        <source>書き出しています %1%</source>
+        <translation>Exporting %1%</translation>
+    </message>
+    <message>
+        <source>別名で書き出す</source>
+        <translation>Export a copy</translation>
+    </message>
+    <message>
+        <source>やめる</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>場所を選んで書き出す</source>
+        <translation>Export to…</translation>
+    </message>
+</context>
+<context>
+    <name>SongEditor</name>
+    <message>
+        <source>ffmpeg が見つかりません。FFmpeg を入れてください。</source>
+        <translation>ffmpeg was not found. Please install FFmpeg.</translation>
+    </message>
+    <message>
+        <source>この曲は読めませんでした。</source>
+        <translation>This song could not be read.</translation>
+    </message>
+    <message>
+        <source>全部は消せません。</source>
+        <translation>You can’t remove everything.</translation>
+    </message>
+    <message>
+        <source>音量を測れませんでした。</source>
+        <translation>The loudness could not be measured.</translation>
+    </message>
+    <message>
+        <source>つないだ音を作れませんでした。%1</source>
+        <translation>The joined audio could not be made. %1</translation>
+    </message>
+    <message>
+        <source>%1 編集</source>
+        <translation>%1 edited</translation>
+    </message>
+    <message>
+        <source>同じ名前のファイルがあります: %1</source>
+        <translation>A file with this name already exists: %1</translation>
+    </message>
+    <message>
+        <source>元の曲には上書きしません。別の名前にしてください。</source>
+        <translation>The original song is never overwritten. Please choose another name.</translation>
+    </message>
+    <message>
+        <source>保存先に書き込めません: %1</source>
+        <translation>Can’t write to the destination: %1</translation>
+    </message>
+    <message>
+        <source>書き出せませんでした。%1</source>
+        <translation>The export failed. %1</translation>
+    </message>
+</context>
+<context>
     <name>SongLibrary</name>
     <message>
         <source>アルバム名なし</source>
@@ -4597,6 +4955,10 @@
     <message>
         <source>歌詞を作る</source>
         <translation>Make lyrics</translation>
+    </message>
+    <message>
+        <source>曲を編集</source>
+        <translation>Edit song</translation>
     </message>
     <message>
         <source>歌詞はありません。曲と同じ名前の .lrc か .txt を、同じフォルダに置くと出ます。</source>

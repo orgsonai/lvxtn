@@ -67,4 +67,14 @@ Plan plan(const QList<Track> &tracks, const Options &options)
     return result;
 }
 
+QString filter(double gain, bool guard)
+{
+    if (std::abs(gain) < 0.05)
+        return {};
+    QString text = QStringLiteral("volume=%1dB").arg(QString::number(gain, 'f', 2));
+    if (guard && gain > 0) // 0.891251 は -1 dB
+        text += QStringLiteral(",alimiter=level=0:latency=1:attack=5:release=100:limit=0.891251");
+    return text;
+}
+
 } // namespace Loudness

@@ -18,6 +18,7 @@
 #include "SplitTree.h"
 #include "Spread.h"
 #include "SongDetails.h"
+#include "SongEditor.h"
 #include "SongLibrary.h"
 #include "TaskPool.h"
 #include "TrackCache.h"
@@ -75,6 +76,7 @@ class Session : public QAbstractListModel
     Q_PROPERTY(ColorBook *colors READ colors CONSTANT)
     Q_PROPERTY(SongLibrary *library READ library CONSTANT)
     Q_PROPERTY(LyricMaker *lyricMaker READ lyricMaker CONSTANT)
+    Q_PROPERTY(SongEditor *songEditor READ songEditor CONSTANT)
     Q_PROPERTY(PhotoBatch *photoBatch READ photoBatch CONSTANT)
     Q_PROPERTY(PhotoEditor *photo READ photo CONSTANT)
     Q_PROPERTY(SectionBook *sections READ sections CONSTANT)
@@ -150,8 +152,10 @@ public:
     // song を鳴らし、その後は songs の並びで続ける。どちらも曲の名前（M3u::Entry::key）
     Q_INVOKABLE void playSongs(const QStringList &songs, const QString &song);
     LyricMaker *lyricMaker() { return &m_lyricMaker; }
+    SongEditor *songEditor() { return &m_songEditor; }
     // 今の曲の歌詞作りを始める。できなければ message で知らせる
     Q_INVOKABLE void makeLyrics();
+    Q_INVOKABLE void editSong(); // 今の曲を編集する
     PhotoBatch *photoBatch() { return &m_photoBatch; }
     // 今の一覧の画像。ZIP・CBZ の中のものは、書き出し元にできないので入れない
     Q_INVOKABLE QStringList images() const { return m_folder.shown(MediaKind::Image); }
@@ -431,6 +435,7 @@ private:
     PhotoEditor m_photo;
     PhotoBatch m_photoBatch;
     LyricMaker m_lyricMaker;
+    SongEditor m_songEditor;
     SongLibrary m_library;
     FolderModel m_folder;
     QList<Tab> m_tabs;
