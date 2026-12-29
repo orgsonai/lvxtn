@@ -11,6 +11,11 @@
     <p>Open a folder and videos, music and pictures appear in the same list. Keep the music playing while you look through your photos.</p>
     <p xml:lang="ja">フォルダを開くと、動画も音楽も画像も同じ一覧に並びます。音楽を流したまま、写真をめくれます。</p>
   </description>
+  <url type="homepage">https://github.com/orgsonai/lvxtn</url>
+  <url type="bugtracker">https://github.com/orgsonai/lvxtn/issues</url>
+  <releases>
+    <release version="0.1.0" date="2026-12-29"/>
+  </releases>
   <launchable type="desktop-id">com.zerotoship.lvxtn.desktop</launchable>
   <provides><binary>lvxtn</binary></provides>
   <content_rating type="oars-1.1"/>

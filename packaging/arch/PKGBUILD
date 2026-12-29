@@ -1,7 +1,7 @@
 # Arch Linux 用。コミット済みの内容から組み立てる。生成物をここに残さない打ち方:
 #   BUILDDIR=/tmp/lvxtn-pkg SRCDEST=/tmp/lvxtn-pkg PKGDEST=/tmp/lvxtn-pkg makepkg -f
 #   sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
-# 公開する時は、source を公開先のアドレスに替える
+# 公開した版の作り方は packaging/aur/lvxtn/PKGBUILD
 pkgname=lvxtn-git
 pkgver=0.0.1.r176.g0443723
 pkgrel=1
@@ -26,8 +26,8 @@ sha256sums=(SKIP)
 
 pkgver() {
     cd lvxtn
-    printf '%s.r%s.g%s' "$(sed -n 's/^project(lvxtn VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" \
-        "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    # 最後の版の目印（v0.1.0 など）からいくつ進んだか
+    git describe --long --tags --match 'v*' | sed 's/^v//; s/-\([0-9]*\)-g/.r\1.g/'
 }
 
 build() {
