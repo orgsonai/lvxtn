@@ -23,6 +23,7 @@ Rectangle {
         Layout.preferredWidth: 96
         color: Theme.sub
         font.pixelSize: Theme.smallSize
+        wrapMode: Text.Wrap
     }
     FileDialog {
         id: pickLut

@@ -1,6 +1,7 @@
 #include "Preferences.h"
 
 #include "Enhancer.h"
+#include "Languages.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -39,12 +40,19 @@ QList<Option> levels()
     return list;
 }
 
+QList<Option> languages()
+{
+    QList<Option> list{{QStringLiteral("system"), Preferences::tr("OS に合わせる")}};
+    for (const Languages::Language &language : Languages::all())
+        list << Option{language.code, language.name};
+    return list;
+}
+
 const QList<Item> &table()
 {
     static const QList<Item> items{
-        // 言葉の名前は、どの言葉で使っていても読めるように、そのまま出す
         {"look.language", Preferences::tr("見た目"), Preferences::tr("言語"), Preferences::tr("次にアプリを開いた時から変わります。"), QStringLiteral("system"),
-         {{QStringLiteral("system"), Preferences::tr("OS に合わせる")}, {QStringLiteral("ja"), "日本語"}, {QStringLiteral("en"), "English"}}},
+         languages()},
         {"look.theme", Preferences::tr("見た目"), Preferences::tr("テーマ"), "", QStringLiteral("dark"),
          {{QStringLiteral("dark"), Preferences::tr("ダーク")}, {QStringLiteral("light"), Preferences::tr("ライト")},
           {QStringLiteral("system"), Preferences::tr("OS に合わせる")}}},

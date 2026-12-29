@@ -64,6 +64,7 @@ Rectangle {
         Layout.preferredWidth: 80
         color: Theme.sub
         font.pixelSize: Theme.smallSize
+        wrapMode: Text.Wrap
     }
 
     color: Theme.ground

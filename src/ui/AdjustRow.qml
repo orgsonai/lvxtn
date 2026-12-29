@@ -23,6 +23,7 @@ RowLayout {
         text: row.label
         color: Theme.sub
         font.pixelSize: Theme.smallSize
+        wrapMode: Text.Wrap // 言語によっては長い
         HoverHandler { id: over; enabled: row.hint !== "" }
         ToolTip.visible: over.hovered
         ToolTip.delay: 400

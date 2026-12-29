@@ -3,6 +3,7 @@
 #include "ColorState.h"
 #include "CubeLut.h"
 #include "ImageState.h"
+#include "Languages.h"
 #include "OneWindow.h"
 #include "PictureCache.h"
 #include "PictureProvider.h"
@@ -64,15 +65,6 @@ public:
     }
 };
 
-// 元の文は日本語。日本語の環境でなければ英語にする
-bool wantsEnglish()
-{
-    const QString chosen = QSettings().value(QStringLiteral("look.language")).toString();
-    if (chosen == QLatin1String("ja") || chosen == QLatin1String("en"))
-        return chosen == QLatin1String("en");
-    return !QLocale::system().uiLanguages().value(0).startsWith(QLatin1String("ja"));
-}
-
 } // namespace
 
 int main(int argc, char *argv[])
@@ -92,12 +84,18 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("LVXTN"));
     QGuiApplication::setApplicationVersion(QStringLiteral(LVXTN_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral(LVXTN_APP_ID));
+    // どの文よりも先に入れる。後から入れたものが先に使われるので、訳の無い文は英語になる
+    const Languages::Language &language = Languages::pick(QSettings().value(QStringLiteral("look.language")).toString(), QLocale::system().uiLanguages());
     QTranslator english;
-    if (wantsEnglish() && english.load(QStringLiteral(":/i18n/lvxtn_en.qm")))
-        QCoreApplication::installTranslator(&english); // どの文よりも先に入れる
+    QTranslator translator;
+    if (language.code != QLatin1String("ja") && english.load(QStringLiteral(":/i18n/lvxtn_en.qm")))
+        QCoreApplication::installTranslator(&english);
+    if (language.code != QLatin1String("ja") && language.code != QLatin1String("en")
+        && translator.load(QStringLiteral(":/i18n/lvxtn_%1.qm").arg(language.code)))
+        QCoreApplication::installTranslator(&translator);
     // 日本語と英数字の太さが揃うよう、書体を明示する
     QFont font;
-    font.setFamilies({QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"), QStringLiteral("sans-serif")});
+    font.setFamilies(language.fonts + QStringList{QStringLiteral("Noto Sans JP"), QStringLiteral("Noto Sans CJK JP"), QStringLiteral("sans-serif")});
     QGuiApplication::setFont(font);
     // デスクトップの見た目の部品に頼らず、どこでも同じ見た目にする
     QQuickStyle::setStyle(QStringLiteral("Basic"));

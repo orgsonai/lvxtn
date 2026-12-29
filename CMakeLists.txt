@@ -66,6 +66,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/PhotoEditor.cpp src/app/PhotoEditor.h
     src/app/PictureCache.cpp src/app/PictureCache.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
+    src/app/Languages.cpp src/app/Languages.h
     src/app/Preferences.cpp src/app/Preferences.h
     src/app/Rhythm.cpp src/app/Rhythm.h
     src/app/SectionBook.cpp src/app/SectionBook.h
@@ -123,12 +124,13 @@ qt_add_shaders(lvxtn effects PREFIX /qt/qml/Lvxtn FILES ${LVXTN_EFFECTS})
 # 動画の高画質化。配布元のファイルのまま持ち、使う時に一時置き場へ出して libmpv に渡す
 file(GLOB LVXTN_MPV_SHADERS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS src/shaders/mpv/*.glsl)
 qt_add_resources(lvxtn mpv_shaders PREFIX /mpv BASE src/shaders/mpv FILES ${LVXTN_MPV_SHADERS})
-# 元の文は日本語。文を変えたら cmake --build build --target update_translations で一覧に足し、英語を書く
+# 元の文は日本語。文を変えたら cmake --build build --target update_translations で一覧に足し、訳を書く。
+# 言語を足す時は src/app/Languages.cpp の表にも足す。訳の無い文は英語で出る
 qt_add_translations(lvxtn
     SOURCE_TARGETS lvxtn lvxtn_core
-    TS_FILES src/i18n/lvxtn_en.ts
+    TS_FILES src/i18n/lvxtn_en.ts src/i18n/lvxtn_zh_CN.ts src/i18n/lvxtn_zh_TW.ts src/i18n/lvxtn_ko.ts src/i18n/lvxtn_es.ts src/i18n/lvxtn_pt_BR.ts src/i18n/lvxtn_fr.ts src/i18n/lvxtn_de.ts src/i18n/lvxtn_it.ts src/i18n/lvxtn_ru.ts src/i18n/lvxtn_id.ts
     RESOURCE_PREFIX /i18n
-    LUPDATE_OPTIONS -source-language ja -target-language en -locations none -no-obsolete
+    LUPDATE_OPTIONS -source-language ja -locations none -no-obsolete
 )
 target_include_directories(lvxtn PRIVATE src/player src/desktop)
 # Wayland で窓の場所を戻すには、Qt の中だけの部品が要る。無ければ、大きさだけを戻す
@@ -165,7 +167,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif Folder ImageState Leveler Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif Folder ImageState Leveler Library Loudness Languages LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
@@ -174,6 +176,7 @@ add_executable(fake_enhance tests/fake_enhance.cpp)
 target_include_directories(fake_enhance PRIVATE src/enhance)
 add_dependencies(tst_Enhancer fake_enhance)
 target_compile_definitions(tst_Enhancer PRIVATE FAKE="$<TARGET_FILE:fake_enhance>")
+target_compile_definitions(tst_Languages PRIVATE I18N="${CMAKE_CURRENT_SOURCE_DIR}/src/i18n")
 target_compile_definitions(tst_EffectDeck PRIVATE EFFECTS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/effects")
 target_compile_definitions(tst_UpscalePlan PRIVATE SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/mpv")
 qt_add_executable(tst_AnimatedPicture tests/tst_AnimatedPicture.cpp src/player/AnimatedPicture.cpp src/player/AnimatedPicture.h)
