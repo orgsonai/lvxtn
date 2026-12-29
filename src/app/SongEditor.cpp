@@ -237,27 +237,21 @@ void SongEditor::remove(double from, double to)
     change(next);
 }
 
-void SongEditor::keep(double from, double to)
+bool SongEditor::keep(double from, double to)
 {
     if (from > to)
         std::swap(from, to);
-    if (to - from < 0.05)
-        return;
     State next = m_now;
-    next.cuts = SongCut::add(next.cuts, {0, from}, m_length);
-    next.cuts = SongCut::add(next.cuts, {to, m_length}, m_length);
-    if (SongCut::lengthOf(SongCut::pieces(next.cuts, {}, m_length)) < 0.05) {
-        emit failed(tr("全部は消せません。"));
-        return;
+    if (!next.cuts.isEmpty()) {
+        next.cuts = SongCut::giveBack(next.cuts, {from, to}, m_length);
+    } else if (to - from >= 0.05) {
+        next.cuts = SongCut::add(next.cuts, {0, from}, m_length);
+        next.cuts = SongCut::add(next.cuts, {to, m_length}, m_length);
     }
+    if (next == m_now)
+        return false;
     change(next);
-}
-
-void SongEditor::giveBack(double from, double to)
-{
-    State next = m_now;
-    next.cuts = SongCut::giveBack(next.cuts, {std::min(from, to), std::max(from, to)}, m_length);
-    change(next);
+    return true;
 }
 
 void SongEditor::restore(int cut)

@@ -748,12 +748,8 @@
         <translation>Remove the selection</translation>
     </message>
     <message>
-        <source>選んだ所だけ残す</source>
-        <translation>Keep only the selection</translation>
-    </message>
-    <message>
-        <source>選んだ所の、消した分を戻す</source>
-        <translation>Bring back what was removed in the selection</translation>
+        <source>選んだ所を残す</source>
+        <translation>Keep the selection</translation>
     </message>
     <message>
         <source>近くのつなぎ目を聴く</source>
@@ -4716,10 +4712,6 @@
         <translation>Original %1 → result %2</translation>
     </message>
     <message>
-        <source>長さ %1&#x3000;波形を引いて選びます。元のファイルは変えません</source>
-        <translation>Length %1. Drag across the waveform to select. The original file is never changed</translation>
-    </message>
-    <message>
         <source>曲の波形</source>
         <translation>Song waveform</translation>
     </message>
@@ -4738,10 +4730,6 @@
     <message>
         <source>ここを消す</source>
         <translation>Remove this</translation>
-    </message>
-    <message>
-        <source>ここだけ残す</source>
-        <translation>Keep only this</translation>
     </message>
     <message>
         <source>1 つ戻す</source>
@@ -4764,10 +4752,6 @@
         <translation>Zoom out</translation>
     </message>
     <message>
-        <source>全体を見る</source>
-        <translation>Show all</translation>
-    </message>
-    <message>
         <source>選んだ所</source>
         <translation>Selection</translation>
     </message>
@@ -4780,24 +4764,8 @@
         <translation>End of the selection</translation>
     </message>
     <message>
-        <source>%1 秒&#x3000;今の位置 %2</source>
-        <translation>%1 s, now at %2</translation>
-    </message>
-    <message>
         <source>今の位置 %1</source>
         <translation>Now at %1</translation>
-    </message>
-    <message>
-        <source>消した所 %1 〜 %2</source>
-        <translation>Removed %1 – %2</translation>
-    </message>
-    <message>
-        <source>%1 秒ずらしてつないだ&#x3000;</source>
-        <translation>Join moved by %1 s. </translation>
-    </message>
-    <message>
-        <source>波形の合い具合 %1%</source>
-        <translation>Waveform match %1%</translation>
     </message>
     <message>
         <source>つなぎ目を聴く</source>
@@ -4808,16 +4776,72 @@
         <translation>Bring back</translation>
     </message>
     <message>
-        <source>つなぎ目を最大 0.25 秒ずらして、波形の合う所でつなぐ</source>
-        <translation>Move joins by up to 0.25 s to where the waveforms match</translation>
-    </message>
-    <message>
         <source>始めを徐々に大きく</source>
         <translation>Fade in</translation>
     </message>
     <message>
         <source>%1 秒</source>
         <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>ここは、もう残っています</source>
+        <translation>This part is already kept</translation>
+    </message>
+    <message>
+        <source>曲を編集</source>
+        <translation>Edit song</translation>
+    </message>
+    <message>
+        <source>波形</source>
+        <translation>Waveform</translation>
+    </message>
+    <message>
+        <source>長さ %1&#x3000;引いて選びます</source>
+        <translation>Length %1. Drag to select</translation>
+    </message>
+    <message>
+        <source>全体</source>
+        <translation>Whole</translation>
+    </message>
+    <message>
+        <source>ここを残す</source>
+        <translation>Keep this</translation>
+    </message>
+    <message>
+        <source>「ここを残す」で、消した所からも残せます</source>
+        <translation>“Keep this” also brings back removed parts</translation>
+    </message>
+    <message>
+        <source>「ここを残す」は、最初はそこ以外を全部消します</source>
+        <translation>The first “Keep this” removes everything else</translation>
+    </message>
+    <message>
+        <source>消した所</source>
+        <translation>Removed</translation>
+    </message>
+    <message>
+        <source>まだありません</source>
+        <translation>Nothing yet</translation>
+    </message>
+    <message>
+        <source>%1 〜 %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+    <message>
+        <source>%1 秒ずらした&#x3000;</source>
+        <translation>Moved by %1 s. </translation>
+    </message>
+    <message>
+        <source>合い具合 %1%</source>
+        <translation>Match %1%</translation>
+    </message>
+    <message>
+        <source>波形の合う所でつなぐ（最大 0.25 秒ずらす）</source>
+        <translation>Join where the waveforms match (moves up to 0.25 s)</translation>
+    </message>
+    <message>
+        <source>フェードと音量</source>
+        <translation>Fades and volume</translation>
     </message>
     <message>
         <source>なし</source>
@@ -4856,8 +4880,12 @@
         <translation>%1 dB</translation>
     </message>
     <message>
-        <source>（今は %1 dB）</source>
-        <translation> (now %1 dB)</translation>
+        <source>今は %1 dB</source>
+        <translation>Now %1 dB</translation>
+    </message>
+    <message>
+        <source>書き出す形</source>
+        <translation>Export format</translation>
     </message>
     <message>
         <source>形式</source>
@@ -4870,6 +4898,10 @@
     <message>
         <source>音質</source>
         <translation>Quality</translation>
+    </message>
+    <message>
+        <source>別名で書き出し、元のファイルは変えません</source>
+        <translation>Exports a copy. The original file is never changed</translation>
     </message>
     <message>
         <source>書き出しています %1%</source>

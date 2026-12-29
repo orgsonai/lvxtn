@@ -44,8 +44,9 @@ public:
     Q_INVOKABLE void close(); // 書き出している分は続ける
 
     Q_INVOKABLE void remove(double from, double to);
-    Q_INVOKABLE void keep(double from, double to); // ここだけ残す
-    Q_INVOKABLE void giveBack(double from, double to);
+    // ここを残す。まだ何も消していなければ、ほかを全部消す。消した後は、消した所からここを戻す。
+    // もう残っていて何も変わらなければ偽
+    Q_INVOKABLE bool keep(double from, double to);
     Q_INVOKABLE void restore(int cut); // cuts の何番目かを、丸ごと戻す
     Q_INVOKABLE void set(const QString &key, const QVariant &value);
     Q_INVOKABLE void undo();

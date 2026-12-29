@@ -133,6 +133,34 @@ private slots:
         again.reset();
     }
 
+    // 1 回目はほかを全部消し、2 回目からは、消した所から足していく
+    void keepsSeveralRanges()
+    {
+        SongEditor editor(at("keep.json"));
+        editor.open(at("曲.flac"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
+        editor.set(QStringLiteral("align"), false);
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+        QVERIFY(editor.keep(1, 3)); // 1〜3
+        QVERIFY(near(editor.resultLength(), 2));
+        QVERIFY(editor.keep(8, 6)); // 逆に引いても同じ。1〜3 と 6〜8
+        QVERIFY(near(editor.resultLength(), 4));
+        QCOMPARE(editor.cuts().size(), 3);
+        QVERIFY(!editor.keep(6.5, 7)); // もう残っている
+        QVERIFY(near(editor.resultLength(), 4));
+        QVERIFY(editor.keep(2, 4)); // はみ出した分だけ増える
+        QVERIFY(near(editor.resultLength(), 5));
+        editor.undo();
+        QVERIFY(near(editor.resultLength(), 4));
+        // 消した中の一部を残す
+        editor.reset();
+        editor.set(QStringLiteral("align"), false);
+        editor.remove(2, 10);
+        QVERIFY(editor.keep(4, 5));
+        QVERIFY(near(editor.resultLength(), 5));
+        editor.reset();
+    }
+
     // 小さい頭を消した後の大きさで決める
     void setsLevelAfterCutting()
     {
