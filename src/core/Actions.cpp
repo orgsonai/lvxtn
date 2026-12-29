@@ -267,8 +267,8 @@ QList<Actions::Action> Actions::defaults()
         {text("cutting.zoomIn"), tr("波形を拡大"), SongEditing, {fromWheel(1, ctrl), key(Qt::Key_Plus)}},
         {text("cutting.zoomOut"), tr("波形を縮小"), SongEditing, {fromWheel(-1, ctrl), key(Qt::Key_Minus)}},
         {text("cutting.whole"), tr("波形の全体を見る"), SongEditing, {key(Qt::Key_0)}},
-        {text("cutting.viewBack"), tr("波形の前の方を見る"), SongEditing, {fromWheel(1, 0)}},
-        {text("cutting.viewForward"), tr("波形の後ろの方を見る"), SongEditing, {fromWheel(-1, 0)}},
+        {text("cutting.viewBack"), tr("波形の前の方を見る"), SongEditing, {fromWheel(-1, 0)}},
+        {text("cutting.viewForward"), tr("波形の後ろの方を見る"), SongEditing, {fromWheel(1, 0)}},
         {text("cutting.save"), tr("別名で書き出す"), SongEditing, {key(Qt::Key_S, ctrl)}},
         {text("cutting.close"), tr("曲の編集を終える"), SongEditing, {key(Qt::Key_Escape), key(Qt::Key_E)}},
 
