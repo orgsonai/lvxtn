@@ -27,7 +27,7 @@ apt-get install -y -qq --no-install-recommends build-essential git curl ca-certi
     python3-pip python3-jinja2 python3-markupsafe \
     libass-dev libdvdnav-dev libdvdread-dev libva-dev libvdpau-dev libdrm-dev libegl-dev libgl-dev libgles-dev \
     libx11-dev libxext-dev libxrandr-dev libxpresent-dev libxss-dev libxkbcommon-dev libpulse-dev libasound2-dev \
-    libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libvpx-dev \
+    libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libvpx-dev libwebp-dev \
     glslang-dev glslang-tools libvulkan-dev zlib1g-dev libzstd-dev libfontconfig1-dev libfreetype-dev \
     libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxcb-sync1 libxcb-shm0 libxcb-util1 \
@@ -83,7 +83,7 @@ if ! built ffmpeg; then
     (cd "$S/ffmpeg" && ./configure --prefix="$D" --enable-shared --disable-static --disable-doc --disable-debug \
         --enable-gpl --enable-version3 --extra-cflags="-I$D/include" --extra-ldflags="-L$D/lib" \
         --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libopus --enable-libmp3lame --enable-libvorbis \
-        --enable-libdav1d --enable-libvpx --enable-libass --enable-libfreetype --enable-libplacebo --enable-vulkan \
+        --enable-libdav1d --enable-libvpx --enable-libwebp --enable-libass --enable-libfreetype --enable-libplacebo --enable-vulkan \
         --enable-vaapi --enable-vdpau --enable-libdrm --enable-ffnvcodec --enable-nvenc --enable-nvdec > "$W/ffmpeg.log" 2>&1 \
         && make -j"$J" >> "$W/ffmpeg.log" 2>&1 && make install >> "$W/ffmpeg.log" 2>&1) \
         || { tail -20 "$S/ffmpeg/ffbuild/config.log"; tail -20 "$W/ffmpeg.log"; exit 1; }
@@ -119,7 +119,11 @@ cmake -S "$W/src" -B "$W/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INST
     -DCMAKE_PREFIX_PATH="$QTDIR;$D" -Dncnn_DIR="$D/lib/cmake/ncnn"
 cmake --build "$W/build" > /dev/null
 # 並び順は言語の設定で変わる。PC と同じ日本語の設定で確かめる（C のままだと、Qt は数字を数として並べない）
-(cd "$W/build" && LANG=ja_JP.UTF-8 QT_QPA_PLATFORM=offscreen ctest --output-on-failure -j8 > "$W/test.log" 2>&1) \
+# root では、ゴミ箱へ移すなど、ふつうの使い方と違う所がある。一般の利用者で動かす
+id tester > /dev/null 2>&1 || useradd -m tester
+chown -R tester "$W/build"
+(cd "$W/build" && runuser -u tester -- env PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" LANG=ja_JP.UTF-8 QT_QPA_PLATFORM=offscreen \
+    ctest --output-on-failure -j8 > "$W/test.log" 2>&1) \
     || { grep -E "FAIL|Loc|Actual|Expected|tests passed|Failed" "$W/test.log" | head -40; exit 1; }
 grep "tests passed" "$W/test.log"
 DESTDIR="$W/AppDir" cmake --install "$W/build" > /dev/null

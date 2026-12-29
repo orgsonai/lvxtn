@@ -11,6 +11,7 @@ mkdir -p "$WORK"
 rm -rf "$WORK/src"
 mkdir -p "$WORK/src"
 git -C "$SRC" archive HEAD | tar -x -C "$WORK/src"
-docker run --rm -v "$WORK:/work" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" ubuntu:22.04 \
+# x265 がメモリの置き場を決める呼び出し（set_mempolicy）を許す
+docker run --rm --cap-add=SYS_NICE -v "$WORK:/work" -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" ubuntu:22.04 \
     bash /work/src/packaging/appimage/inside.sh 2>&1 | tee "$WORK/log"
 ls -la "$WORK"/out/*.AppImage
