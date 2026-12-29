@@ -1,0 +1,37 @@
+# Maintainer: Zero to Ship
+# 公開した版を、GitHub のソースから組み立てる（AUR にもこのまま出せる）
+pkgname=lvxtn
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Open videos, music and pictures in one window'
+arch=(x86_64 aarch64)
+url='https://github.com/orgsonai/lvxtn'
+license=(GPL-3.0-or-later LGPL-3.0-or-later MIT BSD-3-Clause)
+depends=(ffmpeg glibc hicolor-icon-theme libgcc libglvnd libstdc++ 'mpv>=1:0.42' ncnn
+         'qt6-base>=6.8' qt6-declarative qt6-imageformats qt6-svg qt6-wayland smbclient zlib)
+makedepends=(cmake ninja qt6-shadertools qt6-tools)
+optdepends=('kimageformats: AVIF, HEIC, JPEG XL, RAW, PSD and more pictures'
+            'gvfs-smb: open NAS shares (GNOME and others)'
+            'kio-fuse: open NAS shares (KDE)'
+            'libdvdcss: encrypted DVDs'
+            'fluidsynth: play MIDI'
+            'soundfont-fluid: instrument sounds for MIDI'
+            'noto-fonts-cjk: Japanese and other CJK fonts')
+options=(!debug)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('fad3ba8ba1d5afcd321a91023818dd1cd32f7557c0bd73b71be9aa96f7a4c006')
+
+build() {
+    cmake -S "$pkgname-$pkgver" -B build -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build
+}
+
+check() {
+    ctest --test-dir build --output-on-failure -j4
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$pkgname-$pkgver"/src/shaders/mpv/LICENSE.Anime4K "$pkgname-$pkgver"/src/enhance/models/LICENSE.*
+}

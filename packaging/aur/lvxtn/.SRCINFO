@@ -1,0 +1,42 @@
+pkgbase = lvxtn
+	pkgdesc = Open videos, music and pictures in one window
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/orgsonai/lvxtn
+	arch = x86_64
+	arch = aarch64
+	license = GPL-3.0-or-later
+	license = LGPL-3.0-or-later
+	license = MIT
+	license = BSD-3-Clause
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = qt6-shadertools
+	makedepends = qt6-tools
+	depends = ffmpeg
+	depends = glibc
+	depends = hicolor-icon-theme
+	depends = libgcc
+	depends = libglvnd
+	depends = libstdc++
+	depends = mpv>=1:0.42
+	depends = ncnn
+	depends = qt6-base>=6.8
+	depends = qt6-declarative
+	depends = qt6-imageformats
+	depends = qt6-svg
+	depends = qt6-wayland
+	depends = smbclient
+	depends = zlib
+	optdepends = kimageformats: AVIF, HEIC, JPEG XL, RAW, PSD and more pictures
+	optdepends = gvfs-smb: open NAS shares (GNOME and others)
+	optdepends = kio-fuse: open NAS shares (KDE)
+	optdepends = libdvdcss: encrypted DVDs
+	optdepends = fluidsynth: play MIDI
+	optdepends = soundfont-fluid: instrument sounds for MIDI
+	optdepends = noto-fonts-cjk: Japanese and other CJK fonts
+	options = !debug
+	source = lvxtn-0.1.0.tar.gz::https://github.com/orgsonai/lvxtn/archive/v0.1.0/lvxtn-0.1.0.tar.gz
+	sha256sums = fad3ba8ba1d5afcd321a91023818dd1cd32f7557c0bd73b71be9aa96f7a4c006
+
+pkgname = lvxtn
