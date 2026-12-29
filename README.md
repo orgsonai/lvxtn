@@ -1,8 +1,8 @@
-# LVXTN (pronounced “Luxton”)
+# LVXTN
 
 English | [日本語](README.ja.md)
 
-A Linux app that opens videos, music and pictures in one window.
+**LVXTN** (/ˈlʌkstən/, *LUK-stən*) is a Linux app that opens videos, music and pictures in one window.
 
 Open a folder and its videos, songs and pictures appear together in one list. There is no switching between modes for each kind of file.
 You can keep music playing while you flip through photos.
