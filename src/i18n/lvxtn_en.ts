@@ -4764,10 +4764,6 @@
         <translation>End of the selection</translation>
     </message>
     <message>
-        <source>今の位置 %1</source>
-        <translation>Now at %1</translation>
-    </message>
-    <message>
         <source>つなぎ目を聴く</source>
         <translation>Listen to the join</translation>
     </message>
@@ -4802,6 +4798,10 @@
     <message>
         <source>全体</source>
         <translation>Whole</translation>
+    </message>
+    <message>
+        <source>今の位置</source>
+        <translation>Current position</translation>
     </message>
     <message>
         <source>ここを残す</source>

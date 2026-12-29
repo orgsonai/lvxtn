@@ -209,7 +209,7 @@ Rectangle {
                     view.cursor = view.editor.length
             }
             onPositionChanged: {
-                if (!view.playing || view.heard !== view.editor.previewFile)
+                if (!view.playing || scrub.pressed || view.heard !== view.editor.previewFile)
                     return
                 view.cursor = view.editor.toOriginal(position)
                 if (view.until > 0 && position >= view.until)
@@ -325,10 +325,10 @@ Rectangle {
 
         Rectangle { // 見出し
             Layout.fillWidth: true
-            implicitHeight: head.implicitHeight + 20
+            implicitHeight: titleRow.implicitHeight + 20
             color: Theme.surface
             RowLayout {
-                id: head
+                id: titleRow
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: 16
@@ -404,6 +404,7 @@ Rectangle {
                 Rectangle { anchors.fill: waves; color: Theme.surface }
                 Rectangle {
                     visible: view.chosen
+                    y: waves.y
                     x: Math.max(0, waves.at(view.start))
                     width: Math.min(waves.width, waves.at(view.end)) - x
                     height: waves.height
@@ -414,8 +415,8 @@ Rectangle {
                     function at(t: real): real { return (t - view.from) / (view.to - view.from) * width }
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.bottom: ticks.top
+                    anchors.top: ticks.bottom
+                    anchors.bottom: bar.top
                     editor: view.editor
                     from: view.from
                     to: view.to
@@ -428,21 +429,14 @@ Rectangle {
                     model: view.editor.cuts.filter(c => c.joined)
                     delegate: Rectangle {
                         required property var modelData
-                        readonly property real place: waves.at(modelData.to)
-                        visible: place >= 0 && place <= waves.width
-                        x: place
+                        readonly property real seamX: waves.at(modelData.to)
+                        visible: seamX >= 0 && seamX <= waves.width
+                        x: seamX
+                        y: waves.y
                         width: 1
                         height: waves.height
                         color: Theme.sub
                     }
-                }
-                Rectangle {
-                    readonly property real place: waves.at(view.cursor)
-                    visible: view.editor.ready && place >= 0 && place <= waves.width
-                    x: Math.min(waves.width - width, place)
-                    width: 2
-                    height: waves.height
-                    color: Theme.accent
                 }
                 HoverHandler { id: over; target: waves }
                 MouseArea {
@@ -480,7 +474,8 @@ Rectangle {
                         view.go(time(mouse.x))
                     }
                     property real turned: 0
-                    onWheel: wheel => {
+                    onWheel: wheel => area.roll(wheel)
+                    function roll(wheel: var) {
                         turned += wheel.angleDelta.y || wheel.angleDelta.x
                         while (Math.abs(turned) >= 120) {
                             const action = view.actions.lookup(Actions.SongEditing, view.actions.fromWheel(turned, wheel.modifiers))
@@ -494,18 +489,72 @@ Rectangle {
                     id: ticks
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.bottom: bar.top
-                    height: 20
+                    anchors.top: parent.top
+                    height: 28
                     readonly property int count: Math.max(2, Math.floor(width / 120))
                     Repeater {
                         model: view.editor.ready ? ticks.count : 0
-                        delegate: Note {
+                        delegate: Item {
+                            id: tick
                             required property int index
                             x: index * ticks.width / ticks.count
-                            y: 2
-                            text: view.clock(view.from + (view.to - view.from) * index / ticks.count)
+                            height: ticks.height
+                            Rectangle { y: ticks.height - height; width: 1; height: 8; color: Theme.sub }
+                            Note { x: 5; y: 6; text: view.clock(view.from + (view.to - view.from) * tick.index / ticks.count) }
                         }
                     }
+                }
+                Item { // 再生ヘッド
+                    id: head
+                    readonly property real headX: waves.at(view.cursor)
+                    visible: view.editor.ready && headX >= -0.5 && headX <= waves.width + 0.5
+                    x: headX
+                    height: waves.y + waves.height
+                    Rectangle {
+                        x: -1
+                        y: flag.height
+                        width: 2
+                        height: parent.height - y
+                        color: Theme.accent
+                    }
+                    Rectangle {
+                        id: flag
+                        x: Math.max(-head.headX, Math.min(waves.width - head.headX - width, -width / 2))
+                        width: now.implicitWidth + 12
+                        height: 24
+                        color: Theme.accent
+                        Text {
+                            id: now
+                            anchors.centerIn: parent
+                            text: view.clock(view.cursor)
+                            color: Theme.ground
+                            font.pixelSize: Theme.smallSize
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+                    }
+                }
+                MouseArea {
+                    id: scrub
+                    property bool wasPlaying: false
+                    anchors.fill: ticks
+                    enabled: view.editor.ready
+                    preventStealing: true
+                    cursorShape: Qt.SizeHorCursor
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("今の位置")
+                    onPressed: mouse => {
+                        view.done()
+                        wasPlaying = view.playing || view.asked !== null
+                        view.stop()
+                        view.cursor = area.time(mouse.x)
+                    }
+                    onPositionChanged: mouse => view.cursor = area.time(mouse.x)
+                    onReleased: {
+                        if (wasPlaying)
+                            view.play(view.editor.toResult(view.cursor), 0)
+                    }
+                    onWheel: wheel => area.roll(wheel)
                 }
                 ScrollBar {
                     id: bar
@@ -535,12 +584,6 @@ Rectangle {
                     text: view.asked ? qsTr("用意しています") : view.playing ? qsTr("止める") : qsTr("再生")
                     framed: true
                     onClicked: view.run("cutting.toggle")
-                }
-                Note {
-                    text: qsTr("今の位置 %1").arg(view.clock(view.cursor))
-                    height: Theme.target
-                    rightPadding: 8
-                    verticalAlignment: Text.AlignVCenter
                 }
                 FlatButton { text: qsTr("1 つ戻す"); enabled: view.editor.canUndo; onClicked: view.run("cutting.undo") }
                 FlatButton { text: qsTr("やり直す"); enabled: view.editor.canRedo; onClicked: view.run("cutting.redo") }
