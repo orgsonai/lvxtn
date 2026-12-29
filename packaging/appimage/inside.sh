@@ -181,7 +181,8 @@ cp "$W/src/LICENSE" "$R/usr/share/doc/lvxtn/copyright"
 needs=$(find "$R/opt/lvxtn" -type f \( -name '*.so*' -o -perm -u+x \) -exec sh -c 'file -b "$1" | grep -q ELF && LD_LIBRARY_PATH="'"$R"'/opt/lvxtn/usr/lib" ldd "$1" 2>/dev/null' _ {} \; \
     | awk '$3 ~ /^\/(usr\/)?lib/ {print $3}' | sort -u)
 sonames=$(for lib in $needs; do basename "$lib"; done | sort -u)
-debs=$(for lib in $needs; do dpkg -S "$lib" 2>/dev/null | cut -d: -f1; done | sort -u | grep -v '^libc6$' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+# /lib と /usr/lib は同じ場所だが、dpkg はどちらか片方の名前でしか覚えていない
+debs=$(for lib in $needs; do { dpkg -S "$lib" || dpkg -S "/usr${lib#/usr}" || dpkg -S "${lib#/usr}"; } 2>/dev/null | head -1 | cut -d: -f1; done | sort -u | grep -v '^libc6$' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
 echo "PC から借りる部品: $(echo $sonames)"
 mkdir -p "$R/DEBIAN"
 cat > "$R/DEBIAN/control" <<CONTROL
