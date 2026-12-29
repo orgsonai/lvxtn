@@ -420,6 +420,10 @@ ApplicationWindow {
         case "list.switch":
             showList(!(listing && paneShown))
             break
+        case "list.search":
+            showList(false)
+            pane.dig(true)
+            break
         case "list.pictures":
             if (held)
                 break

@@ -165,7 +165,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif ImageState Leveler Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif Folder ImageState Leveler Library Loudness LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

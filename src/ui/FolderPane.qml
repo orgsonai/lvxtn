@@ -19,7 +19,13 @@ Rectangle {
     signal entered // フォルダへ入った。まだ選んでいる途中なので、一覧は出したまま
     signal run(string action)
     function askPlace() { places.begin() }
-    signal searchAsked // 曲を探したい
+    signal searchAsked // 登録した曲から探したい
+    // 中のフォルダも探す。もう一度で、やめる
+    function dig(on: bool) {
+        session.folder.deep = on
+        filter.forceActiveFocus()
+        filter.selectAll()
+    }
     signal picked(bool listing) // プレイリストへ切り替えたい
 
     implicitWidth: 280
@@ -65,9 +71,13 @@ Rectangle {
                 onClicked: places.visible ? places.visible = false : pane.askPlace()
             }
             FlatButton {
-                text: qsTr("曲を探す")
+                text: qsTr("中のフォルダも探す")
+                on: pane.session.folder.deep
+                enabled: !pane.session.folder.packed
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: on
                 glyph: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l5 5"
-                onClicked: pane.searchAsked()
+                onClicked: pane.dig(!pane.session.folder.deep)
             }
         }
         PlaceBox {
@@ -85,7 +95,7 @@ Rectangle {
             Field {
                 id: filter
                 Layout.fillWidth: true
-                placeholderText: qsTr("絞り込み")
+                placeholderText: pane.session.folder.deep ? qsTr("中のフォルダも探す") : qsTr("絞り込み")
                 Accessible.name: placeholderText
                 text: pane.session.folder.filter
                 onTextEdited: pane.session.folder.filter = text
@@ -95,12 +105,39 @@ Rectangle {
                 }
             }
             FlatButton {
+                text: qsTr("並び順")
+                glyph: "M4 7h9M4 12h7M4 17h5M17 6v12M14 15l3 3 3-3"
+                on: pane.session.preferences.values["list.sort"] !== "name"
+                enabled: !pane.session.folder.packed
+                onClicked: sortMenu.popup()
+            }
+            FlatButton {
                 text: qsTr("絵だけにする")
                 glyph: "M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"
                 on: pane.pictures
                 Accessible.role: Accessible.CheckBox
                 Accessible.checked: on
                 onClicked: pane.run("list.pictures")
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 14
+            Layout.rightMargin: 6
+            Layout.bottomMargin: 4
+            visible: pane.session.folder.deep
+            spacing: 0
+            Note {
+                Layout.fillWidth: true
+                wrapMode: Text.NoWrap
+                elide: Text.ElideRight
+                text: pane.session.folder.filter.trim() === "" ? ""
+                    : pane.session.folder.searching ? qsTr("探しています　%1 件").arg(list.count)
+                    : pane.session.folder.full ? qsTr("%1 件で止めました").arg(list.count) : qsTr("%1 件").arg(list.count)
+            }
+            FlatButton {
+                text: qsTr("登録した曲から探す")
+                onClicked: pane.searchAsked()
             }
         }
         Rectangle {
@@ -214,6 +251,7 @@ Rectangle {
                 required property url url
                 required property string kind
                 required property double stamp
+                required property string where
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
                 readonly property bool here: path === pane.session.path
@@ -228,7 +266,7 @@ Rectangle {
 
                 ToolTip.visible: !named && hover.hovered && !carry.active
                 ToolTip.delay: 600
-                ToolTip.text: name
+                ToolTip.text: where ? where + "/" + name : name
 
                 HoverHandler { id: hover }
                 // 引いて、プレイリストや並べた画面へ落とせる。ZIP・CBZ の中のものは、ファイルではないので引けない
@@ -315,7 +353,7 @@ Rectangle {
                     x: pane.pictures ? 8 : 66
                     y: pane.pictures ? parent.height - height - 6 : 0
                     width: parent.width - x - (pane.pictures ? 8 : Theme.listBar + 4)
-                    height: pane.pictures ? Math.round(Theme.smallSize * 3.2) : parent.height // 2 行ぶん
+                    height: pane.pictures ? Math.round(Theme.smallSize * 3.2) : row.where ? Math.round(parent.height * 0.58) : parent.height // 2 行ぶん
                     visible: row.named
                     horizontalAlignment: pane.pictures ? Text.AlignHCenter : Text.AlignLeft
                     verticalAlignment: pane.pictures ? Text.AlignTop : Text.AlignVCenter
@@ -326,6 +364,18 @@ Rectangle {
                     color: row.sounding ? Theme.accent : Theme.ink
                     font.pixelSize: pane.pictures ? Theme.smallSize : Theme.textSize
                     elide: pane.pictures ? Text.ElideRight : Theme.cut // 2 行の時は、後ろしか省けない
+                }
+                Text { // 探した時の、置いてある所
+                    x: label.x
+                    y: label.height
+                    width: label.width
+                    height: parent.height - y
+                    visible: !pane.pictures && row.where !== ""
+                    text: row.where
+                    textFormat: Text.PlainText
+                    color: Theme.sub
+                    font.pixelSize: Theme.smallSize
+                    elide: Text.ElideMiddle
                 }
                 // 絵で地が隠れるので、枠で囲む
                 Rectangle {
@@ -340,7 +390,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 visible: list.count === 0
-                text: pane.session.folder.loading ? qsTr("読み込んでいます") : pane.session.folder.filter ? qsTr("見つかりません") : qsTr("開けるものがありません")
+                text: pane.session.folder.searching ? qsTr("探しています") : pane.session.folder.loading ? qsTr("読み込んでいます") : pane.session.folder.filter ? qsTr("見つかりません") : qsTr("開けるものがありません")
                 color: Theme.sub
                 font.pixelSize: Theme.textSize
             }
@@ -352,6 +402,19 @@ Rectangle {
         }
     }
 
+    Menu {
+        id: sortMenu
+        Repeater {
+            model: pane.session.preferences.items.find(i => i.key === "list.sort")?.options ?? []
+            delegate: MenuItem {
+                required property var modelData
+                text: modelData.label
+                checkable: true
+                checked: pane.session.preferences.values["list.sort"] === modelData.value
+                onTriggered: pane.session.preferences.set("list.sort", modelData.value)
+            }
+        }
+    }
     Menu {
         id: rowMenu
 

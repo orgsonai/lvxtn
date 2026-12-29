@@ -56,6 +56,7 @@ Session::Session(QObject *parent, const QString &dataDir)
     Tab first = makeTab();
     first.folder = QDir::homePath();
     m_tabs << first;
+    m_folder.setSort(m_preferences.value(QStringLiteral("list.sort")).toString());
     m_folder.open(first.folder);
 
     m_list = new PlaylistModel(m_home, &m_pool, &m_cache, this);
@@ -111,6 +112,8 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
         if (key == QLatin1String("ai.battery"))
             checkPower();
+        if (key == QLatin1String("list.sort"))
+            m_folder.setSort(m_preferences.value(key).toString());
         if (key == QLatin1String("image.aiKeep") && !enabled("image.aiKeep"))
             Enhancer::dropKept(); // 残さないと決めたら、もう残っていない方が分かりやすい
     });
@@ -361,6 +364,7 @@ void Session::open(const QString &path, bool inNewTab)
         showFolder(absolute);
         return;
     }
+    const QString home = m_folder.found(absolute) ? m_folder.path() : Book::folderOf(absolute); // 探した結果から開いたら、結果を出したままにする
     if (kind == MediaKind::Audio) { // 上書きする時は、見ているタブではなく、音楽のタブが相手
         QList<M3u::Entry> all;
         for (const QString &file : FolderModel::files(info.absolutePath(), MediaKind::Audio))
@@ -373,7 +377,7 @@ void Session::open(const QString &path, bool inNewTab)
         newTab(); // 音楽のタブは置き換えない
     Tab &tab = m_tabs[m_current];
     if (!Media::isBlockDevice(absolute)) {
-        tab.folder = Book::folderOf(absolute);
+        tab.folder = home;
         m_folder.open(tab.folder);
     }
 
@@ -1728,12 +1732,16 @@ void Session::placeSong(bool go)
         row = m_tabs[m_current].path.isEmpty() ? m_current : insertTab();
     if (go)
         m_state.musicHeld = false; // 替わる前の曲が、移る間に一瞬だけ戻らないように
+    const bool found = m_folder.found(m_now.path);
+    const QString home = found ? m_folder.path() : QFileInfo(m_now.path).absolutePath();
+    if (go && found)
+        m_tabs[row].folder = home; // タブを移る時に、一覧がよそへ行かないように
     if (go && row != m_current)
         activate(row);
     Tab &tab = m_tabs[row];
     m_songTab = tab.id;
     if ((go || fresh) && !Remote::isAddress(m_now.path)) {
-        tab.folder = QFileInfo(m_now.path).absolutePath();
+        tab.folder = home;
         if (row == m_current)
             m_folder.open(tab.folder);
     }

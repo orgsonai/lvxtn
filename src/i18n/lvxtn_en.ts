@@ -272,6 +272,10 @@
         <translation>Switch the list between folder and playlist</translation>
     </message>
     <message>
+        <source>今のフォルダの中を、奥まで探す</source>
+        <translation>Search this folder and everything inside it</translation>
+    </message>
+    <message>
         <source>一覧を絵だけにする / 名前も出す</source>
         <translation>Show only pictures in the list / show names too</translation>
     </message>
@@ -2245,16 +2249,36 @@
         <translation>Open a network location</translation>
     </message>
     <message>
-        <source>曲を探す</source>
-        <translation>Find songs</translation>
+        <source>中のフォルダも探す</source>
+        <translation>Search inside folders too</translation>
     </message>
     <message>
         <source>絞り込み</source>
         <translation>Filter</translation>
     </message>
     <message>
+        <source>並び順</source>
+        <translation>Sort by</translation>
+    </message>
+    <message>
         <source>絵だけにする</source>
         <translation>Pictures only</translation>
+    </message>
+    <message>
+        <source>探しています&#x3000;%1 件</source>
+        <translation>Searching. Found: %1</translation>
+    </message>
+    <message>
+        <source>%1 件で止めました</source>
+        <translation>Stopped at %1</translation>
+    </message>
+    <message>
+        <source>%1 件</source>
+        <translation>Found: %1</translation>
+    </message>
+    <message>
+        <source>登録した曲から探す</source>
+        <translation>Search the song library</translation>
     </message>
     <message>
         <source>見つかりません</source>
@@ -2267,6 +2291,10 @@
     <message>
         <source>読み込んでいます</source>
         <translation>Loading</translation>
+    </message>
+    <message>
+        <source>探しています</source>
+        <translation>Searching</translation>
     </message>
     <message>
         <source>新しいタブで開く</source>
@@ -3457,6 +3485,42 @@
     <message>
         <source>フォルダの一覧で、画像と動画の名前を出さずに絵を大きく並べます。指すと名前が出ます。</source>
         <translation>In the folder list, images and videos appear as larger pictures without names. Point at one to see its name.</translation>
+    </message>
+    <message>
+        <source>一覧の並び順</source>
+        <translation>Sort the list by</translation>
+    </message>
+    <message>
+        <source>フォルダは、いつも先に並びます。前後のファイルへ移る時も、この順です。</source>
+        <translation>Folders always come first. Moving to the next or previous file follows this order too.</translation>
+    </message>
+    <message>
+        <source>名前順</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>名前の逆順</source>
+        <translation>Name, reversed</translation>
+    </message>
+    <message>
+        <source>新しい順</source>
+        <translation>Newest first</translation>
+    </message>
+    <message>
+        <source>古い順</source>
+        <translation>Oldest first</translation>
+    </message>
+    <message>
+        <source>大きい順</source>
+        <translation>Largest first</translation>
+    </message>
+    <message>
+        <source>小さい順</source>
+        <translation>Smallest first</translation>
+    </message>
+    <message>
+        <source>種類ごと</source>
+        <translation>Kind</translation>
     </message>
     <message>
         <source>長い名前の省き方</source>
