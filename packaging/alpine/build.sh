@@ -17,8 +17,9 @@ docker run --rm --platform "$PLATFORM" -v "$WORK:/work" -e HOST_UID="$(id -u)" -
     # 組み立てに要る部品は root で先に入れる（qemu で真似している時は、abuild が root に切り替われない）
     apk add -q $(. /home/builder/lvxtn/APKBUILD; echo $depends $makedepends) > /dev/null
     # 使い捨ての鍵を作り、この中で信用する鍵にする（しないと、最後の一覧を作る所で止まる）
-    su builder -c "abuild-keygen -a -n -q > /dev/null 2>&1"
-    cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
+    # 新しい abuild は、鍵を ~/.config/abuild に置く
+    su builder -c "abuild-keygen -a -n > /dev/null 2>&1"
+    cp /home/builder/.config/abuild/*.rsa.pub /etc/apk/keys/
     su builder -c "cd ~/lvxtn && abuild checksum && abuild -d"
     mkdir -p /work/out
     cp -r /home/builder/packages/builder/* /work/out/
