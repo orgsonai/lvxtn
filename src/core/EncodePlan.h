@@ -43,9 +43,9 @@ enum class Existing { Rename, Skip, Overwrite };
 
 struct Settings {
     QString format = QStringLiteral("flac");
-    int bitrate = 0;    // 0 は形式ごとの既定
+    int bitrate = 0;    // 0 は元に合わせる
     int sampleRate = 0; // 0 は元のまま
-    int bits = 0;       // 0 は自動。可逆の形式だけ
+    int bits = 0;       // 0 は元に合わせる。可逆の形式だけ
     QString directory;
     QString nameTemplate = QCoreApplication::translate("EncodePlan", "{番号} {曲名}");
     Level level = Level::List;
@@ -96,6 +96,9 @@ struct Plan {
 // ffmpeg の部品の設定に、ファイルの場所を書く時の形。記号をそのまま渡すと、区切りと取り違える
 QString filterPath(const QString &path);
 
+// 元に合わせた音質（kbps）。圧縮された曲は、元と同じか、別の形式なら元より上げない。
+// 元が圧縮されていない時と、分からない時は、形式の最初の値。可逆の形式なら 0
+int bitrateFor(const MediaInfo &info, const Format &format);
 // 曲 1 つを output へ書く ffmpeg の命令
 QStringList songArguments(const Source &source, const Settings &settings, const QString &output);
 // 音量を動かす ffmpeg の部品。動かさないなら空

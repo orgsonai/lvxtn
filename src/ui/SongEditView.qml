@@ -776,15 +776,15 @@ Rectangle {
                                 Choice {
                                     implicitWidth: 180
                                     Accessible.name: qsTr("形式")
-                                    options: [{ value: "", label: qsTr("元と同じ") }].concat(view.formats.map(f => ({ value: f.id, label: f.label })))
+                                    options: [{ value: "", label: view.editor.ready ? qsTr("元と同じ（%1）").arg(view.formats.find(f => f.id === view.editor.formatFor({}))?.label ?? "") : qsTr("元と同じ") }].concat(view.formats.map(f => ({ value: f.id, label: f.label })))
                                     current: view.saving.format
                                     onPicked: value => view.saving = { format: value, bitrate: 0 }
                                 }
                                 Choice {
                                     visible: view.format !== null && !view.format.lossless
-                                    implicitWidth: 190
+                                    implicitWidth: 220
                                     Accessible.name: qsTr("音質")
-                                    options: [{ value: 0, label: qsTr("おまかせ（%1 kbps）").arg(view.editor.ready ? view.editor.bitrateFor({ format: view.saving.format, bitrate: 0 }) : 0) }]
+                                    options: [{ value: 0, label: qsTr("元に合わせる（%1 kbps）").arg(view.editor.ready ? view.editor.bitrateFor({ format: view.saving.format, bitrate: 0 }) : 0) }]
                                          .concat((view.format?.bitrates ?? []).map(r => ({ value: r, label: r + " kbps" })))
                                     current: view.saving.bitrate
                                     onPicked: value => view.saving = { format: view.saving.format, bitrate: value }

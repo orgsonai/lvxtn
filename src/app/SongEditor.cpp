@@ -10,7 +10,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
-#include <QSettings>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -447,9 +446,8 @@ QVariantList SongEditor::formats() const
 
 QVariantMap SongEditor::saveOptions() const
 {
-    QVariantMap map{{text("format"), QString()}, {text("bitrate"), 0}};
-    map.insert(QSettings().value(text("songEdit")).toMap());
-    return map;
+    // 前の曲で選んだものは引き継がず、いつも元に合わせる所から始める
+    return {{text("format"), QString()}, {text("bitrate"), 0}};
 }
 
 QString SongEditor::formatFor(const QVariantMap &options) const
@@ -469,25 +467,9 @@ QString SongEditor::formatFor(const QVariantMap &options) const
 int SongEditor::bitrateFor(const QVariantMap &options) const
 {
     const EncodePlan::Format &format = EncodePlan::format(formatFor(options));
-    if (format.lossless)
-        return 0;
-    if (const int wanted = options.value(text("bitrate")).toInt(); wanted > 0)
+    if (const int wanted = options.value(text("bitrate")).toInt(); wanted > 0 && !format.lossless)
         return wanted;
-    if (m_info.bits > 0 || m_info.bitrate <= 0) // 元が圧縮されていない
-        return format.defaultBitrate;
-    int rate = m_info.bitrate;
-    if (format.id == QLatin1String("mp3")) {
-        // MP3 で選べる値のうち、元を下回らない一番小さいもの。わずかな端数は切り捨てる
-        for (const int step : {32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}) {
-            if (step == 320 || step >= rate * 0.98) {
-                rate = step;
-                break;
-            }
-        }
-    }
-    if (format.id != m_info.codec)
-        rate = std::min(rate, format.defaultBitrate);
-    return std::clamp(rate, format.id == QLatin1String("vorbis") ? 64 : 32, 320);
+    return EncodePlan::bitrateFor(m_info, format);
 }
 
 double SongEditor::originalSize() const
@@ -546,7 +528,6 @@ void SongEditor::save(const QVariantMap &options, const QUrl &place)
         emit failed(tr("保存先に書き込めません: %1").arg(QFileInfo(target).absolutePath()));
         return;
     }
-    QSettings().setValue(text("songEdit"), options);
     m_progress = 0;
     // 測っている間に編集や画面が変わっても、頼まれた時の形で書き出す
     withLevel(&m_saveTask, [this, format, bitrate, target, source = m_path, info = m_info, shape = m_pieces, whole = m_length, now = m_now,
@@ -554,7 +535,6 @@ void SongEditor::save(const QVariantMap &options, const QUrl &place)
         EncodePlan::Settings settings;
         settings.format = format;
         settings.bitrate = bitrate;
-        settings.bits = info.bits > 16 ? 24 : 16; // 音量を変えると細かい数になるが、元より細かくは残さない
         EncodePlan::Source song;
         song.path = source;
         song.info = info;

@@ -204,6 +204,8 @@ private slots:
         QCOMPARE(rate(editor, "aac"), 64);
         QCOMPARE(rate(editor, "flac"), 0);
         QCOMPARE(editor.bitrateFor({{QStringLiteral("format"), QStringLiteral("mp3")}, {QStringLiteral("bitrate"), 192}}), 192);
+        // 前に選んだ形式があっても、元と同じから始める
+        QCOMPARE(editor.saveOptions(), (QVariantMap{{QStringLiteral("format"), QString()}, {QStringLiteral("bitrate"), 0}}));
         editor.remove(6, 12);
         for (const char *format : {"mp3", "aac", "opus", "vorbis"}) {
             const QString out = at("半分.") + EncodePlan::format(QString::fromLatin1(format)).suffix;

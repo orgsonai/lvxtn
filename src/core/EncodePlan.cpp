@@ -136,14 +136,16 @@ QStringList arguments(const Source &source, const Format &target, const Settings
         a << t("-af") << level;
 
     QString encoder = target.encoder;
-    if (target.id == QLatin1String("wav") && settings.bits == 24)
+    // 音量を変えると細かい数になるが、元より細かくは残さない
+    const int bits = settings.bits > 0 ? settings.bits : source.info.bits > 16 ? 24 : 16;
+    if (target.id == QLatin1String("wav") && bits == 24)
         encoder = t("pcm_s24le");
     a << t("-c:a") << encoder;
     if (target.lossless) {
-        if (settings.bits == 16 && target.id != QLatin1String("wav"))
+        if (bits == 16 && target.id != QLatin1String("wav"))
             a << t("-sample_fmt") << (target.id == QLatin1String("alac") ? t("s16p") : t("s16"));
     } else {
-        const int rate = settings.bitrate > 0 ? settings.bitrate : target.defaultBitrate;
+        const int rate = settings.bitrate > 0 ? settings.bitrate : bitrateFor(source.info, target);
         a << t("-b:a") << QString::number(rate) + t("k");
     }
     // Opus は 48000 Hz で持つ決まりなので、指定しても渡さない
@@ -291,6 +293,27 @@ QString levelFilter(const Source &source, const Settings &settings)
         return Loudness::filter(settings.levelBy, true);
     }
     return {};
+}
+
+int bitrateFor(const MediaInfo &info, const Format &format)
+{
+    if (format.lossless)
+        return 0;
+    if (info.bitrate <= 0 || info.bits > 0 || losslessCodec(info.codec) || info.hasVideo) // 動画は、音だけの量が分からないことがある
+        return format.defaultBitrate;
+    int rate = info.bitrate;
+    if (format.id == QLatin1String("mp3")) {
+        // MP3 で選べる値のうち、元を下回らない一番小さいもの。わずかな端数は切り捨てる
+        for (const int step : {32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}) {
+            if (step == 320 || step >= rate * 0.98) {
+                rate = step;
+                break;
+            }
+        }
+    }
+    if (format.id != info.codec)
+        rate = std::min(rate, format.defaultBitrate);
+    return std::clamp(rate, format.id == QLatin1String("vorbis") ? 64 : 32, 320);
 }
 
 QStringList songArguments(const Source &source, const Settings &settings, const QString &output)

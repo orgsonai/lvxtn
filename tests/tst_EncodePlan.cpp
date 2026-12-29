@@ -366,6 +366,28 @@ private slots:
         QVERIFY(!make({s}, settings).jobs[0].arguments.contains(QStringLiteral("-af")));
     }
 
+    // 音質は曲ごとに、元に合わせる
+    void matchesTheSource()
+    {
+        Settings settings;
+        settings.format = QStringLiteral("mp3");
+        const auto rate = [&](const char *codec, int bitrate, int bits = 0) {
+            Source s = song(QStringLiteral("/曲/a.x"), codec);
+            s.info.bitrate = bitrate;
+            s.info.bits = bits;
+            const QStringList a = make({s}, settings).jobs[0].arguments;
+            return a.value(a.indexOf(QStringLiteral("-b:a")) + 1);
+        };
+        QCOMPARE(rate("mp3", 64), QStringLiteral("64k"));
+        QCOMPARE(rate("mp3", 320), QStringLiteral("320k"));
+        QCOMPARE(rate("aac", 130), QStringLiteral("128k"));
+        QCOMPARE(rate("aac", 320), QStringLiteral("256k")); // 別の形式なら、最初の値まで
+        QCOMPARE(rate("flac", 900, 16), QStringLiteral("256k"));
+        QCOMPARE(rate("mp3", 0), QStringLiteral("256k")); // 分からない
+        settings.bitrate = 192; // 選んだ時は、そのとおり
+        QCOMPARE(rate("mp3", 64), QStringLiteral("192k"));
+    }
+
     // −16 に揃える: −10 の曲は 6 下げ、−22 の曲は 6 上げる
     void setsLevels()
     {

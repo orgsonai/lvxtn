@@ -161,8 +161,8 @@ Rectangle {
                     Choice {
                         visible: !panel.format.lossless
                         Accessible.name: qsTr("音質")
-                        options: panel.format.bitrates.map(b => ({ value: b, label: b + " kbps" }))
-                        current: panel.settings.bitrate || panel.format.defaultBitrate
+                        options: [{ value: 0, label: qsTr("元に合わせる") }].concat(panel.format.bitrates.map(b => ({ value: b, label: b + " kbps" })))
+                        current: panel.settings.bitrate
                         onPicked: value => panel.change("bitrate", value)
                     }
                     Choice {

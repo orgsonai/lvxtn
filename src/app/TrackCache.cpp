@@ -50,6 +50,9 @@ void TrackCache::store(const QString &path, QJsonObject values, const QString &p
 std::optional<MediaInfo> TrackCache::info(const QString &path) const
 {
     const QJsonObject e = entry(path);
+    // 音質も調べていなかった
+    if (e.value(QLatin1String("audio")).toBool() && !e.contains(QLatin1String("bitrate")))
+        return std::nullopt;
     // 前の版は、字幕や色の決まりを調べていなかった。動画だけ、もう一度調べる
     if (!e.contains(QLatin1String("codec"))
         || (e.value(QLatin1String("video")).toBool() && !e.contains(QLatin1String("color"))))
@@ -64,6 +67,8 @@ std::optional<MediaInfo> TrackCache::info(const QString &path) const
     info.track = e.value(QLatin1String("track")).toString();
     info.codec = e.value(QLatin1String("codec")).toString();
     info.duration = e.value(QLatin1String("duration")).toDouble();
+    info.bitrate = e.value(QLatin1String("bitrate")).toInt();
+    info.bits = e.value(QLatin1String("bits")).toInt();
     info.hasAudio = e.value(QLatin1String("audio")).toBool();
     info.hasVideo = e.value(QLatin1String("video")).toBool();
     info.hasCover = e.value(QLatin1String("cover")).toBool();
@@ -83,6 +88,8 @@ void TrackCache::setInfo(const QString &path, const MediaInfo &info)
     e.insert(QLatin1String("track"), info.track);
     e.insert(QLatin1String("codec"), info.codec);
     e.insert(QLatin1String("duration"), info.duration);
+    e.insert(QLatin1String("bitrate"), info.bitrate);
+    e.insert(QLatin1String("bits"), info.bits);
     e.insert(QLatin1String("audio"), info.hasAudio);
     e.insert(QLatin1String("video"), info.hasVideo);
     e.insert(QLatin1String("cover"), info.hasCover);

@@ -1870,6 +1870,10 @@
         <translation>Quality</translation>
     </message>
     <message>
+        <source>元に合わせる</source>
+        <translation>Match the original</translation>
+    </message>
+    <message>
         <source>細かさ</source>
         <translation>Bit depth</translation>
     </message>
@@ -4896,12 +4900,16 @@
         <translation>Same as the original</translation>
     </message>
     <message>
+        <source>元と同じ（%1）</source>
+        <translation>Same as the original (%1)</translation>
+    </message>
+    <message>
         <source>音質</source>
         <translation>Quality</translation>
     </message>
     <message>
-        <source>おまかせ（%1 kbps）</source>
-        <translation>Auto (%1 kbps)</translation>
+        <source>元に合わせる（%1 kbps）</source>
+        <translation>Match the original (%1 kbps)</translation>
     </message>
     <message>
         <source>元 %1 MB → およそ %2 MB</source>
