@@ -19,6 +19,8 @@ struct MediaInfo {
     QString track; // "3/9" のような形のこともある
     QString codec;
     double duration = 0;
+    int bitrate = 0; // 音の 1 秒あたりの量（kbps）。分からなければ 0
+    int bits = 0;    // 音の細かさ（16・24）。圧縮された形式では 0
     bool hasAudio = false;
     bool hasVideo = false; // ジャケットは含まない
     bool hasCover = false;

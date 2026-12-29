@@ -4900,6 +4900,14 @@
         <translation>Quality</translation>
     </message>
     <message>
+        <source>おまかせ（%1 kbps）</source>
+        <translation>Auto (%1 kbps)</translation>
+    </message>
+    <message>
+        <source>元 %1 MB → およそ %2 MB</source>
+        <translation>Original %1 MB → about %2 MB</translation>
+    </message>
+    <message>
         <source>別名で書き出し、元のファイルは変えません</source>
         <translation>Exports a copy. The original file is never changed</translation>
     </message>

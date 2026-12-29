@@ -59,8 +59,12 @@ public:
     // 今の形で聴けるものを用意する。できたら prepared
     Q_INVOKABLE void prepare();
 
-    // options: {format, bitrate}。format が空なら元と同じ（作れない形式なら FLAC）
+    // options: {format, bitrate}。format が空なら元と同じ（作れない形式なら FLAC）。
+    // bitrate が 0 なら元と同じ。音質は元より良くならないので、元より大きくはしない
     Q_INVOKABLE QVariantList formats() const; // Encoder のものと同じ
+    Q_INVOKABLE QString formatFor(const QVariantMap &options) const; // 実際に使う形式
+    Q_INVOKABLE int bitrateFor(const QVariantMap &options) const;     // 実際の音質（kbps）。可逆の形式なら 0
+    Q_INVOKABLE double originalSize() const; // 元のファイルの大きさ（バイト）
     Q_INVOKABLE QVariantMap saveOptions() const;
     Q_INVOKABLE QUrl suggested(const QVariantMap &options) const;
     Q_INVOKABLE void save(const QVariantMap &options, const QUrl &place = {});
@@ -116,7 +120,6 @@ private:
     void withLevel(int *task, std::function<void(const QString &)> then);
     QString key() const;
     QString measureKey() const { return m_path + QLatin1Char('|') + graph(); }
-    QString formatFor(const QVariantMap &options) const;
     void startSaving(const QString &format, int bitrate, const QString &target, const QString &level);
 
     QString m_file;

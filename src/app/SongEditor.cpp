@@ -466,6 +466,35 @@ QString SongEditor::formatFor(const QVariantMap &options) const
     return text("flac");
 }
 
+int SongEditor::bitrateFor(const QVariantMap &options) const
+{
+    const EncodePlan::Format &format = EncodePlan::format(formatFor(options));
+    if (format.lossless)
+        return 0;
+    if (const int wanted = options.value(text("bitrate")).toInt(); wanted > 0)
+        return wanted;
+    if (m_info.bits > 0 || m_info.bitrate <= 0) // 元が圧縮されていない
+        return format.defaultBitrate;
+    int rate = m_info.bitrate;
+    if (format.id == QLatin1String("mp3")) {
+        // MP3 で選べる値のうち、元を下回らない一番小さいもの。わずかな端数は切り捨てる
+        for (const int step : {32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320}) {
+            if (step == 320 || step >= rate * 0.98) {
+                rate = step;
+                break;
+            }
+        }
+    }
+    if (format.id != m_info.codec)
+        rate = std::min(rate, format.defaultBitrate);
+    return std::clamp(rate, format.id == QLatin1String("vorbis") ? 64 : 32, 320);
+}
+
+double SongEditor::originalSize() const
+{
+    return m_path.isEmpty() ? 0 : double(QFileInfo(m_path).size());
+}
+
 QUrl SongEditor::suggested(const QVariantMap &options) const
 {
     if (m_path.isEmpty())
@@ -492,7 +521,7 @@ void SongEditor::save(const QVariantMap &options, const QUrl &place)
     if (target.isEmpty())
         return;
     QString format = formatFor(options);
-    int bitrate = options.value(text("bitrate")).toInt();
+    int bitrate = bitrateFor(options);
     // 選んだ場所の拡張子が、形式より優先。知らない拡張子なら、後ろに足す
     const QString suffix = QFileInfo(target).suffix().toLower();
     if (suffix != EncodePlan::format(format).suffix) {
@@ -500,7 +529,7 @@ void SongEditor::save(const QVariantMap &options, const QUrl &place)
         const auto same = std::find_if(all.cbegin(), all.cend(), [&](const EncodePlan::Format &f) { return f.suffix == suffix; });
         if (same != all.cend()) {
             format = same->id;
-            bitrate = 0;
+            bitrate = bitrateFor({{text("format"), format}});
         } else {
             target += QLatin1Char('.') + EncodePlan::format(format).suffix;
             if (QFileInfo::exists(target)) { // 選ぶ画面で確かめたのとは、別の名前になった
@@ -525,6 +554,7 @@ void SongEditor::save(const QVariantMap &options, const QUrl &place)
         EncodePlan::Settings settings;
         settings.format = format;
         settings.bitrate = bitrate;
+        settings.bits = info.bits > 16 ? 24 : 16; // 音量を変えると細かい数になるが、元より細かくは残さない
         EncodePlan::Source song;
         song.path = source;
         song.info = info;

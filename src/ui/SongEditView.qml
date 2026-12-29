@@ -35,7 +35,7 @@ Rectangle {
     readonly property var options: editor.options
     property var saving: editor.saveOptions()
     readonly property var formats: editor.formats()
-    readonly property var format: formats.find(f => f.id === saving.format) ?? null
+    readonly property var format: formats.find(f => f.id === (editor.ready ? editor.formatFor(saving) : saving.format)) ?? null
     readonly property bool playing: player !== null && player.loaded && !player.paused && !player.ended
     property var asked: null // 用意できたら鳴らす所 { at, until }。出来上がりの秒
     property real until: 0   // ここまで鳴らしたら止める
@@ -782,13 +782,21 @@ Rectangle {
                                 }
                                 Choice {
                                     visible: view.format !== null && !view.format.lossless
-                                    implicitWidth: 150
+                                    implicitWidth: 190
                                     Accessible.name: qsTr("音質")
-                                    options: (view.format?.bitrates ?? []).map(r => ({ value: r, label: r + " kbps" }))
-                                    current: view.saving.bitrate || view.format?.defaultBitrate
+                                    options: [{ value: 0, label: qsTr("おまかせ（%1 kbps）").arg(view.editor.ready ? view.editor.bitrateFor({ format: view.saving.format, bitrate: 0 }) : 0) }]
+                                         .concat((view.format?.bitrates ?? []).map(r => ({ value: r, label: r + " kbps" })))
+                                    current: view.saving.bitrate
                                     onPicked: value => view.saving = { format: view.saving.format, bitrate: value }
                                 }
                             }
+                        }
+                        Note {
+                            readonly property real rate: view.editor.ready ? view.editor.bitrateFor(view.saving) : 0
+                            Layout.fillWidth: true
+                            visible: rate > 0
+                            text: qsTr("元 %1 MB → およそ %2 MB").arg((view.editor.originalSize() / 1e6).toFixed(1))
+                                  .arg((rate * view.editor.resultLength / 8000).toFixed(1))
                         }
                         Note { Layout.fillWidth: true; text: qsTr("別名で書き出し、元のファイルは変えません") }
                     }

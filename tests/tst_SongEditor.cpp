@@ -1,3 +1,4 @@
+#include "EncodePlan.h"
 #include "SongEditor.h"
 
 #include <QDir>
@@ -181,6 +182,54 @@ private slots:
             QCOMPARE(info->title, QStringLiteral("朝"));
         }
         QVERIFY(editor.loudness().isValid());
+    }
+
+    // 元より大きくしない
+    void keepsTheQuality()
+    {
+        const auto encode = [&](const char *name, const QStringList &how) {
+            run(QStringLiteral("ffmpeg"), QStringList{QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-i"), at("曲.flac")} + how
+                    + QStringList{at(name)});
+        };
+        encode("低.mp3", {QStringLiteral("-b:a"), QStringLiteral("64k")});
+        encode("低.opus", {QStringLiteral("-b:a"), QStringLiteral("48k"), QStringLiteral("-vbr"), QStringLiteral("off")});
+        encode("細.wav", {QStringLiteral("-c:a"), QStringLiteral("pcm_s24le")});
+        const auto rate = [](SongEditor &editor, const char *format) {
+            return editor.bitrateFor({{QStringLiteral("format"), QString::fromLatin1(format)}});
+        };
+        SongEditor editor(at("rate.json"));
+        editor.open(at("低.mp3"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
+        QCOMPARE(rate(editor, ""), 64);
+        QCOMPARE(rate(editor, "aac"), 64);
+        QCOMPARE(rate(editor, "flac"), 0);
+        QCOMPARE(editor.bitrateFor({{QStringLiteral("format"), QStringLiteral("mp3")}, {QStringLiteral("bitrate"), 192}}), 192);
+        editor.remove(6, 12);
+        for (const char *format : {"mp3", "aac", "opus", "vorbis"}) {
+            const QString out = at("半分.") + EncodePlan::format(QString::fromLatin1(format)).suffix;
+            QCOMPARE(saveAndWait(editor, {{QStringLiteral("format"), QString::fromLatin1(format)}}, out), QString());
+            QVERIFY2(QFileInfo(out).size() < QFileInfo(at("低.mp3")).size() * 0.7, format);
+        }
+        editor.open(at("低.opus"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
+        QVERIFY2(std::abs(rate(editor, "") - 48) <= 4, qPrintable(QString::number(rate(editor, ""))));
+        QCOMPARE(rate(editor, "mp3") <= 56, true);
+        editor.open(at("曲.flac")); // 圧縮していないものからは、形式の最初の値
+        QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
+        QCOMPARE(rate(editor, "mp3"), 256);
+        // 音量を変えても、細かさは元のまま
+        const auto bits = [](const QString &path) {
+            return MediaInfo::parseProbe(run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(path))).value_or(MediaInfo()).bits;
+        };
+        editor.set(QStringLiteral("level"), QStringLiteral("shift"));
+        editor.set(QStringLiteral("levelBy"), 3);
+        QCOMPARE(saveAndWait(editor, {}, at("音量.flac")), QString());
+        QCOMPARE(bits(at("音量.flac")), 16);
+        editor.reset();
+        editor.open(at("細.wav"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
+        QCOMPARE(saveAndWait(editor, {}, at("細2.wav")), QString());
+        QCOMPARE(bits(at("細2.wav")), 24);
     }
 
     void neverTouchesTheOriginal()

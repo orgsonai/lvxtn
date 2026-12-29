@@ -101,7 +101,7 @@ QString MediaInfo::mend(const QString &text)
 QStringList MediaInfo::probeArguments(const QString &path)
 {
     return {QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-show_entries"),
-            QStringLiteral("format=duration:format_tags:stream=codec_type,codec_name,width,height,color_space,color_transfer:stream_tags:"
+            QStringLiteral("format=duration,bit_rate:format_tags:stream=codec_type,codec_name,bit_rate,sample_fmt,bits_per_raw_sample,width,height,color_space,color_transfer:stream_tags:"
                            "stream_disposition=attached_pic"),
             // 読めない文字を「�」に替えさせず、こちらで直す
             QStringLiteral("-of"), QStringLiteral("json=string_validation=ignore"), QStringLiteral("file:") + path};
@@ -125,6 +125,15 @@ std::optional<MediaInfo> MediaInfo::parseProbe(const QByteArray &json)
             info.hasAudio = true;
             info.codec = stream.value(QLatin1String("codec_name")).toString();
             streamTags = stream.value(QLatin1String("tags")).toObject();
+            // Opus などは、ファイル全体の量しか分からない
+            double rate = stream.value(QLatin1String("bit_rate")).toString().toDouble();
+            if (rate <= 0)
+                rate = format.value(QLatin1String("bit_rate")).toString().toDouble();
+            info.bitrate = int(std::lround(rate / 1000));
+            const QString sample = stream.value(QLatin1String("sample_fmt")).toString();
+            const int raw = stream.value(QLatin1String("bits_per_raw_sample")).toString().toInt();
+            if (sample.startsWith(QLatin1Char('s')))
+                info.bits = raw > 0 ? raw : sample.startsWith(QLatin1String("s16")) ? 16 : 24;
         } else if (type == QLatin1String("subtitle")) {
             info.subtitles << stream.value(QLatin1String("codec_name")).toString();
         } else if (type == QLatin1String("video")) {
