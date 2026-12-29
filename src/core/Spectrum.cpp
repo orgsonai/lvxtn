@@ -122,7 +122,7 @@ void Spectrum::measure()
 void Spectrum::section(qsizetype frame, float &flux, float &loud) const
 {
     const qsizetype count = m_flux.size();
-    const qsizetype half = qsizetype(0.6 / kStepSeconds);
+    const qsizetype half = qsizetype(2.0 / kStepSeconds);
     const qsizetype from = std::clamp(frame - half, qsizetype(0), count), to = std::clamp(frame + half, qsizetype(0), count);
     const double n = double(std::max(qsizetype(1), to - from));
     flux = float((m_fluxSum[to] - m_fluxSum[from]) / n);

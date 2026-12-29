@@ -211,12 +211,12 @@ void Rhythm::advance(double seconds, double position, bool playing)
     // 速さは、その場面の盛り上がりで決める。曲は先に読んであるので、少し先を見て、場面の変わり目で一緒に変わる。
     // BPM は曲全体の速さに少しだけ効かせる
     const double base = m_tempo > 0 ? std::clamp(std::pow(m_tempo / 110, 0.5), 0.85, 1.2) : 1.0;
-    const double lively = known ? double(m_spectrum.lively(std::min(m_clock + 0.1, m_spectrum.length()))) : 0.4;
-    const double pace = !playing ? 0 : base * (0.55 + 1.45 * std::pow(lively, 1.3));
-    m_pace += (pace - m_pace) * toward(seconds, 0.2);
-    const double kick = playing && known ? double(m_spectrum.kick(m_clock)) : 0;
-    m_kick = std::max(kick, m_kick * (1 - double(toward(seconds, 0.07))));
-    m_ride += seconds * m_pace * (1.3 + 1.5 * m_kick);
+    // 酔わないように、速さはゆっくり変える。変わる量に上限を付け、打った音で前へ出ることもしない
+    const double lively = known ? double(m_spectrum.lively(std::min(m_clock + 1.0, m_spectrum.length()))) : 0.4;
+    const double pace = !playing ? 0 : base * (0.3 + 1.7 * std::pow(lively, 1.3));
+    const double most = seconds * (playing ? 0.45 : 1.5); // 止めた時は、早めに止まる
+    m_pace += std::clamp((pace - m_pace) * double(toward(seconds, 0.6)), -most, most);
+    m_ride += seconds * m_pace * 2.4;
     rest = std::max(rest, float(m_pace));
     launch(seconds, playing);
     for (size_t i = 0; i < 8; ++i)

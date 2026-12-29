@@ -133,9 +133,9 @@ private slots:
         QVERIFY2(intro < 0.15f && outro < 0.15f, qPrintable(QStringLiteral("%1 %2").arg(intro).arg(outro)));
         QVERIFY2(chorus > 0.85f, qPrintable(QString::number(chorus)));
         QVERIFY2(verse > intro + 0.1f && verse < chorus - 0.2f, qPrintable(QString::number(verse)));
-        // 場面が変わったら、すぐ変わる。変わる前には変わらない
-        QVERIFY(spectrum.lively(20.6) > 0.8f && spectrum.lively(19.2) < 0.3f);
-        QVERIFY(spectrum.lively(30.6) < 0.2f && spectrum.lively(29.4) > 0.8f);
+        // 場面の真ん中では、その場面の値になる
+        QVERIFY(spectrum.lively(22.5) > 0.8f && spectrum.lively(17.5) < 0.3f);
+        QVERIFY(spectrum.lively(32.5) < 0.2f && spectrum.lively(27.5) > 0.8f);
         // 太鼓を打った所で跳ねる
         QVERIFY(spectrum.kick(22.0) > 0.5f || spectrum.kick(22.02) > 0.5f || spectrum.kick(22.04) > 0.5f);
         QVERIFY(spectrum.kick(5) < 0.2f);
@@ -158,19 +158,36 @@ private slots:
         if (!read.wait(8000))
             QSKIP("ffmpeg が無い");
         const auto travel = [&](double from, double to) {
-            for (double t = from - 2; t < from; t += 1.0 / 60)
+            for (double t = from - 5; t < from; t += 1.0 / 60)
                 rhythm.advance(1.0 / 60, t, true); // 速さを落ち着かせる
             const double start = rhythm.ride();
             for (double t = from; t < to; t += 1.0 / 60)
                 rhythm.advance(1.0 / 60, t, true);
             return (rhythm.ride() - start) / (to - from);
         };
-        const double intro = travel(4, 8), verse = travel(14, 18), chorus = travel(24, 28), outro = travel(34, 38);
+        const double intro = travel(5, 8.5), verse = travel(15, 18.5), chorus = travel(25, 28), outro = travel(35, 39);
         const QString told = QStringLiteral("%1 %2 %3 %4").arg(intro).arg(verse).arg(chorus).arg(outro);
         qInfo() << "進む速さ" << told;
-        QVERIFY2(chorus > intro * 4 && chorus > outro * 4 && chorus < intro * 10, qPrintable(told));
-        QVERIFY2(verse > intro * 1.3 && chorus > verse * 1.5, qPrintable(told));
-        QVERIFY2(intro > 0.1, qPrintable(told)); // 静かでも止まらない
+        QVERIFY2(chorus > intro * 5 && chorus > outro * 5 && chorus < intro * 11, qPrintable(told));
+        QVERIFY2(verse > intro * 1.05 && chorus > verse * 1.5, qPrintable(told));
+        QVERIFY2(intro > 0.4, qPrintable(told)); // 静かでも止まらない
+
+        // 酔わないように: 速さの変わり方はゆるやかで、太鼓を打つたびに揺れない
+        rhythm.advance(1.0 / 60, 15, true);
+        double steepest = 0, before = rhythm.pace();
+        double low = 1e9, high = 0;
+        for (double t = 15; t < 35; t += 1.0 / 60) {
+            rhythm.advance(1.0 / 60, t, true);
+            steepest = std::max(steepest, std::abs(rhythm.pace() - before) * 60);
+            before = rhythm.pace();
+            if (t > 23.5 && t < 26.5) { // サビの真ん中
+                low = std::min(low, rhythm.pace());
+                high = std::max(high, rhythm.pace());
+            }
+        }
+        qInfo() << "一番急な変わり方（1 秒あたり）" << steepest << "サビの中の揺れ" << high - low;
+        QVERIFY2(steepest <= 0.46, qPrintable(QString::number(steepest)));
+        QVERIFY2(high - low < 0.1, qPrintable(QString::number(high - low)));
     }
 
     void readsASongAndFollowsThePosition()
