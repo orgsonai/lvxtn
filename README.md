@@ -1,64 +1,66 @@
-# LVXTN（ルクストン）
+# LVXTN (pronounced “Luxton”)
 
-動画・音楽・画像を、ひとつの窓で開く Linux アプリ。
+English | [日本語](README.ja.md)
 
-フォルダを開くと、動画も音楽も画像も同じ一覧に並びます。種類ごとの画面の切り替えはありません。
-音楽を流したまま、写真をめくれます。
+A Linux app that opens videos, music and pictures in one window.
 
-**状態: 開発中。** 書いてあるもの:
+Open a folder and its videos, songs and pictures appear together in one list. There is no switching between modes for each kind of file.
+You can keep music playing while you flip through photos.
 
-- 動画・DVD のメニュー・音楽・画像を、同じ一覧とタブで開く
-- 画像と動画の拡大・移動・回転・反転、スクリーンショット
-- 動く GIF などの再生とコマ送り・コマ戻し
-- 色の調整と LUT（`.cube`）。画像と動画に同じものが効く
-- 画像の編集（切り抜き・傾き・文字・線・ぼかし・大きさ）と、選んだ画像へのまとめての編集。元の画像は残る
-- 小さい画像・動画を大きく見る時に、輪郭を整える。めくる先の画像は先に読んでおく
-- スライドショー、区切り（チャプター）の自動検索、範囲の繰り返し
-- 動画を前に止めた所から始める
-- 動画と画像のタブを、別の窓に切り離して並べて見る
-- タブを窓の外で離すと、新しく立ち上げた窓で続きから開く。別の窓へ入れると、その窓のタブになる
-- 動画の速度・縦横比・コマ送り、字幕と音声の切り替え（2 つ同時、ずれ、大きさ、文字コード）
-- プレイリスト（M3U8）と、曲ごとの音量を揃えて聴くこと。シャッフル、曲間なしの再生、見つからない曲の探し直し
-- 歌詞とジャケット。`.lrc` `.ass` `.srt` `.txt` か曲の中の歌詞を使い、文字ごとの時刻があればカラオケのように色が進む
-- 音楽のタブに、曲に合わせて動く映像（19 種類）。使うものを選べて、ランダムにすると時間ごとになめらかに替わる
-- 歌詞に時刻を付ける画面。行の頭から、文字ごとまで
-- 曲の編集。波形を見ながらいらない所を消し、波形の合う所でつなぐ。フェードと音量も付けて、別名で書き出す
-- 再生位置の線を指すと、そこの小さな絵が出る。色の縞模様の軽減と、HDR の動画の直し方も選べる
-- イコライザー、クロスフェード、CUE シート。音の出口（スピーカーや USB DAC）を選べる
-- 登録したフォルダの曲を、アーティスト・アルバム・言葉で探す
-- メディアキー（MPRIS）
-- プレイリストをまとめて変換（FLAC・ALAC・WAV・Opus・MP3・AAC・Vorbis）。動画は動画のままでも、音だけでも変換できる。音量は、決めた大きさに揃えるか、決めた量だけ動かせる。元のファイルには書きません
-- プレイリストの曲を、空けたり重ねたり、段を分けて同時に鳴らしたりして、1 つの曲につなぐ
-- 一覧の並び順を変える。今のフォルダの中を、奥のフォルダまで探す
-- 12 の言語: 日本語・英語・中国語（簡体字・繁体字）・韓国語・スペイン語・ポルトガル語（ブラジル）・フランス語・ドイツ語・イタリア語・ロシア語・インドネシア語。設定で選べる
-- 設定の画面と、キー・マウスの割り当て。設定はファイルに書き出して、別の PC で読み込める
-- NAS（`smb://`・`sftp://` など）と `https://` のファイルを開く（`Ctrl+L`）。今の位置から決めた割合だけ先を、いつも確保しておく。つなぐのは自分で開いた場所だけで、パスワードはファイルに残さない
-- ZIP・CBZ をフォルダのように開く。2 枚を並べた見開き（`W`）と、右から左へのめくり（`Shift+W`）
-- モニターの色のファイル（ICC）と、ほかのアプリの音と混ぜない出し方も選べる
-- 小さい動画と画像を、AI で細かく描き直して見る（最初は切。`H` で入れる）。インターネットには接続せず、この PC の中だけで計算する。動画は「まとめて変換」でファイルにも残せる
+**Status: in development.** What it does so far:
 
-## 対象
+- Opens videos, DVD menus, music and pictures in the same list and tabs
+- Zoom, pan, rotate and flip pictures and videos; screenshots
+- Plays animated GIFs and similar files, with frame-by-frame stepping
+- Color adjustments and LUTs (`.cube`), which work the same on pictures and videos
+- Picture editing (crop, tilt, text, lines, blur, resize), and applying the same edits to many pictures at once. The originals are kept
+- Sharpens edges when small pictures and videos are enlarged. Pictures you are about to turn to are read ahead
+- Slideshows, automatic chapter detection, A-B repeat
+- Videos resume where you stopped them
+- Video and picture tabs can be moved to their own windows and shown side by side
+- Dropping a tab outside the window opens it in a new window, continuing from where it was. Dropping it into another window makes it a tab there
+- Video speed, aspect ratio and frame stepping; subtitle and audio track switching (two subtitles at once, offset, size, encoding)
+- Playlists (M3U8), with volume evened out between songs. Shuffle, gapless playback, and finding songs that have moved
+- Lyrics and cover art. Uses `.lrc`, `.ass`, `.srt`, `.txt` or lyrics inside the song; with per-character times, the color moves along like karaoke
+- Visuals that move with the music in the music tab (19 kinds). Choose which ones to use; when shuffled, they change smoothly over time
+- A screen for adding times to lyrics, from line starts down to each character
+- Song editing: remove unwanted parts while looking at the waveform, and join where the waveforms match. Add fades and volume, and export a copy
+- Pointing at the seek bar shows a small picture of that point. Reducing color banding and how HDR videos are shown can also be chosen
+- Equalizer, crossfade, CUE sheets. The audio output (speakers, USB DAC) can be chosen
+- Search songs in added folders by artist, album or title
+- Media keys (MPRIS)
+- Convert a whole playlist (FLAC, ALAC, WAV, Opus, MP3, AAC, Vorbis). Videos can stay videos or become sound only. Volume can be matched to a set loudness or changed by a set amount. The original files are never written to
+- Join the songs of a playlist into one, with gaps, overlaps, or tracks that play at the same time
+- Change the sort order of the list, and search the current folder and every folder inside it
+- 12 languages: Japanese, English, Chinese (Simplified and Traditional), Korean, Spanish, Portuguese (Brazil), French, German, Italian, Russian and Indonesian. Chosen in Settings
+- A settings screen and key and mouse assignments. Settings can be exported to a file and imported on another PC
+- Opens files on a NAS (`smb://`, `sftp://` and others) and `https://` (`Ctrl+L`), always keeping a set share ahead of the current position loaded. It only connects to places you opened yourself, and passwords are never written to a file
+- Opens ZIP and CBZ files like folders. Two-page spreads (`W`) and right-to-left page turning (`Shift+W`)
+- Monitor color profiles (ICC), and an option to use the audio output without mixing in sound from other apps
+- Redraws small videos and pictures in finer detail with AI (off at first; turn it on with `H`). It does not connect to the internet; everything is computed on your PC. Videos can also be saved to files with “Convert all”
 
-ディストリビューションやデスクトップ環境を問わない Linux（X11 / Wayland、x86_64 / aarch64）
+## Supported systems
 
-## 組み立て
+Linux, whatever the distribution or desktop environment (X11 / Wayland, x86_64 / aarch64)
 
-Qt 6.8 以上、libmpv 0.42 以上、FFmpeg（`ffmpeg` と `ffprobe`）、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
+## Building
+
+You need Qt 6.8 or later, libmpv 0.42 or later, FFmpeg (`ffmpeg` and `ffprobe`), CMake, Ninja and a C++20 compiler. For example, on Arch Linux:
 
 ```sh
 sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/lvxtn フォルダかファイル   # DVD は ISO・フォルダ・/dev/sr0
-sudo cmake --install build         # メニューと「このアプリで開く」に出したい時
+./build/lvxtn folder-or-file   # DVDs: an ISO, a folder or /dev/sr0
+sudo cmake --install build     # to show it in the menu and in “Open with”
 ```
 
-動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。`smbclient` が無い時は、NAS をフォルダ越しに読みます。
+Saving AI-redrawn videos to files needs FFmpeg built with `libplacebo`. The AI for pictures also needs [ncnn](https://github.com/Tencent/ncnn) with Vulkan (`ncnn` on Arch). Without them, only those features are left out of the build. Without `smbclient`, NAS shares are read through a mounted folder.
 
-### Arch Linux のパッケージ
+### Arch Linux package
 
-コミット済みの内容から作ります。入れると、メニューと「このアプリで開く」に出ます。
+Built from what has been committed. Once installed, it appears in the menu and in “Open with”.
 
 ```sh
 cd packaging/arch
@@ -67,11 +69,11 @@ BUILDDIR=/tmp/lvxtn-pkg SRCDEST=/tmp/lvxtn-pkg PKGDEST=/tmp/lvxtn-pkg makepkg -f
 sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
 ```
 
-## 同梱しているもの
+## Included third-party files
 
-- 動画の AI: Anime4K（MIT）、FSRCNNX（LGPL-3.0-or-later）。`src/shaders/mpv/`
-- 画像の AI: Real-ESRGAN（BSD-3-Clause）、Real-CUGAN（MIT）の学習済みモデル。`src/enhance/models/`
+- Video AI: Anime4K (MIT), FSRCNNX (LGPL-3.0-or-later). In `src/shaders/mpv/`
+- Picture AI: trained models from Real-ESRGAN (BSD-3-Clause) and Real-CUGAN (MIT). In `src/enhance/models/`
 
-## ライセンス
+## License
 
 GPL-3.0-or-later
