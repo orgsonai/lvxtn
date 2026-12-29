@@ -1,0 +1,145 @@
+#!/bin/bash
+# Docker の Ubuntu 22.04 の中で動く（build.sh から呼ぶ）。/work/src が元、/work が作業場所
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+W=/work
+D=$W/deps # ソースから組み立てた部品の置き場
+S=$W/sources
+J=$(nproc)
+
+# 使う版。LVXTN が要るのは Qt 6.8 以上・libmpv 0.42 以上
+QT=6.13.0
+FFMPEG=n9.1
+MPV=v0.42.0
+PLACEBO=v7.387.0
+NCNN=20261020
+VULKAN_HEADERS=vulkan-sdk-1.4.370.0
+NV_HEADERS=n12.2.72.0
+
+step() { echo; echo "=== $* ==="; }
+done_mark() { touch "$D/.$1"; }
+built() { [ -f "$D/.$1" ]; }
+
+step 道具と、Ubuntu にある部品を入れる
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends build-essential git curl ca-certificates pkg-config nasm file patchelf \
+    python3-pip python3-jinja2 python3-markupsafe \
+    libass-dev libdvdnav-dev libdvdread-dev libva-dev libvdpau-dev libdrm-dev libegl-dev libgl-dev libgles-dev \
+    libx11-dev libxext-dev libxrandr-dev libxpresent-dev libxss-dev libxkbcommon-dev libpulse-dev libasound2-dev \
+    libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libdav1d-dev libvpx-dev \
+    libglslang-dev glslang-tools libvulkan-dev zlib1g-dev libzstd-dev libfontconfig1-dev libfreetype-dev \
+    libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+    libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxcb-sync1 libxcb-shm0 libxcb-util1 \
+    libwayland-client0 libwayland-cursor0 libwayland-egl1 libdbus-1-3 libgl1 libegl1 libopengl0 libglib2.0-0 \
+    fluidsynth xvfb > /dev/null
+pip3 install -q 'meson>=1.3' ninja aqtinstall 'cmake>=3.28'
+export PATH=/usr/local/bin:$D/bin:$PATH
+export PKG_CONFIG_PATH=$D/lib/pkgconfig:$D/share/pkgconfig
+export LD_LIBRARY_PATH=$D/lib
+mkdir -p "$D" "$S"
+
+if ! built qt; then
+    step "Qt $QT（Qt 公式の組み立て済みのもの）"
+    aqt install-qt -O "$W/qt" linux desktop "$QT" linux_gcc_64 -m qtshadertools qtimageformats
+    done_mark qt
+fi
+QTDIR=$W/qt/$QT/gcc_64
+
+if ! built headers; then
+    step Vulkan と NVIDIA のヘッダー
+    rm -rf "$S/vkh" "$S/nvh"
+    git clone -q --depth 1 -b "$VULKAN_HEADERS" https://github.com/KhronosGroup/Vulkan-Headers.git "$S/vkh"
+    cmake -S "$S/vkh" -B "$S/vkh/build" -DCMAKE_INSTALL_PREFIX="$D" > /dev/null && cmake --install "$S/vkh/build" > /dev/null
+    git clone -q --depth 1 -b "$NV_HEADERS" https://github.com/FFmpeg/nv-codec-headers.git "$S/nvh"
+    make -C "$S/nvh" PREFIX="$D" install > /dev/null
+    done_mark headers
+fi
+
+if ! built placebo; then
+    step "libplacebo $PLACEBO"
+    rm -rf "$S/placebo"
+    git clone -q --depth 1 --recursive -b "$PLACEBO" https://github.com/haasn/libplacebo.git "$S/placebo"
+    meson setup "$S/placebo/build" "$S/placebo" --prefix="$D" --libdir=lib --buildtype=release \
+        -Dvulkan=enabled -Dvulkan-registry="$D/share/vulkan/registry/vk.xml" -Dglslang=enabled -Dshaderc=disabled \
+        -Dopengl=enabled -Dd3d11=disabled -Ddemos=false -Dtests=false
+    ninja -C "$S/placebo/build" install > /dev/null
+    done_mark placebo
+fi
+
+if ! built ffmpeg; then
+    step "FFmpeg $FFMPEG"
+    rm -rf "$S/ffmpeg"
+    git clone -q --depth 1 -b "$FFMPEG" https://github.com/FFmpeg/FFmpeg.git "$S/ffmpeg"
+    (cd "$S/ffmpeg" && ./configure --prefix="$D" --enable-shared --disable-static --disable-doc --disable-debug \
+        --enable-gpl --enable-version3 --extra-cflags="-I$D/include" --extra-ldflags="-L$D/lib" \
+        --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libopus --enable-libmp3lame --enable-libvorbis \
+        --enable-libdav1d --enable-libvpx --enable-libass --enable-libfreetype --enable-libplacebo --enable-vulkan \
+        --enable-vaapi --enable-vdpau --enable-libdrm --enable-ffnvcodec --enable-nvenc --enable-nvdec > /dev/null \
+        && make -j"$J" > /dev/null && make install > /dev/null)
+    done_mark ffmpeg
+fi
+
+if ! built mpv; then
+    step "libmpv $MPV"
+    rm -rf "$S/mpv"
+    git clone -q --depth 1 -b "$MPV" https://github.com/mpv-player/mpv.git "$S/mpv"
+    meson setup "$S/mpv/build" "$S/mpv" --prefix="$D" --libdir=lib --buildtype=release \
+        -Dlibmpv=true -Dcplayer=false -Dlua=disabled -Djavascript=disabled -Dmanpage-build=disabled \
+        -Ddvdnav=enabled -Dpulse=enabled -Dalsa=enabled -Dpipewire=disabled -Dvaapi=enabled -Dgl=enabled -Degl=enabled
+    ninja -C "$S/mpv/build" install > /dev/null
+    done_mark mpv
+fi
+
+if ! built ncnn; then
+    step "ncnn $NCNN（画像の AI）"
+    rm -rf "$S/ncnn"
+    git clone -q --depth 1 --recursive --shallow-submodules -b "$NCNN" https://github.com/Tencent/ncnn.git "$S/ncnn"
+    cmake -S "$S/ncnn" -B "$S/ncnn/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$D" \
+        -DNCNN_VULKAN=ON -DNCNN_SIMPLEVK=ON -DNCNN_SHARED_LIB=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_EXAMPLES=OFF \
+        -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TESTS=OFF > /dev/null
+    cmake --build "$S/ncnn/build" > /dev/null && cmake --install "$S/ncnn/build" > /dev/null
+    done_mark ncnn
+fi
+
+step LVXTN
+VERSION=$(sed -n 's/^project(lvxtn VERSION \([0-9.]*\).*/\1/p' "$W/src/CMakeLists.txt")
+rm -rf "$W/build" "$W/AppDir"
+cmake -S "$W/src" -B "$W/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_PREFIX_PATH="$QTDIR;$D" -Dncnn_DIR="$D/lib/cmake/ncnn"
+cmake --build "$W/build" > /dev/null
+(cd "$W/build" && QT_QPA_PLATFORM=offscreen ctest --output-on-failure -j8 | tail -3)
+DESTDIR="$W/AppDir" cmake --install "$W/build" > /dev/null
+
+step AppImage
+# LVXTN は ffmpeg・ffprobe・fluidsynth を名前で呼ぶので、中に入れて PATH の先頭に置く
+cp "$D/bin/ffmpeg" "$D/bin/ffprobe" /usr/bin/fluidsynth "$W/AppDir/usr/bin/"
+cat > "$W/AppRun" <<'RUN'
+#!/bin/sh
+HERE=$(dirname "$(readlink -f "$0")")
+export PATH="$HERE/usr/bin:$PATH"
+# 中の libva が、どのディストリビューションの GPU の部品も見つけられるように
+export LIBVA_DRIVERS_PATH="${LIBVA_DRIVERS_PATH:-/usr/lib/x86_64-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri}"
+exec "$HERE/usr/bin/lvxtn" "$@"
+RUN
+chmod +x "$W/AppRun"
+cd "$W"
+for tool in linuxdeploy linuxdeploy-plugin-qt; do
+    [ -x "$W/$tool.AppImage" ] || curl -sSL -o "$W/$tool.AppImage" \
+        "https://github.com/linuxdeploy/$tool/releases/download/continuous/$tool-x86_64.AppImage"
+    chmod +x "$W/$tool.AppImage"
+done
+export QMAKE=$QTDIR/bin/qmake QML_SOURCES_PATHS=$W/src/src/ui EXTRA_QT_MODULES="svg;waylandclient"
+export EXTRA_PLATFORM_PLUGINS="libqwayland.so" LD_LIBRARY_PATH="$D/lib:$QTDIR/lib" LINUXDEPLOY_OUTPUT_VERSION=$VERSION
+export APPIMAGE_EXTRACT_AND_RUN=1
+mkdir -p "$W/out"
+rm -f "$W"/out/*.AppImage
+extra=()
+[ -x "$W/AppDir/usr/bin/lvxtn-enhance" ] && extra=(-e "$W/AppDir/usr/bin/lvxtn-enhance")
+"$W/linuxdeploy.AppImage" --appdir "$W/AppDir" -e "$W/AppDir/usr/bin/lvxtn" -e "$W/AppDir/usr/bin/ffmpeg" \
+    -e "$W/AppDir/usr/bin/ffprobe" -e "$W/AppDir/usr/bin/fluidsynth" "${extra[@]}" \
+    -d "$W/AppDir/usr/share/applications/com.zerotoship.lvxtn.desktop" \
+    -i "$W/AppDir/usr/share/icons/hicolor/scalable/apps/com.zerotoship.lvxtn.svg" \
+    --custom-apprun "$W/AppRun" --plugin qt --output appimage > "$W/linuxdeploy.log" 2>&1 || { tail -30 "$W/linuxdeploy.log"; exit 1; }
+mv "$W"/LVXTN*.AppImage "$W/out/"
+chown -R "${HOST_UID:-0}:${HOST_GID:-0}" "$W"
+ls -la "$W/out"
