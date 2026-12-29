@@ -168,10 +168,10 @@ Rectangle {
                     Choice {
                         visible: panel.format.lossless
                         implicitWidth: 176
-                        Accessible.name: qsTr("細かさ")
+                        Accessible.name: qsTr("ビット深度")
                         options: panel.format.id === "wav"
                                  ? [{ value: 0, label: "16 bit" }, { value: 24, label: "24 bit" }]
-                                 : [{ value: 0, label: qsTr("細かさは自動") }, { value: 16, label: "16 bit" }]
+                                 : [{ value: 0, label: qsTr("ビット深度は自動") }, { value: 16, label: "16 bit" }]
                         current: panel.settings.bits
                         onPicked: value => panel.change("bits", value)
                     }

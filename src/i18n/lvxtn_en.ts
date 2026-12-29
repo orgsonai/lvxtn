@@ -1210,7 +1210,7 @@
     </message>
     <message>
         <source>右へ動かすと、灰色に浮いた黒をしっかり黒くします。</source>
-        <translation>Move right to turn washed-out greys back into solid black.</translation>
+        <translation>Move right to turn washed-out grays back into solid black.</translation>
     </message>
     <message>
         <source>鮮やかさ</source>
@@ -1222,7 +1222,7 @@
     </message>
     <message>
         <source>色の薄い所ほど濃くします。肌の色や、もう濃い色は変わりにくくなります。</source>
-        <translation>Strengthens pale colours the most. Skin tones and already vivid colours change less.</translation>
+        <translation>Strengthens pale colors the most. Skin tones and already vivid colors change less.</translation>
     </message>
     <message>
         <source>暖かさ</source>
@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>Petals</translation>
+        <translation>Blooming lines</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>Match the original</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>Bit depth</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>Automatic bit depth</translation>
     </message>
     <message>
@@ -2099,7 +2099,7 @@
     </message>
     <message>
         <source>一覧の「音量を揃える」と同じ</source>
-        <translation>Same as “Match loudness” in the list</translation>
+        <translation>Same as “Match volume” in the list</translation>
     </message>
     <message>
         <source>決めた大きさに揃える</source>
@@ -2901,8 +2901,8 @@
         <translation>On battery, so the AI is resting (see Settings)</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
-        <translation>Another app is using the audio output. Turn off “Do not mix” to hear sound.</translation>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
+        <translation>Another app is using the audio output. Turn off “Do not mix with sound from other apps” to hear sound.</translation>
     </message>
 </context>
 <context>
@@ -3262,7 +3262,7 @@
     </message>
     <message>
         <source>「%1」として残しました。</source>
-        <translation>Saved as &quot;%1&quot;.</translation>
+        <translation>Saved as “%1”.</translation>
     </message>
     <message>
         <source>足せる曲や動画がありませんでした。</source>
@@ -3683,12 +3683,16 @@
         <translation>List order</translation>
     </message>
     <message>
-        <source>混ぜる</source>
-        <translation>Shuffled</translation>
+        <source>シャッフル</source>
+        <translation>Shuffle</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>Start over after the last picture</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>Shuffled</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3867,10 +3871,6 @@
         <translation>12 s</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Shuffle</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>Return to music when a video ends</translation>
     </message>
@@ -4019,7 +4019,7 @@
         <translation>Target level</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>Closer to 0 is louder. You can also adjust it while listening, in the Sound panel.</translation>
     </message>
     <message>
@@ -4036,11 +4036,11 @@
     </message>
     <message>
         <source>縞模様を目立たなくする</source>
-        <translation>Reduce colour banding</translation>
+        <translation>Reduce color banding</translation>
     </message>
     <message>
         <source>空や暗い場面に出る、色の段をならします。GPU の仕事が増えます。</source>
-        <translation>Smooths the visible steps of colour in skies and dark scenes. Uses more of the GPU.</translation>
+        <translation>Smooths the visible steps of color in skies and dark scenes. Uses more of the GPU.</translation>
     </message>
     <message>
         <source>しない</source>
@@ -4060,19 +4060,19 @@
     </message>
     <message>
         <source>HDR の動画を、ふつうの画面の明るさに直す方法です。「明るさを保つ」では、明るすぎる所が白くつぶれます。</source>
-        <translation>How HDR videos are fitted to a standard screen. With &quot;Keep brightness&quot;, the brightest areas turn plain white.</translation>
+        <translation>How HDR videos are fitted to a standard screen. With “Keep brightness”, the brightest areas turn plain white.</translation>
     </message>
     <message>
         <source>おまかせ</source>
         <translation>Automatic</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>Keep detail</translation>
     </message>
     <message>
         <source>色合いを保つ</source>
-        <translation>Keep colours</translation>
+        <translation>Keep colors</translation>
     </message>
     <message>
         <source>明るさを保つ</source>

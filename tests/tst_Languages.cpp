@@ -1,6 +1,8 @@
 #include "Languages.h"
 
 #include <QFile>
+#include <QMultiHash>
+#include <algorithm>
 #include <QMap>
 #include <QRegularExpression>
 #include <QTest>
@@ -37,6 +39,47 @@ private slots:
         QCOMPARE(code("system", l("sw-KE")), QStringLiteral("en"));
         QCOMPARE(code("system", {QStringLiteral("sw-KE"), QStringLiteral("fr-FR")}), QStringLiteral("fr")); // 次の候補
         QCOMPARE(code("system", {}), QStringLiteral("en"));
+    }
+
+    // 元の文 → 訳（同じ元の文に訳が 2 つ以上あることもある）
+    static QMultiHash<QString, QString> read(const QString &code)
+    {
+        QMultiHash<QString, QString> all;
+        QFile file(QStringLiteral(I18N "/lvxtn_%1.ts").arg(code));
+        if (!file.open(QIODevice::ReadOnly))
+            return all;
+        QXmlStreamReader xml(&file);
+        QString source;
+        while (!xml.atEnd()) {
+            if (xml.readNext() != QXmlStreamReader::StartElement)
+                continue;
+            if (xml.name() == QLatin1String("source"))
+                source = xml.readElementText();
+            else if (xml.name() == QLatin1String("translation"))
+                all.insert(source, xml.readElementText(QXmlStreamReader::IncludeChildElements));
+        }
+        return all;
+    }
+
+    // 文の中で「設定の名前」を引いている時は、その名前の訳と同じ言葉で引く
+    void quotedNames_data() { complete_data(); }
+    void quotedNames()
+    {
+        QFETCH(QString, code);
+        const QMultiHash<QString, QString> all = read(code);
+        QVERIFY(!all.isEmpty());
+        static const QRegularExpression quote(QStringLiteral("「([^」%]+)」"));
+        for (auto it = all.cbegin(); it != all.cend(); ++it) {
+            for (auto m = quote.globalMatch(it.key()); m.hasNext();) {
+                const QString name = m.next().captured(1);
+                if (name == QStringLiteral("…"))
+                    continue;
+                QVERIFY2(all.contains(name), qPrintable(QStringLiteral("画面に無い名前を引いている: ") + it.key()));
+                const QStringList names = all.values(name);
+                const bool found = std::any_of(names.cbegin(), names.cend(), [&](const QString &n) { return it.value().contains(n); });
+                QVERIFY2(found, qPrintable(it.value() + QStringLiteral(" ← ") + names.join(QStringLiteral(" / "))));
+            }
+        }
     }
 
     // どの言語にも訳があり、%1 などが抜けていない

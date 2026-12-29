@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>Kelopak bunga</translation>
+        <translation>Garis mekar</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>Sama dengan aslinya</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>Kedalaman bit</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>Bit: otomatis</translation>
     </message>
     <message>
@@ -2901,7 +2901,7 @@
         <translation>Memakai baterai, jadi AI beristirahat (lihat Setelan)</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
         <translation>Aplikasi lain sedang memakai keluaran audio. Matikan “Jangan campur dengan suara aplikasi lain” agar terdengar.</translation>
     </message>
 </context>
@@ -3681,12 +3681,16 @@
         <translation>Urutan daftar</translation>
     </message>
     <message>
-        <source>混ぜる</source>
+        <source>シャッフル</source>
         <translation>Acak</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>Mulai lagi setelah gambar terakhir</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>Acak</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3865,10 +3869,6 @@
         <translation>12 dtk</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Acak</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>Kembali ke musik saat video berakhir</translation>
     </message>
@@ -4017,7 +4017,7 @@
         <translation>Tingkat sasaran</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>Makin dekat ke 0 makin keras. Dapat juga disesuaikan sambil mendengarkan, di panel Suara.</translation>
     </message>
     <message>
@@ -4065,7 +4065,7 @@
         <translation>Otomatis</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>Pertahankan rincian</translation>
     </message>
     <message>

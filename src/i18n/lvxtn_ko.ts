@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>꽃잎</translation>
+        <translation>피어나는 선</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>원본에 맞추기</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>비트 심도</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>비트 심도 자동</translation>
     </message>
     <message>
@@ -2901,7 +2901,7 @@
         <translation>배터리를 쓰고 있어 AI를 쉬게 합니다 (설정 참고)</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
         <translation>다른 앱이 소리 출력을 쓰고 있습니다. “다른 앱의 소리와 섞지 않기”를 끄면 소리가 납니다.</translation>
     </message>
 </context>
@@ -3681,12 +3681,16 @@
         <translation>목록 순서</translation>
     </message>
     <message>
-        <source>混ぜる</source>
-        <translation>무작위</translation>
+        <source>シャッフル</source>
+        <translation>셔플</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>마지막 이미지 다음에 처음으로</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>무작위</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3865,10 +3869,6 @@
         <translation>12초</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>셔플</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>동영상이 끝나면 음악으로 돌아가기</translation>
     </message>
@@ -4017,7 +4017,7 @@
         <translation>목표 음량</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>0에 가까울수록 큽니다. “소리” 패널에서 들으면서 맞출 수도 있습니다.</translation>
     </message>
     <message>
@@ -4065,7 +4065,7 @@
         <translation>자동</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>세부 유지</translation>
     </message>
     <message>

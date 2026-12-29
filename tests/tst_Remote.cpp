@@ -13,7 +13,7 @@ private slots:
     {
         QCOMPARE(Remote::tidy(QStringLiteral(" \\\\nas\\映画\\a b.mkv ")), QStringLiteral("smb://nas/%E6%98%A0%E7%94%BB/a%20b.mkv"));
         QCOMPARE(Remote::tidy(QStringLiteral("//nas/video")), QStringLiteral("smb://nas/video"));
-        QCOMPARE(Remote::tidy(QStringLiteral("192.168.10.20/video")), QStringLiteral("smb://192.168.10.20/video"));
+        QCOMPARE(Remote::tidy(QStringLiteral("192.0.2.1/video")), QStringLiteral("smb://192.0.2.1/video"));
         QCOMPARE(Remote::tidy(QStringLiteral("https://a.example/x.mp4?k=1")), QStringLiteral("https://a.example/x.mp4?k=1"));
         QCOMPARE(Remote::tidy(QStringLiteral("/mnt/nas")), QStringLiteral("/mnt/nas"));
         QCOMPARE(Remote::tidy(QStringLiteral("javascript://x")), QString());

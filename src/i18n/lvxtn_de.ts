@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>Blütenblätter</translation>
+        <translation>Blütenlinien</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>Wie das Original</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>Bittiefe</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>Bittiefe: auto</translation>
     </message>
     <message>
@@ -2901,7 +2901,7 @@
         <translation>Im Akkubetrieb ruht die KI (siehe Einstellungen)</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
         <translation>Eine andere App verwendet die Tonausgabe. Schalten Sie „Nicht mit dem Ton anderer Apps mischen“ aus, um Ton zu hören.</translation>
     </message>
 </context>
@@ -3683,12 +3683,16 @@
         <translation>Reihenfolge der Liste</translation>
     </message>
     <message>
-        <source>混ぜる</source>
-        <translation>Gemischt</translation>
+        <source>シャッフル</source>
+        <translation>Zufall</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>Nach dem letzten Bild von vorn beginnen</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>Gemischt</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3867,10 +3871,6 @@
         <translation>12 s</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Zufall</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>Nach dem Video zur Musik zurückkehren</translation>
     </message>
@@ -4019,7 +4019,7 @@
         <translation>Zielpegel</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>Näher an 0 ist lauter. Sie können ihn auch beim Hören im Bereich „Ton“ anpassen.</translation>
     </message>
     <message>
@@ -4067,7 +4067,7 @@
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>Details behalten</translation>
     </message>
     <message>

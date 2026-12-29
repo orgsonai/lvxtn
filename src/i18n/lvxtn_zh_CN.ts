@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>花瓣</translation>
+        <translation>绽放的线</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>与原文件一致</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>位深</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>自动位深</translation>
     </message>
     <message>
@@ -2901,8 +2901,8 @@
         <translation>正在使用电池，AI 已暂停（见设置）</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
-        <translation>其他应用正在占用音频输出。关闭“不混音”即可听到声音。</translation>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
+        <translation>其他应用正在占用音频输出。关闭“不与其他应用的声音混合”即可听到声音。</translation>
     </message>
 </context>
 <context>
@@ -3681,12 +3681,16 @@
         <translation>列表顺序</translation>
     </message>
     <message>
-        <source>混ぜる</source>
+        <source>シャッフル</source>
         <translation>随机</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>最后一张后从头开始</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>随机</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3865,10 +3869,6 @@
         <translation>12 秒</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>随机</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>视频结束后恢复音乐</translation>
     </message>
@@ -4017,7 +4017,7 @@
         <translation>目标响度</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>越接近 0 越响。也可以在“声音”面板中边听边调整。</translation>
     </message>
     <message>
@@ -4065,7 +4065,7 @@
         <translation>自动</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>保持细节</translation>
     </message>
     <message>

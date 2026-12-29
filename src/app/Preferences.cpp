@@ -105,7 +105,7 @@ const QList<Item> &table()
         {"slideshow.seconds", Preferences::tr("画像"), Preferences::tr("スライドショーの間隔"), "", 5,
          {{2, Preferences::tr("2 秒")}, {3, Preferences::tr("3 秒")}, {5, Preferences::tr("5 秒")}, {10, Preferences::tr("10 秒")}, {20, Preferences::tr("20 秒")}, {60, Preferences::tr("1 分")}}},
         {"slideshow.order", Preferences::tr("画像"), Preferences::tr("スライドショーの順番"), "", QStringLiteral("name"),
-         {{QStringLiteral("name"), Preferences::tr("一覧の順")}, {QStringLiteral("shuffle"), Preferences::tr("混ぜる")}}},
+         {{QStringLiteral("name"), Preferences::tr("一覧の順")}, {QStringLiteral("shuffle"), Preferences::tr("ランダム")}}},
         {"slideshow.repeat", Preferences::tr("画像"), Preferences::tr("最後まで来たら、最初から繰り返す"), "", true, {}},
 
         {"net.ahead", Preferences::tr("ネットワーク"), Preferences::tr("先に読んで確保しておく量"), Preferences::tr("NAS やネット上のファイルで、今の位置から、全体のどれだけ先までを確保するか。"), 10,
@@ -144,7 +144,7 @@ const QList<Item> &table()
          {{QStringLiteral("off"), Preferences::tr("しない")}, {QStringLiteral("soft"), Preferences::tr("弱く")}, {QStringLiteral("strong"), Preferences::tr("強く")}}},
         {"video.toneMapping", Preferences::tr("動画"), Preferences::tr("HDR の動画の明るい所"),
          Preferences::tr("HDR の動画を、ふつうの画面の明るさに直す方法です。「明るさを保つ」では、明るすぎる所が白くつぶれます。"), QStringLiteral("auto"),
-         {{QStringLiteral("auto"), Preferences::tr("おまかせ")}, {QStringLiteral("hable"), Preferences::tr("模様を残す")},
+         {{QStringLiteral("auto"), Preferences::tr("おまかせ")}, {QStringLiteral("hable"), Preferences::tr("細部を残す")},
           {QStringLiteral("mobius"), Preferences::tr("色合いを保つ")}, {QStringLiteral("clip"), Preferences::tr("明るさを保つ")}}},
         {"section.search", Preferences::tr("動画"), Preferences::tr("区切りの無い動画は、自動で探す"),
          Preferences::tr("動画を開いた時に、裏で全体を調べます。1 分より短い動画は調べません。切でも、区切りの欄から探せます。"), false, {}},
@@ -187,7 +187,7 @@ const QList<Item> &table()
         {"volume", "", "", "", 100.0, {}},
         {"look.screenProfile", "", "", "", QString(), {}}, // モニターの色のファイルの場所。この PC だけのものなので書き出さない
         {"sound.level", Preferences::tr("音楽"), Preferences::tr("ファイルごとの音量の差をなくす"), Preferences::tr("動画にも効きます。ファイルごとに大きさを測り、下の大きさに揃えて鳴らします。元のファイルは変えません。初めてのファイルは、測り終わるまでの少しの間だけ音量が変わります。"), false, {}},
-        {"sound.levelAt", Preferences::tr("音楽"), Preferences::tr("揃える大きさ"), Preferences::tr("0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。"), -16, levels()},
+        {"sound.levelAt", Preferences::tr("音楽"), Preferences::tr("揃える大きさ"), Preferences::tr("0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。"), -16, levels()},
         {"sound.exclusive", Preferences::tr("音楽"), Preferences::tr("ほかのアプリの音と混ぜずに出す"), Preferences::tr("音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。"), false, {}},
         {"sound.device", "", "", "", QStringLiteral("auto"), {}}, // 音の出口。名前は libmpv のもの。この PC だけのものなので書き出さない
         {"eq.on", "", "", "", false, {}},

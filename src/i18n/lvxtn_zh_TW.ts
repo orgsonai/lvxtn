@@ -925,11 +925,11 @@
     </message>
     <message>
         <source>ガンマを下げる</source>
-        <translation>降低Gamma</translation>
+        <translation>降低 Gamma</translation>
     </message>
     <message>
         <source>ガンマを上げる</source>
-        <translation>提高Gamma</translation>
+        <translation>提高 Gamma</translation>
     </message>
     <message>
         <source>拡大（画像）</source>
@@ -1206,7 +1206,7 @@
     </message>
     <message>
         <source>黒の締まり</source>
-        <translation>黑位元深度度</translation>
+        <translation>黑色深度</translation>
     </message>
     <message>
         <source>右へ動かすと、灰色に浮いた黒をしっかり黒くします。</source>
@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>花瓣</translation>
+        <translation>綻放的線</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>與原檔案一致</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>位元深度</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>自動位元深度</translation>
     </message>
     <message>
@@ -2901,8 +2901,8 @@
         <translation>正在使用電池，AI 已暫停（見設定）</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
-        <translation>其他應用程式正在佔用音訊輸出。關閉「不混音」即可聽到聲音。</translation>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
+        <translation>其他應用程式正在佔用音訊輸出。關閉「不與其他應用程式的聲音混合」即可聽到聲音。</translation>
     </message>
 </context>
 <context>
@@ -3681,12 +3681,16 @@
         <translation>清單順序</translation>
     </message>
     <message>
-        <source>混ぜる</source>
+        <source>シャッフル</source>
         <translation>隨機</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>最後一張後從頭開始</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>隨機</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3865,10 +3869,6 @@
         <translation>12 秒</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>隨機</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>影片結束後恢復音樂</translation>
     </message>
@@ -4017,7 +4017,7 @@
         <translation>目標響度</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>越接近 0 越響。也可以在「聲音」面板中邊聽邊調整。</translation>
     </message>
     <message>
@@ -4065,7 +4065,7 @@
         <translation>自動</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>保持細節</translation>
     </message>
     <message>
@@ -5848,7 +5848,7 @@
     </message>
     <message>
         <source>黒の締まり</source>
-        <translation>黑位元深度度</translation>
+        <translation>黑色深度</translation>
     </message>
     <message>
         <source>自然な鮮やかさ</source>

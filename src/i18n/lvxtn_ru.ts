@@ -1797,7 +1797,7 @@
     </message>
     <message>
         <source>花の線</source>
-        <translation>Лепестки</translation>
+        <translation>Распускающиеся линии</translation>
     </message>
     <message>
         <source>光る升目</source>
@@ -1886,11 +1886,11 @@
         <translation>Как в оригинале</translation>
     </message>
     <message>
-        <source>細かさ</source>
+        <source>ビット深度</source>
         <translation>Битовая глубина</translation>
     </message>
     <message>
-        <source>細かさは自動</source>
+        <source>ビット深度は自動</source>
         <translation>Биты: авто</translation>
     </message>
     <message>
@@ -2901,7 +2901,7 @@
         <translation>От батареи ИИ отдыхает (см. Настройки)</translation>
     </message>
     <message>
-        <source>音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。</source>
+        <source>音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。</source>
         <translation>Другое приложение заняло звуковой выход. Выключите «Не смешивать со звуком других приложений», чтобы слышать звук.</translation>
     </message>
 </context>
@@ -3685,12 +3685,16 @@
         <translation>Как в списке</translation>
     </message>
     <message>
-        <source>混ぜる</source>
-        <translation>Вперемешку</translation>
+        <source>シャッフル</source>
+        <translation>Случайно</translation>
     </message>
     <message>
         <source>最後まで来たら、最初から繰り返す</source>
         <translation>После последнего начинать сначала</translation>
+    </message>
+    <message>
+        <source>ランダム</source>
+        <translation>Вперемешку</translation>
     </message>
     <message>
         <source>ネットワーク</source>
@@ -3869,10 +3873,6 @@
         <translation>12 с</translation>
     </message>
     <message>
-        <source>シャッフル</source>
-        <translation>Случайно</translation>
-    </message>
-    <message>
         <source>動画が終わったら音楽に戻る</source>
         <translation>Возвращаться к музыке после видео</translation>
     </message>
@@ -4021,7 +4021,7 @@
         <translation>Целевой уровень</translation>
     </message>
     <message>
-        <source>0 に近いほど大きくなります。「音の調整」の欄では、聴きながら動かせます。</source>
+        <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>Чем ближе к 0, тем громче. Можно менять и во время прослушивания, на панели «Звук».</translation>
     </message>
     <message>
@@ -4069,7 +4069,7 @@
         <translation>Автоматически</translation>
     </message>
     <message>
-        <source>模様を残す</source>
+        <source>細部を残す</source>
         <translation>Сохранять детали</translation>
     </message>
     <message>

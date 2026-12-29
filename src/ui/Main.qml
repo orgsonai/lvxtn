@@ -192,7 +192,7 @@ ApplicationWindow {
         }
         return null
     }
-    function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「混ぜずに出す」を切ると鳴ります。") }
+    function tellBusy() { core.message = qsTr("音の出口をほかのアプリが使っているので、鳴らせません。「ほかのアプリの音と混ぜずに出す」を切ると鳴ります。") }
     readonly property bool timing: core.lyricMaker.path !== ""  // 歌詞に時刻を付けている
     readonly property bool cutting: core.songEditor.path !== "" // 曲を編集している
     readonly property bool joining: core.songJoiner.active      // 並びの曲をつないでいる
