@@ -13,7 +13,7 @@ FFMPEG=n9.1
 MPV=v0.42.0
 PLACEBO=v7.387.0
 NCNN=20261020
-VULKAN_HEADERS=vulkan-sdk-1.4.370.0
+VULKAN_HEADERS=v1.4.365 # 1.4.370 では、FFmpeg 9.1 が使う VK_KHR_portability_subset が消えている
 NV_HEADERS=n12.2.72.0
 DAV1D=1.6.0 # Ubuntu 22.04 のもの（0.9）は、FFmpeg 9 には古い
 
