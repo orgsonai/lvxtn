@@ -154,6 +154,10 @@ done
 export QMAKE=$QTDIR/bin/qmake QML_SOURCES_PATHS=$W/src/src/ui EXTRA_QT_MODULES="svg;waylandclient"
 export EXTRA_PLATFORM_PLUGINS="libqwayland.so" LD_LIBRARY_PATH="$D/lib:$QTDIR/lib" LINUXDEPLOY_OUTPUT_VERSION=$VERSION
 export APPIMAGE_EXTRACT_AND_RUN=1
+# Wayland の上で OpenGL の絵を出す部品は、linuxdeploy-plugin-qt が入れないので、先に入れておく
+# （無いと Wayland の PC では「Failed to create RHI」で窓を描けずに終わる。X11 では要らないので気づきにくい）
+mkdir -p "$W/AppDir/usr/plugins"
+cp -a "$QTDIR/plugins/wayland-graphics-integration-client" "$W/AppDir/usr/plugins/"
 mkdir -p "$W/out"
 rm -f "$W"/out/*.AppImage
 extra=()
