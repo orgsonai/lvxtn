@@ -210,6 +210,13 @@ private slots:
             QCOMPARE(saveAndWait(editor, {{QStringLiteral("format"), QString::fromLatin1(format)}}, out), QString());
             QVERIFY2(QFileInfo(out).size() < QFileInfo(at("低.mp3")).size() * 0.7, format);
         }
+        // 選べる一番小さい音質でも、どの形式も作れて、半分のものより小さい
+        for (const char *name : {"mp3", "aac", "opus", "vorbis"}) {
+            const EncodePlan::Format &format = EncodePlan::format(QString::fromLatin1(name));
+            const QString out = at("最小.") + format.suffix;
+            QCOMPARE(saveAndWait(editor, {{QStringLiteral("format"), format.id}, {QStringLiteral("bitrate"), format.bitrates.first()}}, out), QString());
+            QVERIFY2(QFileInfo(out).size() <= QFileInfo(at("半分.") + format.suffix).size(), name);
+        }
         editor.open(at("低.opus"));
         QTRY_VERIFY_WITH_TIMEOUT(editor.ready(), 20000);
         QVERIFY2(std::abs(rate(editor, "") - 48) <= 4, qPrintable(QString::number(rate(editor, ""))));

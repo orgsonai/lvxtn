@@ -17,10 +17,10 @@ const QList<Format> &formats()
         {t("flac"), t("FLAC"), t("flac"), t("flac"), t("flac"), true, true, {}, 0},
         {t("alac"), t("ALAC"), t("m4a"), t("alac"), t("ipod"), true, true, {}, 0},
         {t("wav"), t("WAV"), t("wav"), t("pcm_s16le"), t("wav"), true, false, {}, 0},
-        {t("opus"), t("Opus"), t("opus"), t("libopus"), t("opus"), false, false, {96, 128, 160, 192, 256}, 160},
-        {t("mp3"), t("MP3"), t("mp3"), t("libmp3lame"), t("mp3"), false, true, {128, 192, 256, 320}, 256},
-        {t("aac"), t("AAC"), t("m4a"), t("aac"), t("ipod"), false, true, {128, 192, 256, 320}, 256},
-        {t("vorbis"), t("Vorbis"), t("ogg"), t("libvorbis"), t("ogg"), false, false, {128, 192, 256, 320}, 192},
+        {t("opus"), t("Opus"), t("opus"), t("libopus"), t("opus"), false, false, {32, 48, 64, 96, 128, 160, 192, 256}, 160},
+        {t("mp3"), t("MP3"), t("mp3"), t("libmp3lame"), t("mp3"), false, true, {48, 64, 96, 128, 192, 256, 320}, 256},
+        {t("aac"), t("AAC"), t("m4a"), t("aac"), t("ipod"), false, true, {48, 64, 96, 128, 192, 256, 320}, 256},
+        {t("vorbis"), t("Vorbis"), t("ogg"), t("libvorbis"), t("ogg"), false, false, {64, 96, 128, 192, 256, 320}, 192},
     };
     return list;
 }
