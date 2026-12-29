@@ -20,9 +20,10 @@ docker run --rm --platform "$PLATFORM" -v "$WORK:/work" -e HOST_UID="$(id -u)" -
     # 新しい abuild は、鍵を ~/.config/abuild に置く
     su builder -c "abuild-keygen -a -n > /dev/null 2>&1"
     cp /home/builder/.config/abuild/*.rsa.pub /etc/apk/keys/
-    su builder -c "cd ~/lvxtn && abuild checksum && abuild -d"
+    # 置き場は abuild の版で変わるので、はっきり決める
+    su builder -c "cd ~/lvxtn && abuild checksum && REPODEST=/home/builder/out abuild -d"
     mkdir -p /work/out
-    cp -r /home/builder/packages/builder/* /work/out/
+    cp -r /home/builder/out/*/* /work/out/
     cp /home/builder/lvxtn/APKBUILD /work/APKBUILD.checked
     chown -R "$HOST_UID:$HOST_GID" /work'
 ls -la "$WORK/out/$ARCH/"
