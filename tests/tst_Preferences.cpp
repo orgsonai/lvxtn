@@ -16,6 +16,20 @@ class PreferencesTest : public QObject
 
 private slots:
     void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+    void oldZoomKeysMoveOnce()
+    {
+        const QVariantMap old{{QStringLiteral("image.zoomIn"), QStringList{QStringLiteral("+"), QStringLiteral("Ctrl+WheelUp")}},
+                              {QStringLiteral("image.zoomOut"), QStringList{QStringLiteral("-"), QStringLiteral("Ctrl+WheelDown")}},
+                              {QStringLiteral("play.toggle"), QStringList{QStringLiteral("P")}}};
+        QSettings().remove(QStringLiteral("bindingsVersion"));
+        QSettings().setValue(QStringLiteral("bindings"), old);
+        Preferences preferences;
+        QCOMPARE(preferences.bindings().keys(), QStringList{QStringLiteral("play.toggle")});
+        preferences.setBindings(old); // 新しい版で、自分で外した
+        QCOMPARE(preferences.bindings(), old);
+        QSettings().remove(QStringLiteral("bindings"));
+    }
+
     void init() { QSettings().clear(); }
 
     void everyFirstValueCanBeChosen()

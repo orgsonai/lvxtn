@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace {
 
@@ -115,9 +116,9 @@ const QList<Item> &table()
         {"video.speedStep", Preferences::tr("動画"), Preferences::tr("速さを変える時の 1 回の量"), Preferences::tr("「速くする」「遅くする」を 1 回押すごとに変わる倍率です。0.01 から 1 まで。等倍（1 倍）は必ず通ります。"), QStringLiteral("0.1x"), {}, "x"},
         {"video.nextSpeed", Preferences::tr("動画"), Preferences::tr("次の動画の速さ"), "", QStringLiteral("reset"),
          {{QStringLiteral("reset"), Preferences::tr("元に戻す")}, {QStringLiteral("keep"), Preferences::tr("続ける")}}},
-        {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
+        {"video.step", Preferences::tr("動画"), Preferences::tr("スキップ 1 の量"), Preferences::tr("最初の割り当ては Shift + ホイールです。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。"), QStringLiteral("5s"), {}, "s%"},
         {"video.jump", Preferences::tr("動画"), Preferences::tr("スキップ 2 の量"), Preferences::tr("最初の割り当てはホイールです。"), QStringLiteral("1%"), {}, "%s"},
-        {"video.fine", Preferences::tr("動画"), Preferences::tr("スキップ 3 の量"), Preferences::tr("最初の割り当ては Ctrl + Shift + ホイールです。"), QStringLiteral("0.1%"), {}, "%s"},
+        {"video.fine", Preferences::tr("動画"), Preferences::tr("スキップ 3 の量"), Preferences::tr("最初の割り当ては Alt + ホイールです。"), QStringLiteral("0.1%"), {}, "%s"},
         {"video.peek", Preferences::tr("動画"), Preferences::tr("再生位置の線で指した所の絵を出す"), Preferences::tr("指すたびに、動画の中のその場所を読みます。"), true, {}},
         {"video.keepPitch", Preferences::tr("動画"), Preferences::tr("速さを変えても、声の高さを変えない"), Preferences::tr("切なら、テープの早回しのように高さも変わります。"), true, {}},
         {"video.hardware", Preferences::tr("動画"), Preferences::tr("GPU で再生する"), Preferences::tr("軽くなります。絵が乱れる時は切ってください。"), true, {}},
@@ -317,12 +318,25 @@ void Preferences::resetAll()
 
 QVariantMap Preferences::bindings() const
 {
-    return QSettings().value(QStringLiteral("bindings")).toMap();
+    const QSettings saved;
+    QVariantMap map = saved.value(QStringLiteral("bindings")).toMap();
+    if (saved.contains(QStringLiteral("bindingsVersion")))
+        return map;
+    // 前の版で Alt+ホイールを外していた画像の拡大・縮小は、新しい最初の値にする。1 度だけなので、この後で外せばそのまま残る
+    for (const auto &[id, key, wheel] : {std::tuple{"image.zoomIn", "+", "Ctrl+WheelUp"}, {"image.zoomOut", "-", "Ctrl+WheelDown"}}) {
+        QStringList inputs = map.value(QLatin1String(id)).toStringList();
+        inputs.sort();
+        if (inputs == QStringList{QLatin1String(key), QLatin1String(wheel)})
+            map.remove(QLatin1String(id));
+    }
+    return map;
 }
 
 void Preferences::setBindings(const QVariantMap &bindings)
 {
-    QSettings().setValue(QStringLiteral("bindings"), bindings);
+    QSettings settings;
+    settings.setValue(QStringLiteral("bindings"), bindings);
+    settings.setValue(QStringLiteral("bindingsVersion"), 2);
 }
 
 QString Preferences::exportTo(const QUrl &url) const

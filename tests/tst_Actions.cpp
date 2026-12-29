@@ -36,7 +36,7 @@ private slots:
         QCOMPARE(actions.lookup(Actions::DiscMenu, up), id("disc.up"));
         QCOMPARE(actions.lookup(Actions::Image, Actions::fromKey(Qt::Key_F, 0)), id("window.fullscreen"));
         QCOMPARE(actions.lookup(Actions::Image, Actions::fromKey(Qt::Key_Left, 0)), id("image.previous"));
-        QCOMPARE(actions.lookup(Actions::Video, Actions::fromKey(Qt::Key_Left, 0)), id("video.back"));
+        QCOMPARE(actions.lookup(Actions::Video, Actions::fromWheel(-120, int(Qt::ShiftModifier))), id("video.back"));
         QVERIFY(actions.lookup(Actions::Music, Actions::fromKey(Qt::Key_Left, 0)).isEmpty());
     }
 
@@ -60,9 +60,9 @@ private slots:
     void keysHeldWithTheMouse()
     {
         Actions actions;
-        const QString both = id("Ctrl+Shift+Meta+{+WheelUp");
+        const QString both = id("Alt+Meta+{+WheelUp");
         QVERIFY(actions.bind(id("video.zoomIn"), both).isEmpty());
-        const int mods = int(Qt::ControlModifier | Qt::ShiftModifier | Qt::MetaModifier);
+        const int mods = int(Qt::AltModifier | Qt::MetaModifier);
         const QString wheel = Actions::fromWheel(120, mods);
         QCOMPARE(actions.lookup(Actions::Video, wheel), id("video.fineForward"));
         QVERIFY(actions.leads(Actions::fromKey(Qt::Key_BraceLeft, mods)));
@@ -74,7 +74,7 @@ private slots:
         QVERIFY(actions.heldUsed());
         QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward")); // 組み合わせが無ければ、いつものもの
         QCOMPARE(actions.lookup(Actions::Video, id("Space")), id("play.toggle"));
-        QCOMPARE(Actions::describe(both), QStringLiteral("Ctrl + Shift + Win + { + ホイール上"));
+        QCOMPARE(Actions::describe(both), QStringLiteral("Alt + Win + { + ホイール上"));
         actions.hold(Qt::Key_Plus);
         QCOMPARE(Actions::describe(actions.holding(id("Ctrl+MouseLeft"))), QStringLiteral("Ctrl + + + 左クリック"));
         actions.hold(0);
@@ -85,9 +85,10 @@ private slots:
     {
         Actions actions;
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Meta+WheelUp")), id("video.zoomIn")); // 動画の初めの割り当て
-        QCOMPARE(actions.lookup(Actions::Video, id("Alt+Meta+WheelUp")), id("video.zoomIn"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Alt+Meta+WheelUp")), id("video.fineForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+WheelUp")), id("video.jumpForward"));
         QCOMPARE(actions.lookup(Actions::Image, id("Ctrl+Meta+WheelUp")), id("image.zoomIn"));
+        QCOMPARE(actions.lookup(Actions::Image, id("Alt+WheelDown")), id("image.zoomOut"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Shift+Meta+Right")), id("split.right"));
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+Space")), id("play.toggle"));
         QVERIFY(actions.lookup(Actions::Video, id("Ctrl+Space")).isEmpty()); // 外して考えるのは Win だけ
@@ -95,7 +96,7 @@ private slots:
         QCOMPARE(actions.lookup(Actions::Video, id("Meta+WheelUp")), id("video.fineForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("WheelUp")), id("video.jumpForward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+WheelUp")), id("video.zoomIn"));
-        QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Shift+WheelUp")), id("video.fineForward"));
+        QCOMPARE(actions.lookup(Actions::Video, id("Shift+WheelUp")), id("video.forward"));
         QCOMPARE(actions.lookup(Actions::Video, id("Ctrl+Alt+WheelDown")), id("video.volumeDown"));
         actions.bind(id("play.toggle"), id("Shift+K+WheelDown"));
         actions.hold(Qt::Key_K);
@@ -115,7 +116,7 @@ private slots:
         actions.applyChanges({{id("image.zoomIn"), QStringList{id("+"), id("Shift++"), id("Alt+WheelUp")}}});
         QCOMPARE(actions.inputs(id("image.zoomIn")), (QStringList{id("+"), id("Alt+WheelUp")}));
         // 順番だけの違いは、変えたことにしない
-        actions.applyChanges({{id("image.zoomIn"), QStringList{id("+"), id("Ctrl+WheelUp")}}});
+        actions.applyChanges({{id("image.zoomIn"), QStringList{id("+"), id("Alt+WheelUp"), id("Ctrl+WheelUp")}}});
         QVERIFY(actions.isDefault(id("image.zoomIn")));
         QVERIFY(actions.changes().isEmpty());
     }

@@ -3603,6 +3603,14 @@
         <translation>How much each press of “Faster” or “Slower” changes the speed. From 0.01 to 1. Steps always pass through normal speed (1×).</translation>
     </message>
     <message>
+        <source>最初の割り当ては Shift + ホイールです。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。</source>
+        <translation>Default: Shift + wheel. Seconds can also be entered as 1:30. % is a share of the whole video.</translation>
+    </message>
+    <message>
+        <source>最初の割り当ては Alt + ホイールです。</source>
+        <translation>Default: Alt + wheel.</translation>
+    </message>
+    <message>
         <source>速さを変えても、声の高さを変えない</source>
         <translation>Keep the pitch when the speed changes</translation>
     </message>
@@ -4103,10 +4111,6 @@
         <translation>Skip 1 amount</translation>
     </message>
     <message>
-        <source>最初の割り当ては ← → です。秒は 1:30 の形でも入れられます。% は動画全体に対する割合です。</source>
-        <translation>Assigned to ← → at first. You can also type a time like 1:30. % is a share of the whole video.</translation>
-    </message>
-    <message>
         <source>スキップ 2 の量</source>
         <translation>Skip 2 amount</translation>
     </message>
@@ -4117,10 +4121,6 @@
     <message>
         <source>スキップ 3 の量</source>
         <translation>Skip 3 amount</translation>
-    </message>
-    <message>
-        <source>最初の割り当ては Ctrl + Shift + ホイールです。</source>
-        <translation>Assigned to Ctrl + Shift + wheel at first.</translation>
     </message>
     <message>
         <source>一覧で開いている側（フォルダかプレイリスト）を混ぜて、全部を 1 度ずつ再生します。</source>
