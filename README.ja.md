@@ -44,6 +44,21 @@
 
 ディストリビューションやデスクトップ環境を問わない Linux（X11 / Wayland、x86_64 / aarch64）
 
+## 入れ方
+
+[Releases](https://github.com/orgsonai/lvxtn/releases/latest) から取ってください（特に書いていなければ x86_64）。
+
+| 使っているもの | ファイル | 入れ方 |
+|---|---|---|
+| 最近のディストリビューションならどれでも（Ubuntu 22.04・Debian 12・Fedora 36 以降など） | `LVXTN-*-x86_64.AppImage` | `chmod +x LVXTN-*.AppImage` してから開く |
+| Ubuntu・Debian・Linux Mint | `lvxtn_*_amd64.deb` | `sudo apt install ./lvxtn_*_amd64.deb` |
+| Fedora・openSUSE | `lvxtn-*.x86_64.rpm` | `sudo dnf install ./lvxtn-*.x86_64.rpm`（openSUSE は `sudo zypper install`） |
+| Arch Linux | `lvxtn-*-x86_64.pkg.tar.zst` | `sudo pacman -U lvxtn-*.pkg.tar.zst` |
+| Alpine Linux edge（x86_64・aarch64） | `lvxtn-*-<arch>.apk` | `sudo apk add --allow-untrusted ./lvxtn-*.apk` |
+
+AppImage・`.deb`・`.rpm` には Qt・libmpv・FFmpeg を入れてあります。多くのディストリビューションには、LVXTN に要る版がまだ無いためです。Alpine 用には画像の AI がありません（Alpine に ncnn が無いため）。
+MIDI を鳴らすには、音色も入れてください: `soundfont-fluid`（Arch）、`fluid-soundfont-gm`（Debian・Ubuntu・Fedora）、`soundfont-timgm`（Alpine）。
+
 ## 組み立て
 
 Qt 6.8 以上、libmpv 0.42 以上、FFmpeg（`ffmpeg` と `ffprobe`）、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
@@ -74,6 +89,8 @@ sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
 
 - 動画の AI: Anime4K（MIT）、FSRCNNX（LGPL-3.0-or-later）。`src/shaders/mpv/`
 - 画像の AI: Real-ESRGAN（BSD-3-Clause）、Real-CUGAN（MIT）の学習済みモデル。`src/enhance/models/`
+
+AppImage・`.deb`・`.rpm` には、ほかに Qt（LGPL-3.0）、FFmpeg（GPL-3.0。x264・x265 なども入れて組み立てたもの）、libmpv（GPL-2.0-or-later）、libplacebo（LGPL-2.1）、dav1d（BSD-2-Clause）、ncnn（BSD-3-Clause）、FluidSynth（LGPL-2.1）と、それらが使う Ubuntu 22.04 の部品が入っています。元の版は `packaging/appimage/inside.sh` に書いてあり、この台本がそれぞれのソースを取ってきて組み立てます。
 
 ## ライセンス
 

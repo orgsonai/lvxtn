@@ -44,6 +44,21 @@ You can keep music playing while you flip through photos.
 
 Linux, whatever the distribution or desktop environment (X11 / Wayland, x86_64 / aarch64)
 
+## Install
+
+Download from the [Releases](https://github.com/orgsonai/lvxtn/releases/latest) page (x86_64 unless noted).
+
+| System | File | How |
+|---|---|---|
+| Any recent distribution (Ubuntu 22.04, Debian 12, Fedora 36 or later, and others) | `LVXTN-*-x86_64.AppImage` | `chmod +x LVXTN-*.AppImage` and run it |
+| Ubuntu, Debian, Linux Mint | `lvxtn_*_amd64.deb` | `sudo apt install ./lvxtn_*_amd64.deb` |
+| Fedora, openSUSE | `lvxtn-*.x86_64.rpm` | `sudo dnf install ./lvxtn-*.x86_64.rpm` (openSUSE: `sudo zypper install`) |
+| Arch Linux | `lvxtn-*-x86_64.pkg.tar.zst` | `sudo pacman -U lvxtn-*.pkg.tar.zst` |
+| Alpine Linux edge (x86_64, aarch64) | `lvxtn-*-<arch>.apk` | `sudo apk add --allow-untrusted ./lvxtn-*.apk` |
+
+The AppImage, `.deb` and `.rpm` include Qt, libmpv and FFmpeg, because most distributions do not yet ship the versions LVXTN needs. The Alpine package has no picture AI (ncnn is not packaged for Alpine).
+For MIDI, also install a SoundFont: `soundfont-fluid` (Arch), `fluid-soundfont-gm` (Debian, Ubuntu, Fedora) or `soundfont-timgm` (Alpine).
+
 ## Building
 
 You need Qt 6.8 or later, libmpv 0.42 or later, FFmpeg (`ffmpeg` and `ffprobe`), CMake, Ninja and a C++20 compiler. For example, on Arch Linux:
@@ -74,6 +89,8 @@ sudo pacman -U /tmp/lvxtn-pkg/lvxtn-git-*.pkg.tar.zst
 
 - Video AI: Anime4K (MIT), FSRCNNX (LGPL-3.0-or-later). In `src/shaders/mpv/`
 - Picture AI: trained models from Real-ESRGAN (BSD-3-Clause) and Real-CUGAN (MIT). In `src/enhance/models/`
+
+The AppImage, `.deb` and `.rpm` also contain Qt (LGPL-3.0), FFmpeg (GPL-3.0, built with x264, x265 and others), libmpv (GPL-2.0-or-later), libplacebo (LGPL-2.1), dav1d (BSD-2-Clause), ncnn (BSD-3-Clause), FluidSynth (LGPL-2.1) and the libraries they use from Ubuntu 22.04. The exact upstream versions are listed in `packaging/appimage/inside.sh`, which downloads their source code and builds them.
 
 ## License
 
