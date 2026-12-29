@@ -1,5 +1,7 @@
 #include "Session.h"
 
+#include "Midi.h"
+
 #include "Remote.h"
 
 #include "Book.h"
@@ -109,7 +111,13 @@ Session::Session(QObject *parent, const QString &dataDir)
     connect(&m_photoBatch, &PhotoBatch::changed, this, &Session::convertingChanged);
     connect(&m_lyricMaker, &LyricMaker::opened, this, &Session::queueNext);
 
-    connect(&m_preferences, &Preferences::changed, this, [this](const QString &key) {
+    const auto soundFont = [this] {
+        Midi::setFont(Midi::pickFont(m_preferences.value(QStringLiteral("music.soundfont")).toString(), Midi::fontFiles()));
+    };
+    soundFont();
+    connect(&m_preferences, &Preferences::changed, this, [this, soundFont](const QString &key) {
+        if (key == QLatin1String("music.soundfont"))
+            soundFont();
         if (key == QLatin1String("ai.battery"))
             checkPower();
         if (key == QLatin1String("list.sort"))

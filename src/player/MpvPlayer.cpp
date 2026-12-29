@@ -1,5 +1,8 @@
 #include "MpvPlayer.h"
 
+#include "Midi.h"
+#include "MidiRenderer.h"
+
 #include "Equalizer.h"
 #include "MediaInfo.h"
 #include "MediaKind.h"
@@ -74,6 +77,11 @@ MpvPlayer::MpvPlayer(QObject *parent, bool audioOnly)
     connect(this, &MpvPlayer::waitingChanged, this, [this] {
         if (std::exchange(m_holding, m_waiting) != m_waiting)
             Thumbnailer::hold(m_waiting ? 1 : -1);
+    });
+    connect(&MidiRenderer::instance(), &MidiRenderer::finished, this, &MpvPlayer::midiReady);
+    connect(&MidiRenderer::instance(), &MidiRenderer::progressed, this, [this](const QString &path, int percent) {
+        if (path == m_midiOpen.path)
+            update(m_waitingPercent, percent, &MpvPlayer::waitingChanged);
     });
     m_relinking.setSingleShot(true);
     connect(&m_relinking, &QTimer::timeout, this, &MpvPlayer::relink);
@@ -229,6 +237,24 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
         return;
     }
 
+    // MIDI は、音にし終わってから開く。待つ間、前の曲は止めておく
+    if (Midi::isMidi(path) && !Remote::direct(path)) {
+        const QString file = QFileInfo(path).absoluteFilePath();
+        if (Midi::source(file) == file && QFileInfo(file).isFile()) {
+            m_midiOpen = {file, paused, gain, start};
+            if (m_loaded)
+                setFlag("pause", true);
+            update(m_name, QFileInfo(file).fileName(), &MpvPlayer::nameChanged);
+            setError({});
+            m_waiting = true;
+            m_waitingPercent = 0;
+            emit waitingChanged();
+            MidiRenderer::instance().want(file);
+            return;
+        }
+    }
+    m_midiOpen = {}; // 別のものを開いた
+
     if (Remote::direct(path)) {
         if (std::exchange(m_advancedTo, {}) != path || paused)
             load(path, {}, paused, gain, start);
@@ -260,7 +286,7 @@ void MpvPlayer::openPath(const QString &path, bool paused, double gain, double s
 namespace {
 QByteArray nameFor(const QString &path)
 {
-    return SmbStream::handles(path) ? SmbStream::target(path) : QFile::encodeName(path);
+    return SmbStream::handles(path) ? SmbStream::target(path) : QFile::encodeName(Midi::source(path)); // MIDI は音にしたもの
 }
 } // namespace
 
@@ -314,12 +340,40 @@ void MpvPlayer::load(const QString &target, const QString &discDevice, bool paus
     command({"loadfile", nameFor(target), "replace", "-1", fileOptions(gain, range.start, range.end) + remoteOptions(target)});
 }
 
+void MpvPlayer::midiReady(const QString &path, const QString &reason)
+{
+    if (path == m_midiOpen.path) {
+        const MidiWait wait = std::exchange(m_midiOpen, {});
+        m_waiting = false;
+        emit waitingChanged();
+        if (reason.isEmpty()) {
+            openPath(wait.path, wait.paused, wait.gain, wait.start);
+        } else {
+            setError(reason);
+            emit failed(m_error);
+        }
+    }
+    if (path == m_midiQueue.path) {
+        const MidiWait wait = std::exchange(m_midiQueue, {});
+        if (reason.isEmpty())
+            queuePath(wait.path, wait.gain, wait.start, wait.end);
+    }
+}
+
 void MpvPlayer::queuePath(const QString &path, double gain, double start, double end)
 {
     if (!m_core)
         return;
     if (m_queued)
         command({"playlist-clear"}); // 今のものは残る
+    m_midiQueue = {};
+    if (Midi::isMidi(path) && !Remote::direct(path) && Midi::source(QFileInfo(path).absoluteFilePath()) == QFileInfo(path).absoluteFilePath()) {
+        // 音にし終わったら、続けて鳴らす所へ入れる
+        m_queued = false;
+        m_midiQueue = {QFileInfo(path).absoluteFilePath(), false, gain, start, end};
+        MidiRenderer::instance().want(m_midiQueue.path);
+        return;
+    }
     m_queued = !path.isEmpty();
     m_nextPart = {start, end};
     if (m_queued)
@@ -1277,7 +1331,7 @@ void MpvPlayer::processEvents()
             m_overlapAsked = false;
             refreshEqualizer();
             char *path = mpv_get_property_string(m_core->handle(), "path");
-            m_advancedTo = path ? SmbStream::local(QFile::decodeName(path)) : QString();
+            m_advancedTo = path ? Midi::original(SmbStream::local(QFile::decodeName(path))) : QString();
             m_file = m_advancedTo;
             m_aim = -1;
             setLanding(Landing::Trusted);

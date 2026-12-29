@@ -26,6 +26,7 @@ You can keep music playing while you flip through photos.
 - A screen for adding times to lyrics, from line starts down to each character
 - Song editing: remove unwanted parts while looking at the waveform, and join where the waveforms match. Add fades and volume, and export a copy
 - Pointing at the seek bar shows a small picture of that point. Reducing color banding and how HDR videos are shown can also be chosen
+- MIDI (`.mid`, `.kar` and others), played through FluidSynth with the SoundFont of your choice. Karaoke lyrics inside `.kar` files are shown with the music
 - Equalizer, crossfade, CUE sheets. The audio output (speakers, USB DAC) can be chosen
 - Search songs in added folders by artist, album or title
 - Media keys (MPRIS)
@@ -48,7 +49,7 @@ Linux, whatever the distribution or desktop environment (X11 / Wayland, x86_64 /
 You need Qt 6.8 or later, libmpv 0.42 or later, FFmpeg (`ffmpeg` and `ffprobe`), CMake, Ninja and a C++20 compiler. For example, on Arch Linux:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient fluidsynth soundfont-fluid
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -56,7 +57,7 @@ ctest --test-dir build --output-on-failure
 sudo cmake --install build     # to show it in the menu and in “Open with”
 ```
 
-Saving AI-redrawn videos to files needs FFmpeg built with `libplacebo`. The AI for pictures also needs [ncnn](https://github.com/Tencent/ncnn) with Vulkan (`ncnn` on Arch). Without them, only those features are left out of the build. Without `smbclient`, NAS shares are read through a mounted folder.
+Saving AI-redrawn videos to files needs FFmpeg built with `libplacebo`. The AI for pictures also needs [ncnn](https://github.com/Tencent/ncnn) with Vulkan (`ncnn` on Arch). Without them, only those features are left out of the build. Without `smbclient`, NAS shares are read through a mounted folder. Playing MIDI needs `fluidsynth` and a SoundFont (`soundfont-fluid` on Arch, `fluid-soundfont-gm` on Debian, Ubuntu and Fedora).
 
 ### Arch Linux package
 

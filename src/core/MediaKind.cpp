@@ -36,7 +36,7 @@ MediaKind kindOfName(const QString &fileName)
         "hdr psd xcf qoi pcx ppm pgm pbm pnm cr2 cr3 nef arw dng orf rw2 raf pef srw");
     static const QSet<QString> audio = set(
         "mp3 aac m4a m4b opus ogg oga flac alac wav aif aiff aifc ape wv tta tak wma dsf dff ac3 eac3 dts thd mka "
-        "mpc shn au amr spx mod xm s3m it");
+        "mpc shn au amr spx mod xm s3m it mid midi kar rmi");
     static const QSet<QString> video = set(
         "mp4 m4v mkv webm avi mov qt wmv asf flv f4v mpg mpeg mpe m2v m2ts mts ts vob ogv ogm 3gp 3g2 rm rmvb divx "
         "mxf y4m nut dv");

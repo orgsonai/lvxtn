@@ -1,5 +1,7 @@
 #include "Lyrics.h"
 
+#include <QStringDecoder>
+
 #include <QFileInfo>
 #include <QRegularExpression>
 
@@ -313,4 +315,31 @@ QStringList Lyrics::candidateNames(const QString &musicFileName)
             names << base + QLatin1String(suffix);
     }
     return names;
+}
+
+QByteArray Lyrics::guessEncoding(const QByteArray &bytes)
+{
+    if (const auto marked = QStringConverter::encodingForData(bytes))
+        return QStringConverter::nameForEncoding(*marked);
+    for (const char *name : {"UTF-8", "Shift_JIS", "EUC-JP"}) {
+        QStringDecoder decoder(name);
+        if (!decoder.isValid())
+            continue; // この環境の Qt が知らない文字コード
+        const QString text = decoder(bytes);
+        if (!decoder.hasError() && !text.contains(QChar::ReplacementCharacter))
+            return name;
+    }
+    return {};
+}
+
+QString Lyrics::decode(const QByteArray &bytes, const QByteArray &encoding)
+{
+    const QByteArray name = encoding.isEmpty() ? guessEncoding(bytes) : encoding;
+    QStringDecoder decoder(name.constData());
+    if (name.isEmpty() || !decoder.isValid())
+        return QString::fromLocal8Bit(bytes);
+    QString text = decoder(bytes);
+    if (text.startsWith(QChar::ByteOrderMark))
+        text.remove(0, 1);
+    return text;
 }

@@ -2906,6 +2906,25 @@
     </message>
 </context>
 <context>
+    <name>MidiRenderer</name>
+    <message>
+        <source>MIDI を鳴らす音色（SoundFont）が見つかりません。soundfont-fluid などを入れてください。</source>
+        <translation>Aucun SoundFont pour lire les MIDI n’a été trouvé. Installez soundfont-fluid ou un autre.</translation>
+    </message>
+    <message>
+        <source>MIDI を鳴らすには FluidSynth が要ります。fluidsynth を入れてください。</source>
+        <translation>La lecture des MIDI nécessite FluidSynth. Installez fluidsynth.</translation>
+    </message>
+    <message>
+        <source>この MIDI を音にできませんでした。</source>
+        <translation>Impossible de transformer ce MIDI en son.</translation>
+    </message>
+    <message>
+        <source>ffmpeg が見つかりません。FFmpeg を入れてください。</source>
+        <translation>ffmpeg est introuvable. Installez FFmpeg.</translation>
+    </message>
+</context>
+<context>
     <name>ModeRow</name>
     <message>
         <source>シャッフル</source>
@@ -4021,6 +4040,14 @@
     <message>
         <source>0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。</source>
         <translation>Plus proche de 0, plus fort. Réglable aussi à l’écoute, dans le panneau Son.</translation>
+    </message>
+    <message>
+        <source>MIDI の音色</source>
+        <translation>Instruments MIDI</translation>
+    </message>
+    <message>
+        <source>MIDI を鳴らす時の楽器の音（SoundFont）です。~/.local/share/soundfonts に置いた .sf2・.sf3 も選べます。選べるものは、アプリを開いた時に探します。</source>
+        <translation>Les sons d’instruments (SoundFont) utilisés pour lire les MIDI. Les fichiers .sf2 et .sf3 placés dans ~/.local/share/soundfonts peuvent aussi être choisis. Les choix sont recherchés à l’ouverture de l’application.</translation>
     </message>
     <message>
         <source>書き出せませんでした: %1</source>

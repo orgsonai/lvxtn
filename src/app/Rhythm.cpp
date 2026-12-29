@@ -1,6 +1,10 @@
 #include "Rhythm.h"
 
+#include "Midi.h"
+#include "MidiRenderer.h"
 #include "Remote.h"
+
+#include <QFileInfo>
 
 #include <QProcess>
 #include <QRandomGenerator>
@@ -24,6 +28,12 @@ Rhythm::Rhythm(QObject *parent)
     : QObject(parent)
 {
     m_shots.fill(-1);
+    connect(&MidiRenderer::instance(), &MidiRenderer::finished, this, [this](const QString &path, const QString &reason) {
+        if (path != m_waitMidi || !reason.isEmpty())
+            return;
+        m_song.clear();
+        open(path, m_waitRange.first, m_waitRange.second);
+    });
 }
 
 Rhythm::~Rhythm()
@@ -53,12 +63,20 @@ void Rhythm::open(const QString &path, double start, double end)
     // http の曲は、同じものを 2 度受け取ることになるので読まない
     if (path.isEmpty() || Remote::isAddress(path))
         return;
+    // MIDI は音にしたものを読む。まだ無ければ、できてから
+    const QString sound = Midi::source(path);
+    m_waitMidi.clear();
+    if (Midi::isMidi(path) && sound == path) {
+        m_waitMidi = QFileInfo(path).absoluteFilePath();
+        m_waitRange = {start, end};
+        return;
+    }
     QStringList arguments{QStringLiteral("-v"), QStringLiteral("error"), QStringLiteral("-nostdin")};
     if (start > 0)
         arguments << QStringLiteral("-ss") << QString::number(start, 'f', 3);
     if (end > start)
         arguments << QStringLiteral("-t") << QString::number(end - start, 'f', 3);
-    arguments << QStringLiteral("-i") << QStringLiteral("file:") + path << QStringLiteral("-map") << QStringLiteral("0:a:0")
+    arguments << QStringLiteral("-i") << QStringLiteral("file:") + sound << QStringLiteral("-map") << QStringLiteral("0:a:0")
               << QStringLiteral("-ac") << QStringLiteral("1") << QStringLiteral("-ar") << QString::number(Spectrum::kRate)
               << QStringLiteral("-f") << QStringLiteral("s16le") << QStringLiteral("-");
     m_process = new QProcess(this);

@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 
 #include <functional>
@@ -47,9 +48,13 @@ private:
     };
     void startNext();
     void start(const Task &task);
+    bool prepare(Task &task);
+    void midiReady(const QString &path, const QString &reason);
 
     int m_limit;
     int m_nextId = 1;
     QList<Task> m_waiting;
     QHash<int, QProcess *> m_running;
+    QList<Task> m_parked;  // MIDI を音にし終わるのを待っている
+    QSet<int> m_answering; // 道具を動かさずに答える途中
 };

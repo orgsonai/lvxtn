@@ -76,6 +76,8 @@ private:
 
     Spectrum m_spectrum;
     QString m_song;
+    QString m_waitMidi; // 音にし終わるのを待っている MIDI
+    std::pair<double, double> m_waitRange;
     QProcess *m_process = nullptr;
     Spectrum::Levels m_levels{};
     QVector4D m_pulse;

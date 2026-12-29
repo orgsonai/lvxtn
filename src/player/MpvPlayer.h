@@ -309,6 +309,14 @@ private:
     bool m_queued = false;    // 次のものを渡してある
     bool m_advancing = false; // 次のものへ進んでいる途中
     QString m_advancedTo;     // 進んだ先。openPath で同じものを頼まれたら、読み直さない
+    // MIDI は音にし終わってから開く。その間、頼まれたことを覚えておく
+    struct MidiWait {
+        QString path;
+        bool paused = false;
+        double gain = 0, start = 0, end = 0;
+    };
+    MidiWait m_midiOpen, m_midiQueue;
+    void midiReady(const QString &path, const QString &reason);
     enum class Rest { No, Resting, Waking };
     Rest m_rest = Rest::No; // No でない間は、再生の部品から来る値（空や途中の値）を使わない
     QString m_file;         // 読んであるもの

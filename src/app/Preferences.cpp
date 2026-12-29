@@ -2,8 +2,10 @@
 
 #include "Enhancer.h"
 #include "Languages.h"
+#include "Midi.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -37,6 +39,15 @@ QList<Option> levels()
     QList<Option> list;
     for (int level = -28; level <= -4; ++level)
         list << Option{level, QStringLiteral("%1 dB").arg(level)};
+    return list;
+}
+
+// 見つかった MIDI の音色。先頭は「おまかせ」
+QList<Option> soundFonts()
+{
+    QList<Option> list{{QStringLiteral("auto"), Preferences::tr("おまかせ")}};
+    for (const QString &file : Midi::fontFiles())
+        list << Option{file, QFileInfo(file).fileName()};
     return list;
 }
 
@@ -189,6 +200,9 @@ const QList<Item> &table()
         {"sound.level", Preferences::tr("音楽"), Preferences::tr("ファイルごとの音量の差をなくす"), Preferences::tr("動画にも効きます。ファイルごとに大きさを測り、下の大きさに揃えて鳴らします。元のファイルは変えません。初めてのファイルは、測り終わるまでの少しの間だけ音量が変わります。"), false, {}},
         {"sound.levelAt", Preferences::tr("音楽"), Preferences::tr("揃える大きさ"), Preferences::tr("0 に近いほど大きくなります。「音」の欄では、聴きながら動かせます。"), -16, levels()},
         {"sound.exclusive", Preferences::tr("音楽"), Preferences::tr("ほかのアプリの音と混ぜずに出す"), Preferences::tr("音の出口を、このアプリだけで使います。その間、ほかのアプリの音は鳴りません。曲を重ねる設定は休みます。PulseAudio では効きません。"), false, {}},
+        {"music.soundfont", Preferences::tr("音楽"), Preferences::tr("MIDI の音色"),
+         Preferences::tr("MIDI を鳴らす時の楽器の音（SoundFont）です。~/.local/share/soundfonts に置いた .sf2・.sf3 も選べます。選べるものは、アプリを開いた時に探します。"),
+         QStringLiteral("auto"), soundFonts()},
         {"sound.device", "", "", "", QStringLiteral("auto"), {}}, // 音の出口。名前は libmpv のもの。この PC だけのものなので書き出さない
         {"eq.on", "", "", "", false, {}},
         {"eq.gains", "", "", "", QString(), {}}, // 帯ごとの量。中身は Equalizer が読む

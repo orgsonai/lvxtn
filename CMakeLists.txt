@@ -35,6 +35,7 @@ qt_add_library(lvxtn_core STATIC
     src/core/Lyrics.cpp src/core/Lyrics.h
     src/core/M3u.cpp src/core/M3u.h
     src/core/MediaInfo.cpp src/core/MediaInfo.h
+    src/core/Midi.cpp src/core/Midi.h
     src/core/MediaKind.cpp src/core/MediaKind.h
     src/core/PlaybackPolicy.cpp src/core/PlaybackPolicy.h
     src/core/Power.cpp src/core/Power.h
@@ -67,6 +68,7 @@ qt_add_library(lvxtn_core STATIC
     src/app/PictureCache.cpp src/app/PictureCache.h
     src/app/PlaylistModel.cpp src/app/PlaylistModel.h
     src/app/Languages.cpp src/app/Languages.h
+    src/app/MidiRenderer.cpp src/app/MidiRenderer.h
     src/app/Preferences.cpp src/app/Preferences.h
     src/app/Rhythm.cpp src/app/Rhythm.h
     src/app/SectionBook.cpp src/app/SectionBook.h
@@ -167,7 +169,7 @@ else()
 endif()
 
 enable_testing()
-foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif Folder ImageState Leveler Library Loudness Languages LyricMaker Lyrics Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
+foreach(name Actions Book ColorBook ColorState CubeLut Cue EffectDeck EncodePlan Enhancer Equalizer Exif Folder ImageState Leveler Library Loudness Languages LyricMaker Lyrics Midi Photo PhotoBatch PictureCache PlaybackPolicy Playlist Preferences ReadAhead Relocate Remote Rhythm ScreenProfile SectionBook Sections Session Shuffle SongCut SongDetails SongEditor SongJoin SongJoiner SongLibrary SplitTree Spread Thumbnailer UpscalePlan ViewTransform WatchLog)
     qt_add_executable(tst_${name} tests/tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE lvxtn_core Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})

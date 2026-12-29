@@ -15,6 +15,8 @@ optdepends=('kimageformats: AVIF・HEIC・JPEG XL・RAW・PSD などの画像'
             'gvfs-smb: NAS を開く（GNOME など）'
             'kio-fuse: NAS を開く（KDE）'
             'libdvdcss: 暗号化された DVD'
+            'fluidsynth: MIDI を鳴らす'
+            'soundfont-fluid: MIDI の楽器の音'
             'noto-fonts-cjk: 日本語の書体')
 provides=(lvxtn)
 conflicts=(lvxtn)

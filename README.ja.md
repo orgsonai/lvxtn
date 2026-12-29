@@ -26,6 +26,7 @@
 - 歌詞に時刻を付ける画面。行の頭から、文字ごとまで
 - 曲の編集。波形を見ながらいらない所を消し、波形の合う所でつなぐ。フェードと音量も付けて、別名で書き出す
 - 再生位置の線を指すと、そこの小さな絵が出る。色の縞模様の軽減と、HDR の動画の直し方も選べる
+- MIDI（`.mid`・`.kar` など）。FluidSynth で、選んだ音色（SoundFont）を使って鳴らす。`.kar` の中の歌詞も、カラオケのように流れる
 - イコライザー、クロスフェード、CUE シート。音の出口（スピーカーや USB DAC）を選べる
 - 登録したフォルダの曲を、アーティスト・アルバム・曲名で探す
 - メディアキー（MPRIS）
@@ -48,7 +49,7 @@
 Qt 6.8 以上、libmpv 0.42 以上、FFmpeg（`ffmpeg` と `ffprobe`）、CMake、Ninja、C++20 のコンパイラが要ります。Arch Linux の例:
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-shadertools qt6-tools qt6-wayland mpv ffmpeg smbclient fluidsynth soundfont-fluid
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -56,7 +57,7 @@ ctest --test-dir build --output-on-failure
 sudo cmake --install build         # メニューと「このアプリで開く」に出したい時
 ```
 
-動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。`smbclient` が無い時は、NAS をフォルダ越しに読みます。
+動画を AI で描き直してファイルに残すには、FFmpeg に `libplacebo` が要ります。画像の AI には、Vulkan の使える [ncnn](https://github.com/Tencent/ncnn)（Arch では `ncnn`）も要ります。無ければ、その機能だけを外して組み立てます。`smbclient` が無い時は、NAS をフォルダ越しに読みます。MIDI を鳴らすには `fluidsynth` と音色（Arch では `soundfont-fluid`、Debian・Ubuntu・Fedora では `fluid-soundfont-gm`）が要ります。
 
 ### Arch Linux のパッケージ
 

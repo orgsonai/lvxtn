@@ -37,6 +37,11 @@ struct Lyrics {
     // karaoke を切ると、行の時刻だけを書く
     QString toLrc(bool karaoke = true) const;
 
+    // 文字コードを見分ける（UTF-8・Shift_JIS・EUC-JP の順に試す）。印が付いていればそれ。どれでもなければ空
+    static QByteArray guessEncoding(const QByteArray &bytes);
+    // その文字コードで読む。空なら見分けてから。見分けられなければ、この PC の文字コード
+    static QString decode(const QByteArray &bytes, const QByteArray &encoding = {});
+
     // 音楽ファイルと同じ名前の歌詞を探す時の順番（朝.flac → 朝.lrc, 朝.txt …）
     static QStringList candidateNames(const QString &musicFileName);
 };

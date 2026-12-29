@@ -1,5 +1,7 @@
 #include "SongDetails.h"
 
+#include "Midi.h"
+
 #include "Remote.h"
 
 #include "MediaInfo.h"
@@ -48,17 +50,7 @@ SongDetails::~SongDetails()
 
 QString SongDetails::decode(const QByteArray &bytes)
 {
-    if (const auto marked = QStringConverter::encodingForData(bytes))
-        return QStringDecoder(*marked)(bytes);
-    for (const char *name : {"UTF-8", "Shift_JIS", "EUC-JP"}) {
-        QStringDecoder decoder(name);
-        if (!decoder.isValid())
-            continue; // この環境の Qt が知らない文字コード
-        const QString text = decoder(bytes);
-        if (!decoder.hasError() && !text.contains(QChar::ReplacementCharacter))
-            return text;
-    }
-    return QString::fromLocal8Bit(bytes);
+    return Lyrics::decode(bytes);
 }
 
 void SongDetails::open(const QString &path, bool part)
@@ -108,7 +100,7 @@ void SongDetails::readInside()
         setCover({});
         return;
     }
-    run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(m_path), [this](bool, const QByteArray &json) {
+    const auto took = [this](bool, const QByteArray &json) {
         if (m_lyrics.lines.isEmpty() && !m_part) {
             const QString inside = MediaInfo::parseLyrics(json);
             if (!inside.isEmpty())
@@ -124,7 +116,11 @@ void SongDetails::readInside()
             readCover();
         else
             setCover(m_folderCover);
-    });
+    };
+    if (Midi::isMidi(m_path))
+        took(true, Midi::probe(m_path)); // FFmpeg は MIDI を読めない。中身を直接読む
+    else
+        run(QStringLiteral("ffprobe"), MediaInfo::probeArguments(m_path), took);
 }
 
 void SongDetails::readCover()
