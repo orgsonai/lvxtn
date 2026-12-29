@@ -122,7 +122,8 @@ cmake --build "$W/build" > /dev/null
 # root では、ゴミ箱へ移すなど、ふつうの使い方と違う所がある。一般の利用者で動かす
 # 一時ファイルはホームの下に作る（Docker の /tmp は、ゴミ箱から見てホームと別の場所になる）
 id tester > /dev/null 2>&1 || useradd -m tester
-mkdir -p /home/tester/tmp && chown tester /home/tester/tmp
+# 新しく作った利用者には ~/.local/share が無く、Qt がゴミ箱を作れない（ふつうの PC にはある）
+mkdir -p /home/tester/tmp /home/tester/.local/share && chown -R tester /home/tester
 chown -R tester "$W/build"
 (cd "$W/build" && runuser -u tester -- env PATH="$PATH" LD_LIBRARY_PATH="$LD_LIBRARY_PATH" TMPDIR=/home/tester/tmp LANG=ja_JP.UTF-8 QT_QPA_PLATFORM=offscreen \
     ctest --output-on-failure -j8 > "$W/test.log" 2>&1) \
