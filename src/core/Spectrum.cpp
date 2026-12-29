@@ -48,6 +48,10 @@ void Spectrum::clear()
     m_rest.clear();
     m_frames.clear();
     m_wave.clear();
+    m_flux.clear();
+    m_fluxSum = {0};
+    m_loudSum = {0};
+    m_scale = {};
     m_sum = m_summed = 0;
 }
 
@@ -101,6 +105,82 @@ void Spectrum::measure()
         const float loud = 20 * std::log10(most / (kWindow / 4) + 1e-6f) + float(band) * 1.6f;
         m_frames += char(uchar(std::clamp((loud + 66) / 66, 0.f, 1.f) * 255));
     }
+    // 0.04 秒前より強くなった分（音の出だし）と、全体の大きさ
+    const qsizetype frame = m_frames.size() / kBands - 1;
+    float flux = 0, loud = 0;
+    for (int band = 0; band < kBands; ++band) {
+        const float now = float(uchar(m_frames[frame * kBands + band])) / 255;
+        const float before = frame >= 2 ? float(uchar(m_frames[(frame - 2) * kBands + band])) / 255 : now;
+        flux += std::max(0.f, now - before) * (band < 4 ? 1.6f : 1.f);
+        loud += now;
+    }
+    m_flux += flux / kBands;
+    m_fluxSum += m_fluxSum.constLast() + double(flux / kBands);
+    m_loudSum += m_loudSum.constLast() + double(loud / kBands);
+}
+
+void Spectrum::section(qsizetype frame, float &flux, float &loud) const
+{
+    const qsizetype count = m_flux.size();
+    const qsizetype half = qsizetype(0.6 / kStepSeconds);
+    const qsizetype from = std::clamp(frame - half, qsizetype(0), count), to = std::clamp(frame + half, qsizetype(0), count);
+    const double n = double(std::max(qsizetype(1), to - from));
+    flux = float((m_fluxSum[to] - m_fluxSum[from]) / n);
+    loud = float((m_loudSum[to] - m_loudSum[from]) / n);
+}
+
+const Spectrum::Scale &Spectrum::scale() const
+{
+    // 調べ終えた所が 2 秒ほど増えるたびに、求め直す
+    if (m_scale.length >= 0 && length() - m_scale.length < 2 && length() > 0)
+        return m_scale;
+    m_scale.length = length();
+    std::vector<float> fluxes, louds;
+    const qsizetype count = m_flux.size();
+    for (qsizetype frame = 0; frame < count; frame += qsizetype(0.25 / kStepSeconds)) {
+        float flux, loud;
+        section(frame, flux, loud);
+        fluxes.push_back(flux);
+        louds.push_back(loud);
+    }
+    std::vector<float> each(m_flux.cbegin(), m_flux.cend());
+    const auto part = [](std::vector<float> &values, double share) {
+        if (values.empty())
+            return 0.f;
+        const auto at = values.begin() + std::ptrdiff_t(share * double(values.size() - 1));
+        std::nth_element(values.begin(), at, values.end());
+        return *at;
+    };
+    m_scale.fluxLow = part(fluxes, 0.1);
+    m_scale.fluxHigh = part(fluxes, 0.9);
+    m_scale.loudLow = part(louds, 0.1);
+    m_scale.loudHigh = part(louds, 0.9);
+    m_scale.strong = part(each, 0.95);
+    return m_scale;
+}
+
+float Spectrum::lively(double seconds) const
+{
+    const qsizetype count = m_flux.size();
+    if (count == 0)
+        return 0;
+    const Scale &s = scale();
+    float flux, loud;
+    section(std::clamp(qsizetype(seconds / kStepSeconds), qsizetype(0), count - 1), flux, loud);
+    if (s.loudHigh <= 0.02f)
+        return 0; // 無音
+    // 曲じゅう同じような所は、差を大きく見せない（幅に下限を付ける）
+    const float busy = std::clamp((flux - s.fluxLow) / std::max(s.fluxHigh - s.fluxLow, 0.004f), 0.f, 1.f);
+    const float big = std::clamp((loud - s.loudLow) / std::max(s.loudHigh - s.loudLow, 0.06f), 0.f, 1.f);
+    return 0.6f * busy + 0.4f * big;
+}
+
+float Spectrum::kick(double seconds) const
+{
+    const qsizetype frame = qsizetype(seconds / kStepSeconds);
+    if (frame < 0 || frame >= m_flux.size())
+        return 0;
+    return std::min(1.5f, m_flux[frame] / std::max(scale().strong, 0.01f));
 }
 
 Spectrum::Levels Spectrum::at(double seconds) const

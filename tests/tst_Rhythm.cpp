@@ -22,6 +22,48 @@ QByteArray tone(double frequency, double seconds, double loud = 0.5)
     return samples;
 }
 
+// 静かな前奏（0〜10 秒）、太鼓がまばらな所（〜20）、太鼓が細かく鳴る大きな所（〜30）、静かな後奏（〜40）
+QByteArray sections()
+{
+    const int count = Spectrum::kRate * 40;
+    QByteArray sound(count * 2, 0);
+    auto *samples = reinterpret_cast<qint16 *>(sound.data());
+    quint32 seed = 7;
+    for (int i = 0; i < count; ++i) {
+        const double t = double(i) / Spectrum::kRate;
+        seed = seed * 1664525u + 1013904223u;
+        const double noise = double(seed >> 8) / double(1 << 24) * 2 - 1;
+        double v = 0.06 * (std::sin(2 * M_PI * 220 * t) + std::sin(2 * M_PI * 277 * t) + std::sin(2 * M_PI * 330 * t));
+        const auto hit = [&](double every, double offset) { return std::fmod(t - offset + 100 * every, every); };
+        if (t >= 10 && t < 20)
+            v += 0.5 * std::exp(-hit(1.0, 0) * 20) * std::sin(2 * M_PI * 70 * hit(1.0, 0));
+        if (t >= 20 && t < 30) {
+            v *= 2;
+            v += 0.6 * std::exp(-hit(0.25, 0) * 22) * std::sin(2 * M_PI * 70 * hit(0.25, 0));
+            v += 0.35 * std::exp(-hit(0.5, 0.25) * 18) * noise;
+            v += 0.12 * std::exp(-hit(0.125, 0) * 60) * noise;
+        }
+        samples[i] = qToLittleEndian(qint16(std::clamp(v, -1.0, 1.0) * 26000));
+    }
+    return sound;
+}
+
+QByteArray wavFile(const QByteArray &sound)
+{
+    QByteArray head("RIFF");
+    const auto number = [&](auto value) {
+        value = qToLittleEndian(value);
+        head.append(reinterpret_cast<const char *>(&value), sizeof value);
+    };
+    number(quint32(36 + sound.size()));
+    head += "WAVEfmt ";
+    number(quint32(16)); number(quint16(1)); number(quint16(1));
+    number(quint32(Spectrum::kRate)); number(quint32(Spectrum::kRate * 2)); number(quint16(2)); number(quint16(16));
+    head += "data";
+    number(quint32(sound.size()));
+    return head + sound;
+}
+
 qsizetype loudest(const Spectrum::Levels &levels)
 {
     return std::max_element(levels.cbegin(), levels.cend()) - levels.cbegin();
@@ -72,6 +114,63 @@ private slots:
         Spectrum quiet;
         quiet.feed(QByteArray(Spectrum::kRate * 12 * 2, 0));
         QCOMPARE(quiet.tempo(6), 0.0);
+    }
+
+    // 盛り上がりは、同じ曲の中で比べる。静かな所が続いても、静かなまま
+    void livelinessFollowsTheSection()
+    {
+        Spectrum spectrum;
+        spectrum.feed(sections());
+        const auto at = [&](double from, double to) {
+            float sum = 0;
+            int n = 0;
+            for (double t = from; t < to; t += 0.25, ++n)
+                sum += spectrum.lively(t);
+            return sum / float(n);
+        };
+        const float intro = at(2, 8), verse = at(12, 18), chorus = at(22, 28), outro = at(32, 39);
+        qInfo() << "盛り上がり" << intro << verse << chorus << outro << spectrum.lively(21) << spectrum.lively(31.5);
+        QVERIFY2(intro < 0.15f && outro < 0.15f, qPrintable(QStringLiteral("%1 %2").arg(intro).arg(outro)));
+        QVERIFY2(chorus > 0.85f, qPrintable(QString::number(chorus)));
+        QVERIFY2(verse > intro + 0.1f && verse < chorus - 0.2f, qPrintable(QString::number(verse)));
+        // 場面が変わったら、すぐ変わる。変わる前には変わらない
+        QVERIFY(spectrum.lively(20.6) > 0.8f && spectrum.lively(19.2) < 0.3f);
+        QVERIFY(spectrum.lively(30.6) < 0.2f && spectrum.lively(29.4) > 0.8f);
+        // 太鼓を打った所で跳ねる
+        QVERIFY(spectrum.kick(22.0) > 0.5f || spectrum.kick(22.02) > 0.5f || spectrum.kick(22.04) > 0.5f);
+        QVERIFY(spectrum.kick(5) < 0.2f);
+        Spectrum quiet;
+        quiet.feed(QByteArray(Spectrum::kRate * 4 * 2, 0));
+        QCOMPARE(quiet.lively(2), 0.f);
+    }
+
+    // 星の中を進む速さは、にぎやかな所で速く、静かな所で遅い
+    void starsSpeedFollowsTheSection()
+    {
+        QTemporaryDir dir;
+        QFile file(dir.filePath(QStringLiteral("場面.wav")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(wavFile(sections()));
+        file.close();
+        Rhythm rhythm;
+        QSignalSpy read(&rhythm, &Rhythm::read);
+        rhythm.open(file.fileName());
+        if (!read.wait(8000))
+            QSKIP("ffmpeg が無い");
+        const auto travel = [&](double from, double to) {
+            for (double t = from - 2; t < from; t += 1.0 / 60)
+                rhythm.advance(1.0 / 60, t, true); // 速さを落ち着かせる
+            const double start = rhythm.ride();
+            for (double t = from; t < to; t += 1.0 / 60)
+                rhythm.advance(1.0 / 60, t, true);
+            return (rhythm.ride() - start) / (to - from);
+        };
+        const double intro = travel(4, 8), verse = travel(14, 18), chorus = travel(24, 28), outro = travel(34, 38);
+        const QString told = QStringLiteral("%1 %2 %3 %4").arg(intro).arg(verse).arg(chorus).arg(outro);
+        qInfo() << "進む速さ" << told;
+        QVERIFY2(chorus > intro * 4 && chorus > outro * 4 && chorus < intro * 10, qPrintable(told));
+        QVERIFY2(verse > intro * 1.3 && chorus > verse * 1.5, qPrintable(told));
+        QVERIFY2(intro > 0.1, qPrintable(told)); // 静かでも止まらない
     }
 
     void readsASongAndFollowsThePosition()
