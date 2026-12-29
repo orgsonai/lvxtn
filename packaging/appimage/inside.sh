@@ -15,6 +15,7 @@ PLACEBO=v7.387.0
 NCNN=20261020
 VULKAN_HEADERS=vulkan-sdk-1.4.370.0
 NV_HEADERS=n12.2.72.0
+DAV1D=1.6.0 # Ubuntu 22.04 のもの（0.9）は、FFmpeg 9 には古い
 
 step() { echo; echo "=== $* ==="; }
 done_mark() { touch "$D/.$1"; }
@@ -26,7 +27,7 @@ apt-get install -y -qq --no-install-recommends build-essential git curl ca-certi
     python3-pip python3-jinja2 python3-markupsafe \
     libass-dev libdvdnav-dev libdvdread-dev libva-dev libvdpau-dev libdrm-dev libegl-dev libgl-dev libgles-dev \
     libx11-dev libxext-dev libxrandr-dev libxpresent-dev libxss-dev libxkbcommon-dev libpulse-dev libasound2-dev \
-    libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libdav1d-dev libvpx-dev \
+    libx264-dev libx265-dev libsvtav1enc-dev libopus-dev libmp3lame-dev libvorbis-dev libvpx-dev \
     glslang-dev glslang-tools libvulkan-dev zlib1g-dev libzstd-dev libfontconfig1-dev libfreetype-dev \
     libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
     libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0 libxcb-sync1 libxcb-shm0 libxcb-util1 \
@@ -66,6 +67,15 @@ if ! built placebo; then
     done_mark placebo
 fi
 
+if ! built dav1d; then
+    step "dav1d $DAV1D"
+    rm -rf "$S/dav1d"
+    git clone -q --depth 1 -b "$DAV1D" https://code.videolan.org/videolan/dav1d.git "$S/dav1d"
+    meson setup "$S/dav1d/build" "$S/dav1d" --prefix="$D" --libdir=lib --buildtype=release -Denable_tools=false -Denable_tests=false > /dev/null
+    ninja -C "$S/dav1d/build" install > /dev/null
+    done_mark dav1d
+fi
+
 if ! built ffmpeg; then
     step "FFmpeg $FFMPEG"
     rm -rf "$S/ffmpeg"
@@ -74,8 +84,9 @@ if ! built ffmpeg; then
         --enable-gpl --enable-version3 --extra-cflags="-I$D/include" --extra-ldflags="-L$D/lib" \
         --enable-libx264 --enable-libx265 --enable-libsvtav1 --enable-libopus --enable-libmp3lame --enable-libvorbis \
         --enable-libdav1d --enable-libvpx --enable-libass --enable-libfreetype --enable-libplacebo --enable-vulkan \
-        --enable-vaapi --enable-vdpau --enable-libdrm --enable-ffnvcodec --enable-nvenc --enable-nvdec > /dev/null \
-        && make -j"$J" > /dev/null && make install > /dev/null)
+        --enable-vaapi --enable-vdpau --enable-libdrm --enable-ffnvcodec --enable-nvenc --enable-nvdec > "$W/ffmpeg.log" 2>&1 \
+        && make -j"$J" >> "$W/ffmpeg.log" 2>&1 && make install >> "$W/ffmpeg.log" 2>&1) \
+        || { tail -20 "$S/ffmpeg/ffbuild/config.log"; tail -20 "$W/ffmpeg.log"; exit 1; }
     done_mark ffmpeg
 fi
 
