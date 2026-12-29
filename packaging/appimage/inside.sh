@@ -165,5 +165,70 @@ extra=()
     -i "$W/AppDir/usr/share/icons/hicolor/scalable/apps/com.zerotoship.lvxtn.svg" \
     --custom-apprun "$W/AppRun" --plugin qt --output appimage > "$W/linuxdeploy.log" 2>&1 || { tail -30 "$W/linuxdeploy.log"; exit 1; }
 mv "$W"/LVXTN*.AppImage "$W/out/"
+
+step ".deb と .rpm（AppImage と同じ中身を /opt/lvxtn に入れる）"
+# 各ディストリビューションの Qt と libmpv は LVXTN には古いので、中に入れたまま配る。
+# 使う人の PC に求めるのは、AppImage の決まりで中に入れなかった、画面と音の基本の部品だけ
+apt-get install -y -qq --no-install-recommends rpm > /dev/null
+R=$W/pkgroot
+rm -rf "$R"
+mkdir -p "$R/opt" "$R/usr/bin" "$R/usr/share/doc/lvxtn"
+cp -a "$W/AppDir" "$R/opt/lvxtn"
+ln -s ../../opt/lvxtn/AppRun "$R/usr/bin/lvxtn"
+cp -a "$W/AppDir/usr/share/applications" "$W/AppDir/usr/share/icons" "$W/AppDir/usr/share/metainfo" "$R/usr/share/"
+cp "$W/src/LICENSE" "$R/usr/share/doc/lvxtn/copyright"
+# 中のものが PC から借りる部品（中に無いもの）を、実際に調べる
+needs=$(find "$R/opt/lvxtn" -type f \( -name '*.so*' -o -perm -u+x \) -exec sh -c 'file -b "$1" | grep -q ELF && LD_LIBRARY_PATH="'"$R"'/opt/lvxtn/usr/lib" ldd "$1" 2>/dev/null' _ {} \; \
+    | awk '$3 ~ /^\/(usr\/)?lib/ {print $3}' | sort -u)
+sonames=$(for lib in $needs; do basename "$lib"; done | sort -u)
+debs=$(for lib in $needs; do dpkg -S "$lib" 2>/dev/null | cut -d: -f1; done | sort -u | grep -v '^libc6$' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+echo "PC から借りる部品: $(echo $sonames)"
+mkdir -p "$R/DEBIAN"
+cat > "$R/DEBIAN/control" <<CONTROL
+Package: lvxtn
+Version: $VERSION-1
+Architecture: amd64
+Maintainer: Zero to Ship <270548806+orgsonai@users.noreply.github.com>
+Depends: libc6 (>= 2.35), $debs
+Recommends: fluid-soundfont-gm, fonts-noto-cjk
+Section: video
+Priority: optional
+Homepage: https://github.com/orgsonai/lvxtn
+Description: Open videos, music and pictures in one window
+ LVXTN opens videos, DVD menus, music and pictures in the same list and tabs.
+ Qt, libmpv and FFmpeg are included under /opt/lvxtn.
+CONTROL
+dpkg-deb --root-owner-group --build "$R" "$W/out/lvxtn_${VERSION}-1_amd64.deb" > /dev/null
+rm -rf "$R/DEBIAN"
+requires=$(for name in $sonames; do printf 'Requires: %s()(64bit)\n' "$name"; done | grep -v 'libc.so\|libm.so\|libdl.so\|libpthread.so\|librt.so\|ld-linux')
+mkdir -p "$W/rpm/SPECS"
+cat > "$W/rpm/SPECS/lvxtn.spec" <<SPEC
+Name: lvxtn
+Version: $VERSION
+Release: 1
+Summary: Open videos, music and pictures in one window
+License: GPL-3.0-or-later AND LGPL-3.0-or-later AND MIT AND BSD-3-Clause
+URL: https://github.com/orgsonai/lvxtn
+AutoReqProv: no
+$requires
+Recommends: fluid-soundfont-gm
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global _build_id_links none
+%description
+LVXTN opens videos, DVD menus, music and pictures in the same list and tabs.
+Qt, libmpv and FFmpeg are included under /opt/lvxtn.
+%install
+cp -a $R/. %{buildroot}/
+%files
+/opt/lvxtn
+/usr/bin/lvxtn
+/usr/share/applications/com.zerotoship.lvxtn.desktop
+/usr/share/icons/hicolor/scalable/apps/com.zerotoship.lvxtn.svg
+/usr/share/metainfo/com.zerotoship.lvxtn.metainfo.xml
+%license /usr/share/doc/lvxtn/copyright
+SPEC
+rpmbuild --quiet -bb --define "_topdir $W/rpm" "$W/rpm/SPECS/lvxtn.spec"
+cp "$W"/rpm/RPMS/x86_64/lvxtn-*.rpm "$W/out/"
 chown -R "${HOST_UID:-0}:${HOST_GID:-0}" "$W"
 ls -la "$W/out"
