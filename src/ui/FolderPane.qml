@@ -28,6 +28,39 @@ Rectangle {
     }
     signal picked(bool listing) // プレイリストへ切り替えたい
 
+    // 選んでいるもの（12-31 ユーザー指定）。クリックで開いたもの 1 つ、Ctrl+クリックで 1 つずつ足し引き、
+    // Shift+クリックで範囲。開いたものが替わると、選ぶのもそれに付いて行く
+    property var chosen: ({}) // 場所 → { kind, url }
+    property string anchor: "" // Shift+クリックの起点
+    readonly property int chosenCount: Object.keys(chosen).length
+    function choose(path: string, kind: string, url: url, how: int) {
+        const next = how & Qt.ControlModifier ? Object.assign({}, chosen) : {}
+        if (how & Qt.ShiftModifier && anchor !== "" && list.find(anchor) >= 0) {
+            const from = list.find(anchor)
+            const to = list.find(path)
+            for (let i = Math.min(from, to); i <= Math.max(from, to); ++i) {
+                const item = list.entryAt(i)
+                next[item.path] = { kind: item.kind, url: item.url }
+            }
+        } else {
+            if (how & Qt.ControlModifier && next[path] !== undefined)
+                delete next[path]
+            else
+                next[path] = { kind: kind, url: url }
+            anchor = path
+        }
+        chosen = next
+    }
+    function chooseOnly(path: string, kind: string, url: url) {
+        if (chosen[path] === undefined)
+            choose(path, kind, url, 0)
+    }
+    function chosenPaths(): var { return Object.keys(chosen) }
+    // プレイリストに入るもの（動画・曲・フォルダ・プレイリスト）だけ
+    function chosenSongs(): var {
+        return Object.keys(chosen).filter(p => ["audio", "video", "folder", "playlist"].includes(chosen[p].kind))
+    }
+
     implicitWidth: 280
     color: Theme.surface
 
@@ -181,6 +214,10 @@ Rectangle {
             property bool moved: true // 移った後、まだ場所を決めていない
             property string seen: "" // 最後に場所を合わせたファイル
             function pathAt(row: int): string { return model.data(model.index(row, 0), Qt.UserRole + 2) ?? "" }
+            function entryAt(row: int): var { // FolderModel の Role の順（path・url・kind）
+                const at = model.index(row, 0)
+                return { path: model.data(at, Qt.UserRole + 2), url: model.data(at, Qt.UserRole + 3), kind: model.data(at, Qt.UserRole + 4) }
+            }
             function find(path: string): int {
                 for (let i = 0; i < count; ++i) {
                     if (pathAt(i) === path)
@@ -221,7 +258,18 @@ Rectangle {
                     seen = file
                     showCurrent()
                 }
+                // 開いたものが替わったら、選ぶのもそれにする
+                if (file !== followed) {
+                    followed = file
+                    const row = find(file)
+                    if (row >= 0) {
+                        const item = entryAt(row)
+                        pane.chosen = { [item.path]: { kind: item.kind, url: item.url } }
+                        pane.anchor = item.path
+                    }
+                }
             }
+            property string followed: ""
             Connections {
                 target: pane.session
                 function onStageChanged() { Qt.callLater(list.settle) }
@@ -235,6 +283,8 @@ Rectangle {
                     list.cameFrom = list.here
                     list.here = pane.session.folder.path
                     list.moved = true
+                    pane.chosen = {}
+                    pane.anchor = ""
                     Qt.callLater(list.settle)
                 }
                 function onModelReset() {
@@ -254,7 +304,7 @@ Rectangle {
                 required property string where
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
-                readonly property bool here: path === pane.session.path
+                readonly property bool here: pane.chosen[path] !== undefined // 選んでいる
                 // 絵の無いもの（フォルダ・曲・絵を作れなかったもの）は、絵だけの時も名前で見分ける
                 readonly property bool named: !pane.pictures || small.status === Image.Null || small.status === Image.Error
 
@@ -273,7 +323,7 @@ Rectangle {
                 Drag.active: carry.active
                 Drag.dragType: Drag.Automatic
                 Drag.supportedActions: Qt.CopyAction
-                Drag.mimeData: { "text/uri-list": String(row.url) + "\r\n" }
+                Drag.mimeData: { "text/uri-list": (row.here ? pane.chosenPaths().map(p => String(pane.chosen[p].url)) : [String(row.url)]).join("\r\n") + "\r\n" }
                 DragHandler {
                     id: carry
                     target: null
@@ -293,13 +343,25 @@ Rectangle {
                     else
                         pane.done()
                 }
+                // 押すと開く。Ctrl で 1 つずつ、Shift で範囲を選ぶ。中クリックは、いつも新しいタブで開く
                 TapHandler {
                     acceptedModifiers: Qt.NoModifier
-                    onTapped: row.openIn(row.fresh)
+                    onTapped: {
+                        pane.choose(row.path, row.kind, row.url, Qt.NoModifier)
+                        row.openIn(row.fresh)
+                    }
                 }
                 TapHandler {
                     acceptedModifiers: Qt.ControlModifier
-                    onTapped: row.openIn(!row.fresh)
+                    onTapped: pane.choose(row.path, row.kind, row.url, Qt.ControlModifier)
+                }
+                TapHandler {
+                    acceptedModifiers: Qt.ShiftModifier
+                    onTapped: pane.choose(row.path, row.kind, row.url, Qt.ShiftModifier)
+                }
+                TapHandler {
+                    acceptedModifiers: Qt.ControlModifier | Qt.ShiftModifier
+                    onTapped: pane.choose(row.path, row.kind, row.url, Qt.ControlModifier | Qt.ShiftModifier)
                 }
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
@@ -307,7 +369,10 @@ Rectangle {
                 }
                 TapHandler {
                     acceptedButtons: Qt.RightButton
-                    onTapped: rowMenu.showFor(row.path, row.kind)
+                    onTapped: {
+                        pane.chooseOnly(row.path, row.kind, row.url) // 選んでいないものを押したら、それだけにする
+                        rowMenu.showFor(row.path, row.kind)
+                    }
                 }
 
                 Image {
@@ -421,22 +486,28 @@ Rectangle {
         property string path: ""
         property bool addable: false
 
+        property var paths: [] // 選んでいるもの全部
         function showFor(path, kind) {
             rowMenu.path = path
-            addable = kind === "audio" || kind === "video" || kind === "folder" || kind === "playlist"
-            addMenu.paths = [path]
+            paths = pane.chosenPaths()
+            const songs = pane.chosenSongs()
+            addable = songs.length > 0
+            addMenu.paths = songs
             addMenu.lists = pane.session.playlists().filter(l => l.path !== path)
             popup()
         }
 
         MenuItem {
-            text: qsTr("新しいタブで開く")
-            onTriggered: pane.session.open(rowMenu.path, true)
+            text: rowMenu.paths.length > 1 ? qsTr("%1 個を新しいタブで開く").arg(rowMenu.paths.length) : qsTr("新しいタブで開く")
+            onTriggered: {
+                for (const path of rowMenu.paths)
+                    pane.session.open(path, true)
+            }
         }
         MenuItem {
             text: qsTr("今のプレイリストに足す")
             enabled: rowMenu.addable
-            onTriggered: pane.session.addToList([rowMenu.path])
+            onTriggered: pane.session.addToList(addMenu.paths)
         }
         AddToListMenu {
             id: addMenu

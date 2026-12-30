@@ -567,6 +567,18 @@ ApplicationWindow {
 
     // 今見ている動画か、鳴っている曲を、今のプレイリストの後ろに足す
     function addNow() {
+        // 一覧で、開いているもの以外を選んでいれば、選んだものを全部足す
+        const chosen = pane.visible ? pane.chosenPaths() : []
+        if (chosen.length > 1 || (chosen.length === 1 && chosen[0] !== core.path)) {
+            const songs = pane.chosenSongs()
+            if (songs.length === 0) {
+                flash.show(qsTr("画像はプレイリストに入りません"))
+                return
+            }
+            core.addToList(songs)
+            flash.show(songs.length > 1 ? qsTr("今のプレイリストに %1 個足しました").arg(songs.length) : qsTr("今のプレイリストに足しました"))
+            return
+        }
         const path = core.kind === "video" || core.kind === "other" ? core.path
                    : core.hasMusic ? core.musicPath : ""
         if (path === "") {

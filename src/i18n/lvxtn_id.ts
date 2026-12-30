@@ -2309,6 +2309,10 @@
         <translation>Buka di tab baru</translation>
     </message>
     <message>
+        <source>%1 個を新しいタブで開く</source>
+        <translation>Buka %1 item di tab baru</translation>
+    </message>
+    <message>
         <source>今のプレイリストに足す</source>
         <translation>Tambahkan ke daftar putar saat ini</translation>
     </message>
@@ -2731,6 +2735,10 @@
     <message>
         <source>今のプレイリストに足しました</source>
         <translation>Ditambahkan ke daftar putar saat ini</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに %1 個足しました</source>
+        <translation>%1 item ditambahkan ke daftar putar saat ini</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>

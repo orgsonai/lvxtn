@@ -2309,6 +2309,10 @@
         <translation>Ouvrir dans un nouvel onglet</translation>
     </message>
     <message>
+        <source>%1 個を新しいタブで開く</source>
+        <translation>Ouvrir %1 éléments dans de nouveaux onglets</translation>
+    </message>
+    <message>
         <source>今のプレイリストに足す</source>
         <translation>Ajouter à la playlist actuelle</translation>
     </message>
@@ -2731,6 +2735,10 @@
     <message>
         <source>今のプレイリストに足しました</source>
         <translation>Ajouté à la playlist actuelle</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに %1 個足しました</source>
+        <translation>%1 éléments ajoutés à la playlist actuelle</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>

@@ -2309,6 +2309,10 @@
         <translation>Открыть в новой вкладке</translation>
     </message>
     <message>
+        <source>%1 個を新しいタブで開く</source>
+        <translation>Открыть в новых вкладках: %1</translation>
+    </message>
+    <message>
         <source>今のプレイリストに足す</source>
         <translation>Добавить в текущий плейлист</translation>
     </message>
@@ -2731,6 +2735,10 @@
     <message>
         <source>今のプレイリストに足しました</source>
         <translation>Добавлено в текущий плейлист</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに %1 個足しました</source>
+        <translation>Добавлено в текущий плейлист: %1</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>

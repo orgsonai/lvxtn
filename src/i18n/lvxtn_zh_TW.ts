@@ -2309,6 +2309,10 @@
         <translation>在新分頁中開啟</translation>
     </message>
     <message>
+        <source>%1 個を新しいタブで開く</source>
+        <translation>在新分頁中開啟 %1 項</translation>
+    </message>
+    <message>
         <source>今のプレイリストに足す</source>
         <translation>加入當前播放清單</translation>
     </message>
@@ -2731,6 +2735,10 @@
     <message>
         <source>今のプレイリストに足しました</source>
         <translation>已加入當前播放清單</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに %1 個足しました</source>
+        <translation>已向當前播放清單加入 %1 項</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
