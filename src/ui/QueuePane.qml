@@ -439,6 +439,13 @@ Rectangle {
             enabled: !songMenu.missing
             onTriggered: pane.session.open(songMenu.path, true)
         }
+        MenuItem {
+            text: qsTr("今のプレイリストに足す")
+            visible: !pane.basic // 今のプレイリストを出している時は、そこにある
+            height: visible ? implicitHeight : 0
+            enabled: !songMenu.missing
+            onTriggered: pane.session.addToList([songMenu.path])
+        }
         AddToListMenu {
             id: songAdd
             session: pane.session

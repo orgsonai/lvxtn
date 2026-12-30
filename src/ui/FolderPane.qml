@@ -433,6 +433,11 @@ Rectangle {
             text: qsTr("新しいタブで開く")
             onTriggered: pane.session.open(rowMenu.path, true)
         }
+        MenuItem {
+            text: qsTr("今のプレイリストに足す")
+            enabled: rowMenu.addable
+            onTriggered: pane.session.addToList([rowMenu.path])
+        }
         AddToListMenu {
             id: addMenu
             session: pane.session

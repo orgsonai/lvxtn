@@ -453,6 +453,11 @@ Rectangle {
             enabled: !rowMenu.missing
             onTriggered: view.session.open(rowMenu.path, true)
         }
+        MenuItem {
+            text: qsTr("今のプレイリストに足す")
+            enabled: !rowMenu.missing
+            onTriggered: view.session.addToList([rowMenu.path])
+        }
         AddToListMenu {
             id: addMenu
             session: view.session

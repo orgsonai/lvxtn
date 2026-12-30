@@ -304,6 +304,10 @@
         <translation>새 재생목록</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>지금 동영상이나 곡을 현재 재생목록에 추가</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>재생목록 한꺼번에 변환</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>새 탭에서 열기</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>현재 재생목록에 추가</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>들어 있는 폴더 열기</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>이 곡들로 재생목록 만들기</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>현재 재생목록에 추가</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>이퀄라이저: 끔</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>이미지는 재생목록에 넣을 수 없습니다</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>동영상이나 곡을 열었을 때 추가할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>현재 재생목록에 추가했습니다</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3451,6 +3475,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>새 탭에서 열기</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>현재 재생목록에 추가</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4459,6 +4487,10 @@
         <translation>새 탭에서 열기</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>현재 재생목록에 추가</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>들어 있는 폴더 열기</translation>
     </message>
@@ -4481,6 +4513,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>현재 재생목록에 추가</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>속도와 프레임 이동</translation>

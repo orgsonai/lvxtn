@@ -214,6 +214,14 @@ private slots:
         QCOMPARE(actions.lookup(Actions::ImageEdit, Actions::fromDrag(Qt::RightButton, 0)), id("edit.pan"));
     }
 
+    void addKeyIsFree()
+    {
+        const Actions actions;
+        const QString key = Actions::fromKey(Qt::Key_A, int(Qt::ControlModifier | Qt::ShiftModifier));
+        for (const auto scene : {Actions::Video, Actions::Image, Actions::Music, Actions::Song, Actions::Common})
+            QCOMPARE(actions.lookup(scene, key), id("playlist.addNow"));
+    }
+
     void mouseCanDoAnything()
     {
         Actions actions;

@@ -479,6 +479,7 @@ ApplicationWindow {
         case "settings.open": settingsShown = !settingsShown; break
         case "view.menu": screenMenu.open(); break
         case "playlist.new": core.newPlaylist(); break
+        case "playlist.addNow": addNow(); break
         case "video.enhance":
         case "image.enhance":
             core.preferences.set(action, !prefs[action]) // 操作と設定が同じ名前
@@ -562,6 +563,18 @@ ApplicationWindow {
             if (!acts.run(action))
                 console.warn("まだ無い操作:", action)
         }
+    }
+
+    // 今見ている動画か、鳴っている曲を、今のプレイリストの後ろに足す
+    function addNow() {
+        const path = core.kind === "video" || core.kind === "other" ? core.path
+                   : core.hasMusic ? core.musicPath : ""
+        if (path === "") {
+            flash.show(core.kind === "image" ? qsTr("画像はプレイリストに入りません") : qsTr("動画か曲を開いている時に足せます"))
+            return
+        }
+        core.addToList([path])
+        flash.show(qsTr("今のプレイリストに足しました"))
     }
 
     function showList(on: bool) {

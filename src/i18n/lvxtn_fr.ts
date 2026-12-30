@@ -304,6 +304,10 @@
         <translation>Nouvelle playlist</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>Ajouter cette vidéo ou ce morceau à la playlist actuelle</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>Convertir tous les morceaux de la playlist</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>Ouvrir dans un nouvel onglet</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Ajouter à la playlist actuelle</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Ouvrir le dossier parent</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>Créer une playlist avec ceux-ci</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Ajouter à la playlist actuelle</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>Égaliseur : désactivé</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>Les images ne peuvent pas aller dans une playlist</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>Ouvrez une vidéo ou un morceau pour l’ajouter</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>Ajouté à la playlist actuelle</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3453,6 +3477,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>Ouvrir dans un nouvel onglet</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Ajouter à la playlist actuelle</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4461,6 +4489,10 @@
         <translation>Ouvrir dans un nouvel onglet</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Ajouter à la playlist actuelle</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Ouvrir le dossier parent</translation>
     </message>
@@ -4483,6 +4515,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Ajouter à la playlist actuelle</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>Vitesse et image par image</translation>

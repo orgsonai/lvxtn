@@ -251,6 +251,10 @@ Rectangle {
             addMenu.lists = pane.session.playlists()
             popup()
         }
+        MenuItem {
+            text: qsTr("今のプレイリストに足す")
+            onTriggered: pane.session.addToList(addMenu.paths)
+        }
         AddToListMenu { id: addMenu; session: pane.session }
     }
     Menu {

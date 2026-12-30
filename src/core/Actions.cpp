@@ -123,6 +123,7 @@ QList<Actions::Action> Actions::defaults()
         {text("settings.open"), tr("設定"), Common, {key(Qt::Key_Comma, ctrl)}},
         {text("view.menu"), tr("右クリックのメニューを出す"), Common, {fromMouse(int(Qt::RightButton), 0), key(Qt::Key_Menu)}},
         {text("playlist.new"), tr("新しいプレイリスト"), Common, {key(Qt::Key_N, ctrl)}},
+        {text("playlist.addNow"), tr("今の動画か曲を、今のプレイリストに足す"), Common, {key(Qt::Key_A, ctrl | shift)}},
         {text("playlist.convert"), tr("プレイリストをまとめて変換"), Common, {}},
         {text("playlist.join"), tr("プレイリストの曲をつなぐ"), Common, {}},
 

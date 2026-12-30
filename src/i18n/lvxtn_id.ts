@@ -304,6 +304,10 @@
         <translation>Daftar putar baru</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>Tambahkan video atau lagu ini ke daftar putar saat ini</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>Konversi semua lagu di daftar putar</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>Buka di tab baru</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Tambahkan ke daftar putar saat ini</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Buka folder berisi</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>Buat daftar putar dari ini</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Tambahkan ke daftar putar saat ini</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>Ekualiser: mati</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>Gambar tidak bisa masuk daftar putar</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>Buka video atau lagu untuk menambahkannya</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>Ditambahkan ke daftar putar saat ini</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3451,6 +3475,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>Buka di tab baru</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Tambahkan ke daftar putar saat ini</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4459,6 +4487,10 @@
         <translation>Buka di tab baru</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Tambahkan ke daftar putar saat ini</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Buka folder berisi</translation>
     </message>
@@ -4481,6 +4513,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Tambahkan ke daftar putar saat ini</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>Kecepatan dan per bingkai</translation>

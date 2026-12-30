@@ -122,6 +122,7 @@ Item {
         Act { name: "video.toggle"; trim: true }
         Act { name: "video.restart" }
         Act { name: "video.discMenu"; shown: root.kind === "disc" && !root.apart }
+        Act { name: "playlist.addNow"; words: qsTr("今のプレイリストに足す"); shown: root.kind !== "disc" && !root.apart }
         Line {}
         Sheet {
             title: qsTr("速さとコマ送り")
@@ -278,6 +279,7 @@ Item {
         Act { name: "music.previous" }
         Act { name: "music.shuffle"; words: qsTr("シャッフル"); checkable: true; checked: root.shuffle }
         Act { name: "play.repeat" }
+        Act { name: "playlist.addNow"; words: qsTr("今のプレイリストに足す") }
         Line {}
         Act { name: "view.lyrics" }
         Act { name: "lyrics.make" }

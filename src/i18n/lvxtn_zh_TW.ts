@@ -304,6 +304,10 @@
         <translation>新增播放清單</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>將目前的影片或歌曲加入當前播放清單</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>批次轉換播放清單</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>在新分頁中開啟</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>加入當前播放清單</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>開啟所在資料夾</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>用這些建立播放清單</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>加入當前播放清單</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>等化器：關</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>圖片無法加入播放清單</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>開啟影片或歌曲後才能加入</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>已加入當前播放清單</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3451,6 +3475,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>在新分頁中開啟</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>加入當前播放清單</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4459,6 +4487,10 @@
         <translation>在新分頁中開啟</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>加入當前播放清單</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>開啟所在資料夾</translation>
     </message>
@@ -4481,6 +4513,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>加入當前播放清單</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>速度與逐格</translation>

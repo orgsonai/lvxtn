@@ -304,6 +304,10 @@
         <translation>Новый плейлист</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>Добавить это видео или песню в текущий плейлист</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>Преобразовать все песни плейлиста</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>Открыть в новой вкладке</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Добавить в текущий плейлист</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Открыть папку с файлом</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>Создать плейлист из этих</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Добавить в текущий плейлист</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>Эквалайзер: выкл.</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>Изображения нельзя добавить в плейлист</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>Откройте видео или песню, чтобы добавить</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>Добавлено в текущий плейлист</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3455,6 +3479,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>Открыть в новой вкладке</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Добавить в текущий плейлист</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4463,6 +4491,10 @@
         <translation>Открыть в новой вкладке</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Добавить в текущий плейлист</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>Открыть папку с файлом</translation>
     </message>
@@ -4485,6 +4517,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>Добавить в текущий плейлист</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>Скорость и покадрово</translation>

@@ -2405,9 +2405,14 @@ void Session::ownList()
 
 void Session::addToList(const QStringList &songs)
 {
+    // 何も足していない間は、再生中のものだけが入っている。それをもう一度足した時は、
+    // 2 つ並べずに、そのまま自分の並びにする
+    QStringList fresh = songs;
+    if (!m_own && m_list->count() == 1)
+        fresh.removeAll(m_list->entries().constFirst().path);
     const int before = m_list->count();
-    addSongs(m_list, songs);
-    if (m_list->count() > before)
+    addSongs(m_list, fresh);
+    if (m_list->count() > before || fresh.size() < songs.size())
         ownList();
     emit playbackChanged();
 }

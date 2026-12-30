@@ -304,6 +304,10 @@
         <translation>新建播放列表</translation>
     </message>
     <message>
+        <source>今の動画か曲を、今のプレイリストに足す</source>
+        <translation>将当前视频或歌曲添加到当前播放列表</translation>
+    </message>
+    <message>
         <source>プレイリストをまとめて変換</source>
         <translation>批量转换播放列表</translation>
     </message>
@@ -2305,6 +2309,10 @@
         <translation>在新标签页中打开</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>添加到当前播放列表</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>打开所在文件夹</translation>
     </message>
@@ -2416,6 +2424,10 @@
     <message>
         <source>この並びをプレイリストにする</source>
         <translation>用这些创建播放列表</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>添加到当前播放列表</translation>
     </message>
     <message>
         <source>今すぐ見直す</source>
@@ -2707,6 +2719,18 @@
     <message>
         <source>イコライザー: 切</source>
         <translation>均衡器：关</translation>
+    </message>
+    <message>
+        <source>画像はプレイリストに入りません</source>
+        <translation>图片不能加入播放列表</translation>
+    </message>
+    <message>
+        <source>動画か曲を開いている時に足せます</source>
+        <translation>打开视频或歌曲后才能添加</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足しました</source>
+        <translation>已添加到当前播放列表</translation>
     </message>
     <message>
         <source>スライドショーを止めました</source>
@@ -3451,6 +3475,10 @@
     <message>
         <source>新しいタブで開く</source>
         <translation>在新标签页中打开</translation>
+    </message>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>添加到当前播放列表</translation>
     </message>
     <message>
         <source>入っているフォルダを開く</source>
@@ -4459,6 +4487,10 @@
         <translation>在新标签页中打开</translation>
     </message>
     <message>
+        <source>今のプレイリストに足す</source>
+        <translation>添加到当前播放列表</translation>
+    </message>
+    <message>
         <source>入っているフォルダを開く</source>
         <translation>打开所在文件夹</translation>
     </message>
@@ -4481,6 +4513,10 @@
 </context>
 <context>
     <name>ScreenMenu</name>
+    <message>
+        <source>今のプレイリストに足す</source>
+        <translation>添加到当前播放列表</translation>
+    </message>
     <message>
         <source>速さとコマ送り</source>
         <translation>速度与逐帧</translation>

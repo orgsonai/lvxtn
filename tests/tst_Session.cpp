@@ -712,6 +712,11 @@ private slots:
         m_session->videoLoaded(id, true);
         asked();
 
+        // 見ているものを足しても、2 つ並べずに、自分の並びにするだけ
+        m_session->addToList({at(QStringLiteral("v.mp4"))});
+        QCOMPARE(names(), QStringLiteral("v.mp4"));
+        QVERIFY(m_session->listOwn());
+
         m_session->addUrlsToList({QUrl::fromLocalFile(at(QStringLiteral("w.mp4")))});
         m_session->addToList({at(QStringLiteral("2.mp3"))});
         QCOMPARE(names(), QStringLiteral("v.mp4 w.mp4 2.mp3"));
