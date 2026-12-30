@@ -14,6 +14,7 @@
   <url type="homepage">https://github.com/orgsonai/lvxtn</url>
   <url type="bugtracker">https://github.com/orgsonai/lvxtn/issues</url>
   <releases>
+    <release version="0.1.1" date="2026-12-31"/>
     <release version="0.1.0" date="2026-12-29"/>
   </releases>
   <launchable type="desktop-id">com.zerotoship.lvxtn.desktop</launchable>
