@@ -305,6 +305,7 @@ Rectangle {
                 readonly property bool sounding: path === pane.session.musicPath && pane.session.hasMusic
 
                 readonly property bool here: pane.chosen[path] !== undefined // 選んでいる
+                readonly property bool showing: path === pane.session.path // 今のタブに出ている。選んでいなくても緑で分かる
                 // 絵の無いもの（フォルダ・曲・絵を作れなかったもの）は、絵だけの時も名前で見分ける
                 readonly property bool named: !pane.pictures || small.status === Image.Null || small.status === Image.Error
 
@@ -411,7 +412,7 @@ Rectangle {
                     y: Math.round((parent.height - height - (pane.pictures && row.named ? label.height : 0)) / 2)
                     visible: small.status !== Image.Ready
                     kind: row.kind
-                    ink: row.sounding ? Theme.accent : Theme.sub
+                    ink: row.sounding || row.showing ? Theme.accent : Theme.sub
                 }
                 Text {
                     id: label
@@ -426,7 +427,7 @@ Rectangle {
                     maximumLineCount: pane.pictures ? 2 : 1
                     text: row.name
                     textFormat: Text.PlainText
-                    color: row.sounding ? Theme.accent : Theme.ink
+                    color: row.sounding || row.showing ? Theme.accent : Theme.ink
                     font.pixelSize: pane.pictures ? Theme.smallSize : Theme.textSize
                     elide: pane.pictures ? Text.ElideRight : Theme.cut // 2 行の時は、後ろしか省けない
                 }
@@ -445,10 +446,10 @@ Rectangle {
                 // 絵で地が隠れるので、枠で囲む
                 Rectangle {
                     anchors.fill: parent
-                    visible: pane.pictures && row.here
+                    visible: pane.pictures && (row.here || row.showing)
                     color: "transparent"
                     border.width: 3
-                    border.color: Theme.accent
+                    border.color: row.showing ? Theme.accent : Theme.ink // 選んだだけのものは白い枠
                 }
             }
 
