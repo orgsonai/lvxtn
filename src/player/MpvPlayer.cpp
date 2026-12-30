@@ -1144,7 +1144,8 @@ double MpvPlayer::exactPosition() const
 
 void MpvPlayer::setEnhance(bool on)
 {
-    command({"set", "scale", on ? "ewa_lanczos4sharpest" : "lanczos"});
+    m_enhance = on;
+    command({"set", "scale", on ? "ewa_lanczos4sharpest" : m_light ? "bilinear" : "lanczos"});
     command({"set", "scale-antiring", on ? "0.8" : "0"}); // 輪郭の外に、にじんだ線が出ないように
 }
 
@@ -1276,6 +1277,26 @@ void MpvPlayer::rendererReady()
     }
     if (!m_pending.isEmpty())
         openPath(std::exchange(m_pending, {}), m_pendingPaused, m_pendingGain, m_pendingStart);
+}
+
+// GPU の無い所（スマホの Xvfb など）では、Mesa が CPU で OpenGL を描く。libmpv の
+// 標準の描き方（lanczos・ガンマを戻してからの縮小・ディザ）は、それだけでコマが落ちる。
+// mpv の profile=fast と同じ軽い描き方にする。頼まれて足すもの（輪郭・AI・バンド除去）はそのまま
+void MpvPlayer::lightenDrawing()
+{
+    m_light = true;
+    static constexpr const char *options[][2] = {
+        {"dscale", "bilinear"},
+        {"cscale", "bilinear"},
+        {"dither", "no"},
+        {"correct-downscaling", "no"},
+        {"linear-downscaling", "no"},
+        {"sigmoid-upscaling", "no"},
+        {"hdr-compute-peak", "no"},
+    };
+    for (const auto &option : options)
+        command({"set", option[0], option[1]});
+    setEnhance(m_enhance);
 }
 
 void MpvPlayer::rendererFailed(const QString &reason)

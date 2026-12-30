@@ -100,11 +100,15 @@ void MpvCore::onRenderUpdate(void *context)
         QMetaObject::invokeMethod(core->m_item, "update", Qt::QueuedConnection);
 }
 
-void MpvCore::notifyRendererReady()
+void MpvCore::notifyRendererReady(bool software)
 {
     QMutexLocker lock(&m_mutex);
-    if (m_player)
-        QMetaObject::invokeMethod(m_player, "rendererReady", Qt::QueuedConnection);
+    if (!m_player)
+        return;
+    // 開くより先に描き方を決める
+    if (software)
+        QMetaObject::invokeMethod(m_player, "lightenDrawing", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(m_player, "rendererReady", Qt::QueuedConnection);
 }
 
 void MpvCore::notifyRendererFailed(const char *reason)

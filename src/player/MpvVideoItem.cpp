@@ -15,6 +15,23 @@
 
 namespace {
 
+// Mesa の llvmpipe・softpipe、Google の SwiftShader など、CPU で描く OpenGL か
+bool softwareRenderer()
+{
+    QOpenGLContext *context = QOpenGLContext::currentContext();
+    if (!context)
+        return false;
+    const auto *name = reinterpret_cast<const char *>(context->functions()->glGetString(GL_RENDERER));
+    if (!name)
+        return false;
+    const QByteArray renderer = QByteArray(name).toLower();
+    for (const char *soft : {"llvmpipe", "softpipe", "swiftshader", "software rasterizer"}) {
+        if (renderer.contains(soft))
+            return true;
+    }
+    return false;
+}
+
 void *glAddress(void *, const char *name)
 {
     QOpenGLContext *context = QOpenGLContext::currentContext();
@@ -100,7 +117,7 @@ private:
             return;
         }
         mpv_render_context_set_update_callback(m_context, &MpvCore::onRenderUpdate, m_core.get());
-        m_core->notifyRendererReady();
+        m_core->notifyRendererReady(softwareRenderer());
     }
 
     std::shared_ptr<MpvCore> m_core;

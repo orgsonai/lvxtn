@@ -215,6 +215,7 @@ signals:
 private slots:
     void processEvents();
     void rendererReady();
+    void lightenDrawing();
     void rendererFailed(const QString &reason);
 
 private:
@@ -291,6 +292,8 @@ private:
     qint64 m_dropped = -1;  // 前に見た時の、落ちたコマの数。-1 なら、次に見た時から数え始める
     int m_slowTimes = 0;
     bool m_rendererReady = false;
+    bool m_light = false;   // GPU が無く、CPU で描いている。重い描き方をやめる
+    bool m_enhance = false; // 輪郭を強める
     // 描く準備ができる前に頼まれたもの
     QString m_pending;
     bool m_pendingPaused = false;

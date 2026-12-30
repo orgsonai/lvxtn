@@ -27,7 +27,8 @@ public:
     bool claimRendering() { return !m_rendering.exchange(true); }
     void leaveRendering() { m_rendering = false; }
 
-    void notifyRendererReady();
+    // software: GPU ではなく CPU で描いている
+    void notifyRendererReady(bool software);
     void notifyRendererFailed(const char *reason);
 
     static void onWakeup(void *core);
