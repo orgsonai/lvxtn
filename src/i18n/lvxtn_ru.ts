@@ -296,6 +296,10 @@
         <translation>Настройки</translation>
     </message>
     <message>
+        <source>右クリックのメニューを出す</source>
+        <translation>Показать меню правой кнопки</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>Новый плейлист</translation>
     </message>
@@ -2300,6 +2304,10 @@
         <source>新しいタブで開く</source>
         <translation>Открыть в новой вкладке</translation>
     </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Открыть папку с файлом</translation>
+    </message>
 </context>
 <context>
     <name>ImageView</name>
@@ -3440,6 +3448,26 @@
         <source>曲をつなぐ</source>
         <translation>Склеить песни</translation>
     </message>
+    <message>
+        <source>ここから鳴らす</source>
+        <translation>Воспроизвести отсюда</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Открыть в новой вкладке</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Открыть папку с файлом</translation>
+    </message>
+    <message>
+        <source>見つからない曲を探す</source>
+        <translation>Найти пропавшие песни</translation>
+    </message>
+    <message>
+        <source>選んだ %1 曲を外す</source>
+        <translation>Убрать выбранные песни: %1</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -4427,6 +4455,18 @@
         <translation>Переименовать или удалить</translation>
     </message>
     <message>
+        <source>ここから鳴らす</source>
+        <translation>Воспроизвести отсюда</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Открыть в новой вкладке</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Открыть папку с файлом</translation>
+    </message>
+    <message>
         <source>名前を変える</source>
         <translation>Переименовать</translation>
     </message>
@@ -4441,6 +4481,85 @@
     <message>
         <source>フォルダを足す</source>
         <translation>Добавить папку</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenMenu</name>
+    <message>
+        <source>速さとコマ送り</source>
+        <translation>Скорость и покадрово</translation>
+    </message>
+    <message>
+        <source>繰り返し</source>
+        <translation>Повтор</translation>
+    </message>
+    <message>
+        <source>区切り</source>
+        <translation>Главы</translation>
+    </message>
+    <message>
+        <source>字幕と音声</source>
+        <translation>Субтитры и звук</translation>
+    </message>
+    <message>
+        <source>見え方</source>
+        <translation>Вид</translation>
+    </message>
+    <message>
+        <source>高画質化</source>
+        <translation>Улучшение</translation>
+    </message>
+    <message>
+        <source>輪郭を整える</source>
+        <translation>Чёткие края</translation>
+    </message>
+    <message>
+        <source>AI で細かく描き直す</source>
+        <translation>Перерисовать подробнее с ИИ</translation>
+    </message>
+    <message>
+        <source>全画面</source>
+        <translation>Полный экран</translation>
+    </message>
+    <message>
+        <source>一覧</source>
+        <translation>Список</translation>
+    </message>
+    <message>
+        <source>タブに戻す</source>
+        <translation>Вернуть во вкладку</translation>
+    </message>
+    <message>
+        <source>別の窓にする</source>
+        <translation>В отдельное окно</translation>
+    </message>
+    <message>
+        <source>スライドショー</source>
+        <translation>Слайд-шоу</translation>
+    </message>
+    <message>
+        <source>並べ方</source>
+        <translation>Расположение страниц</translation>
+    </message>
+    <message>
+        <source>向き</source>
+        <translation>Поворот</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>Случайно</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>Эффекты</translation>
+    </message>
+    <message>
+        <source>エフェクトを流す</source>
+        <translation>Показывать эффекты</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>Менять случайно</translation>
     </message>
 </context>
 <context>

@@ -204,6 +204,16 @@ private slots:
         QCOMPARE(actions.hiddenBy(id("volume.up"), id("Up")), (QStringList{id("playlist.selectUp"), id("making.up"), id("disc.up")}));
     }
 
+    void rightClickOpensTheMenu()
+    {
+        const Actions actions;
+        const QString right = Actions::fromMouse(Qt::RightButton, 0);
+        for (const auto scene : {Actions::Video, Actions::Image, Actions::ImageEdit, Actions::Song, Actions::Common, Actions::DiscMenu})
+            QCOMPARE(actions.lookup(scene, right), id("view.menu"));
+        // 右ドラッグは、編集中の絵を動かすまま
+        QCOMPARE(actions.lookup(Actions::ImageEdit, Actions::fromDrag(Qt::RightButton, 0)), id("edit.pan"));
+    }
+
     void mouseCanDoAnything()
     {
         Actions actions;

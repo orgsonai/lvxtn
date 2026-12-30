@@ -296,6 +296,10 @@
         <translation>Settings</translation>
     </message>
     <message>
+        <source>右クリックのメニューを出す</source>
+        <translation>Show the right-click menu</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>New playlist</translation>
     </message>
@@ -2300,6 +2304,10 @@
         <source>新しいタブで開く</source>
         <translation>Open in new tab</translation>
     </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Open containing folder</translation>
+    </message>
 </context>
 <context>
     <name>ImageView</name>
@@ -3438,6 +3446,26 @@
         <source>曲をつなぐ</source>
         <translation>Join songs</translation>
     </message>
+    <message>
+        <source>ここから鳴らす</source>
+        <translation>Play from here</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Open in new tab</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Open containing folder</translation>
+    </message>
+    <message>
+        <source>見つからない曲を探す</source>
+        <translation>Find missing songs</translation>
+    </message>
+    <message>
+        <source>選んだ %1 曲を外す</source>
+        <translation>Remove %1 selected songs</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -4425,6 +4453,18 @@
         <translation>Rename or delete</translation>
     </message>
     <message>
+        <source>ここから鳴らす</source>
+        <translation>Play from here</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Open in new tab</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Open containing folder</translation>
+    </message>
+    <message>
         <source>名前を変える</source>
         <translation>Rename</translation>
     </message>
@@ -4439,6 +4479,85 @@
     <message>
         <source>フォルダを足す</source>
         <translation>Add folder</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenMenu</name>
+    <message>
+        <source>速さとコマ送り</source>
+        <translation>Speed and frame step</translation>
+    </message>
+    <message>
+        <source>繰り返し</source>
+        <translation>Repeat</translation>
+    </message>
+    <message>
+        <source>区切り</source>
+        <translation>Chapters</translation>
+    </message>
+    <message>
+        <source>字幕と音声</source>
+        <translation>Subtitles and audio</translation>
+    </message>
+    <message>
+        <source>見え方</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>高画質化</source>
+        <translation>Enhance</translation>
+    </message>
+    <message>
+        <source>輪郭を整える</source>
+        <translation>Sharpen edges</translation>
+    </message>
+    <message>
+        <source>AI で細かく描き直す</source>
+        <translation>Redraw in finer detail with AI</translation>
+    </message>
+    <message>
+        <source>全画面</source>
+        <translation>Full screen</translation>
+    </message>
+    <message>
+        <source>一覧</source>
+        <translation>List</translation>
+    </message>
+    <message>
+        <source>タブに戻す</source>
+        <translation>Back to tab</translation>
+    </message>
+    <message>
+        <source>別の窓にする</source>
+        <translation>Move to its own window</translation>
+    </message>
+    <message>
+        <source>スライドショー</source>
+        <translation>Slideshow</translation>
+    </message>
+    <message>
+        <source>並べ方</source>
+        <translation>Page layout</translation>
+    </message>
+    <message>
+        <source>向き</source>
+        <translation>Turn</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>Shuffle</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>Effects</translation>
+    </message>
+    <message>
+        <source>エフェクトを流す</source>
+        <translation>Show effects</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>Change at random</translation>
     </message>
 </context>
 <context>

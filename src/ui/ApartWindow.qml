@@ -57,6 +57,7 @@ ApplicationWindow {
     function run(action: string) {
         switch (action) {
         case "tab.detach": session.attach(tab.tabId); break
+        case "view.menu": screenMenu.open(); break
         case "tab.close": session.closeApart(tab.tabId); break
         case "window.fullscreen": setFullscreen(!fullscreen); break
         case "window.leaveFullscreen": setFullscreen(false); break
@@ -109,6 +110,17 @@ ApplicationWindow {
         } else {
             visibility = visibilityBefore
         }
+    }
+
+    ScreenMenu {
+        id: screenMenu
+        actions: window.actions
+        apart: true
+        kind: window.tab?.kind ?? ""
+        fullscreen: window.fullscreen
+        animated: window.animation !== null
+        prefs: window.prefs
+        onRun: action => window.run(action)
     }
 
     ViewActions {

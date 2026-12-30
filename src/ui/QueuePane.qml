@@ -215,6 +215,7 @@ Rectangle {
                 required property real duration
                 required property bool missing
                 required property bool playing
+                required property string path
 
                 width: rows.width
                 height: Theme.row
@@ -228,6 +229,10 @@ Rectangle {
                         pane.session.playShownRow(row.index)
                         pane.done()
                     }
+                }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: songMenu.showFor(row.index, row.path, row.missing)
                 }
                 // 引くと並べ替え
                 DragHandler {
@@ -406,6 +411,49 @@ Rectangle {
         id: adding
         MenuItem { text: qsTr("動画と曲を足す"); onTriggered: addFiles.open() }
         MenuItem { text: qsTr("フォルダを足す"); onTriggered: addFolder.open() }
+    }
+    // 並びの曲の右クリック
+    Menu {
+        id: songMenu
+        property int row: -1
+        property string path: ""
+        property bool missing: false
+        function showFor(row: int, path: string, missing: bool) {
+            songMenu.row = row
+            songMenu.path = path
+            songMenu.missing = missing
+            songAdd.paths = [path]
+            songAdd.lists = pane.session.playlists().filter(l => l.path !== pane.list.file)
+            popup()
+        }
+        MenuItem {
+            text: qsTr("ここから鳴らす")
+            enabled: !songMenu.missing
+            onTriggered: {
+                pane.session.playShownRow(songMenu.row)
+                pane.done()
+            }
+        }
+        MenuItem {
+            text: qsTr("新しいタブで開く")
+            enabled: !songMenu.missing
+            onTriggered: pane.session.open(songMenu.path, true)
+        }
+        AddToListMenu {
+            id: songAdd
+            session: pane.session
+        }
+        MenuItem {
+            text: qsTr("入っているフォルダを開く")
+            enabled: songMenu.path.startsWith("/") && !songMenu.missing
+            onTriggered: Qt.openUrlExternally("file://" + songMenu.path.slice(0, songMenu.path.lastIndexOf("/") + 1).split("/").map(encodeURIComponent).join("/"))
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("外す")
+            enabled: pane.owned
+            onTriggered: pane.session.removeFromShown(songMenu.row)
+        }
     }
     Menu {
         id: nameMenu

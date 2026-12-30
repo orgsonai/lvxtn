@@ -296,6 +296,10 @@
         <translation>Setelan</translation>
     </message>
     <message>
+        <source>右クリックのメニューを出す</source>
+        <translation>Tampilkan menu klik kanan</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>Daftar putar baru</translation>
     </message>
@@ -2300,6 +2304,10 @@
         <source>新しいタブで開く</source>
         <translation>Buka di tab baru</translation>
     </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Buka folder berisi</translation>
+    </message>
 </context>
 <context>
     <name>ImageView</name>
@@ -3436,6 +3444,26 @@
         <source>曲をつなぐ</source>
         <translation>Gabungkan lagu</translation>
     </message>
+    <message>
+        <source>ここから鳴らす</source>
+        <translation>Putar dari sini</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Buka di tab baru</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Buka folder berisi</translation>
+    </message>
+    <message>
+        <source>見つからない曲を探す</source>
+        <translation>Cari lagu yang hilang</translation>
+    </message>
+    <message>
+        <source>選んだ %1 曲を外す</source>
+        <translation>Hapus %1 lagu terpilih</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -4423,6 +4451,18 @@
         <translation>Ganti nama atau hapus</translation>
     </message>
     <message>
+        <source>ここから鳴らす</source>
+        <translation>Putar dari sini</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>Buka di tab baru</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>Buka folder berisi</translation>
+    </message>
+    <message>
         <source>名前を変える</source>
         <translation>Ganti nama</translation>
     </message>
@@ -4437,6 +4477,85 @@
     <message>
         <source>フォルダを足す</source>
         <translation>Tambah folder</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenMenu</name>
+    <message>
+        <source>速さとコマ送り</source>
+        <translation>Kecepatan dan per bingkai</translation>
+    </message>
+    <message>
+        <source>繰り返し</source>
+        <translation>Ulangi</translation>
+    </message>
+    <message>
+        <source>区切り</source>
+        <translation>Bab</translation>
+    </message>
+    <message>
+        <source>字幕と音声</source>
+        <translation>Subtitel dan audio</translation>
+    </message>
+    <message>
+        <source>見え方</source>
+        <translation>Tampilan</translation>
+    </message>
+    <message>
+        <source>高画質化</source>
+        <translation>Pertajam</translation>
+    </message>
+    <message>
+        <source>輪郭を整える</source>
+        <translation>Tepi ditajamkan</translation>
+    </message>
+    <message>
+        <source>AI で細かく描き直す</source>
+        <translation>Gambar ulang lebih rinci dengan AI</translation>
+    </message>
+    <message>
+        <source>全画面</source>
+        <translation>Layar penuh</translation>
+    </message>
+    <message>
+        <source>一覧</source>
+        <translation>Daftar</translation>
+    </message>
+    <message>
+        <source>タブに戻す</source>
+        <translation>Kembalikan ke tab</translation>
+    </message>
+    <message>
+        <source>別の窓にする</source>
+        <translation>Pindahkan ke jendela sendiri</translation>
+    </message>
+    <message>
+        <source>スライドショー</source>
+        <translation>Salindia</translation>
+    </message>
+    <message>
+        <source>並べ方</source>
+        <translation>Tata letak halaman</translation>
+    </message>
+    <message>
+        <source>向き</source>
+        <translation>Putaran</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>Acak</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>Efek</translation>
+    </message>
+    <message>
+        <source>エフェクトを流す</source>
+        <translation>Tampilkan efek</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>Ganti secara acak</translation>
     </message>
 </context>
 <context>

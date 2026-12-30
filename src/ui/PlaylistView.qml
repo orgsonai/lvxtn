@@ -181,6 +181,7 @@ Rectangle {
                 required property int job // 0 無し 1 待ち 2 作成中 3 済み 4 失敗 5 止めた
                 required property real progress
                 required property string note
+                required property string path
 
                 width: list.width
                 height: Theme.row + 4
@@ -201,6 +202,14 @@ Rectangle {
                 TapHandler {
                     acceptedModifiers: Qt.ShiftModifier
                     onTapped: view.playlist.select(song.index, Qt.ShiftModifier)
+                }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: {
+                        if (!song.selected)
+                            view.playlist.select(song.index, Qt.NoModifier)
+                        rowMenu.showFor(song.index, song.path, song.missing)
+                    }
                 }
 
                 RowLayout {
@@ -418,6 +427,50 @@ Rectangle {
                 playlist: view.playlist
                 onClosed: view.converting = false
             }
+        }
+    }
+    // 曲の行の右クリック。いくつか選んでいれば、外すのは選んだ曲全部
+    Menu {
+        id: rowMenu
+        property int row: -1
+        property string path: ""
+        property bool missing: false
+        function showFor(row: int, path: string, missing: bool) {
+            rowMenu.row = row
+            rowMenu.path = path
+            rowMenu.missing = missing
+            addMenu.paths = [path]
+            addMenu.lists = view.session.playlists().filter(l => l.path !== view.playlist.file)
+            popup()
+        }
+        MenuItem {
+            text: qsTr("ここから鳴らす")
+            enabled: !rowMenu.missing
+            onTriggered: view.session.playRow(rowMenu.row)
+        }
+        MenuItem {
+            text: qsTr("新しいタブで開く")
+            enabled: !rowMenu.missing
+            onTriggered: view.session.open(rowMenu.path, true)
+        }
+        AddToListMenu {
+            id: addMenu
+            session: view.session
+        }
+        MenuItem {
+            text: qsTr("入っているフォルダを開く")
+            enabled: rowMenu.path.startsWith("/") && !rowMenu.missing
+            onTriggered: Qt.openUrlExternally("file://" + rowMenu.path.slice(0, rowMenu.path.lastIndexOf("/") + 1).split("/").map(encodeURIComponent).join("/"))
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("見つからない曲を探す")
+            enabled: view.playlist.missingCount > 0
+            onTriggered: view.findMissing()
+        }
+        MenuItem {
+            text: view.playlist.selectedCount > 1 ? qsTr("選んだ %1 曲を外す").arg(view.playlist.selectedCount) : qsTr("外す")
+            onTriggered: view.playlist.removeSelected()
         }
     }
 }

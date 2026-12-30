@@ -477,6 +477,7 @@ ApplicationWindow {
             library.begin()
             break
         case "settings.open": settingsShown = !settingsShown; break
+        case "view.menu": screenMenu.open(); break
         case "playlist.new": core.newPlaylist(); break
         case "video.enhance":
         case "image.enhance":
@@ -611,6 +612,24 @@ ApplicationWindow {
     function pointerSpot(): point {
         return pointer.containsMouse ? Qt.point(pointer.mouseX, pointer.mouseY)
                                      : Qt.point(pointer.width / 2, pointer.height / 2)
+    }
+
+    ScreenMenu {
+        id: screenMenu
+        actions: keymap
+        kind: core.kind
+        editing: window.editing
+        fullscreen: window.fullscreen
+        listShown: window.paneShown
+        sliding: window.sliding
+        animated: window.animation !== null
+        shuffle: core.shuffle
+        effectsOn: core.effects.on
+        effectsRandom: core.effects.random
+        canDetach: core.kind === "video" || core.kind === "disc" || core.kind === "other" || core.kind === "image"
+        tool: core.photo.tool
+        prefs: window.prefs
+        onRun: action => window.run(action)
     }
 
     ViewActions {

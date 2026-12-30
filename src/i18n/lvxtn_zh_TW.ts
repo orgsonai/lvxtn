@@ -296,6 +296,10 @@
         <translation>設定</translation>
     </message>
     <message>
+        <source>右クリックのメニューを出す</source>
+        <translation>顯示右鍵選單</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>新增播放清單</translation>
     </message>
@@ -2300,6 +2304,10 @@
         <source>新しいタブで開く</source>
         <translation>在新分頁中開啟</translation>
     </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>開啟所在資料夾</translation>
+    </message>
 </context>
 <context>
     <name>ImageView</name>
@@ -3436,6 +3444,26 @@
         <source>曲をつなぐ</source>
         <translation>拼接歌曲</translation>
     </message>
+    <message>
+        <source>ここから鳴らす</source>
+        <translation>從這裡播放</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>在新分頁中開啟</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>開啟所在資料夾</translation>
+    </message>
+    <message>
+        <source>見つからない曲を探す</source>
+        <translation>尋找丟失的歌曲</translation>
+    </message>
+    <message>
+        <source>選んだ %1 曲を外す</source>
+        <translation>移除所選的 %1 首歌曲</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -4423,6 +4451,18 @@
         <translation>重新命名或刪除</translation>
     </message>
     <message>
+        <source>ここから鳴らす</source>
+        <translation>從這裡播放</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>在新分頁中開啟</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>開啟所在資料夾</translation>
+    </message>
+    <message>
         <source>名前を変える</source>
         <translation>重新命名</translation>
     </message>
@@ -4437,6 +4477,85 @@
     <message>
         <source>フォルダを足す</source>
         <translation>加入資料夾</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenMenu</name>
+    <message>
+        <source>速さとコマ送り</source>
+        <translation>速度與逐格</translation>
+    </message>
+    <message>
+        <source>繰り返し</source>
+        <translation>重複</translation>
+    </message>
+    <message>
+        <source>区切り</source>
+        <translation>章節</translation>
+    </message>
+    <message>
+        <source>字幕と音声</source>
+        <translation>字幕和音訊</translation>
+    </message>
+    <message>
+        <source>見え方</source>
+        <translation>顯示</translation>
+    </message>
+    <message>
+        <source>高画質化</source>
+        <translation>畫質增強</translation>
+    </message>
+    <message>
+        <source>輪郭を整える</source>
+        <translation>銳化邊緣</translation>
+    </message>
+    <message>
+        <source>AI で細かく描き直す</source>
+        <translation>用 AI 重繪得更細膩</translation>
+    </message>
+    <message>
+        <source>全画面</source>
+        <translation>全螢幕</translation>
+    </message>
+    <message>
+        <source>一覧</source>
+        <translation>清單</translation>
+    </message>
+    <message>
+        <source>タブに戻す</source>
+        <translation>移回分頁</translation>
+    </message>
+    <message>
+        <source>別の窓にする</source>
+        <translation>移到獨立視窗</translation>
+    </message>
+    <message>
+        <source>スライドショー</source>
+        <translation>投影播放</translation>
+    </message>
+    <message>
+        <source>並べ方</source>
+        <translation>頁面排列</translation>
+    </message>
+    <message>
+        <source>向き</source>
+        <translation>旋轉</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>隨機</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>特效</translation>
+    </message>
+    <message>
+        <source>エフェクトを流す</source>
+        <translation>顯示特效</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>隨機切換</translation>
     </message>
 </context>
 <context>

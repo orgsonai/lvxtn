@@ -438,6 +438,11 @@ Rectangle {
             session: pane.session
             enabled: rowMenu.addable
         }
+        MenuItem {
+            text: qsTr("入っているフォルダを開く")
+            enabled: rowMenu.path.startsWith("/") && !pane.session.folder.packed
+            onTriggered: Qt.openUrlExternally("file://" + rowMenu.path.slice(0, rowMenu.path.lastIndexOf("/") + 1).split("/").map(encodeURIComponent).join("/"))
+        }
     }
 
     Rectangle {

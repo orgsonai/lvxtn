@@ -296,6 +296,10 @@
         <translation>설정</translation>
     </message>
     <message>
+        <source>右クリックのメニューを出す</source>
+        <translation>오른쪽 클릭 메뉴 표시</translation>
+    </message>
+    <message>
         <source>新しいプレイリスト</source>
         <translation>새 재생목록</translation>
     </message>
@@ -2300,6 +2304,10 @@
         <source>新しいタブで開く</source>
         <translation>새 탭에서 열기</translation>
     </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>들어 있는 폴더 열기</translation>
+    </message>
 </context>
 <context>
     <name>ImageView</name>
@@ -3436,6 +3444,26 @@
         <source>曲をつなぐ</source>
         <translation>곡 이어 붙이기</translation>
     </message>
+    <message>
+        <source>ここから鳴らす</source>
+        <translation>여기부터 재생</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>새 탭에서 열기</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>들어 있는 폴더 열기</translation>
+    </message>
+    <message>
+        <source>見つからない曲を探す</source>
+        <translation>없어진 곡 찾기</translation>
+    </message>
+    <message>
+        <source>選んだ %1 曲を外す</source>
+        <translation>선택한 곡 %1개 빼기</translation>
+    </message>
 </context>
 <context>
     <name>Preferences</name>
@@ -4423,6 +4451,18 @@
         <translation>이름 바꾸기나 삭제</translation>
     </message>
     <message>
+        <source>ここから鳴らす</source>
+        <translation>여기부터 재생</translation>
+    </message>
+    <message>
+        <source>新しいタブで開く</source>
+        <translation>새 탭에서 열기</translation>
+    </message>
+    <message>
+        <source>入っているフォルダを開く</source>
+        <translation>들어 있는 폴더 열기</translation>
+    </message>
+    <message>
         <source>名前を変える</source>
         <translation>이름 바꾸기</translation>
     </message>
@@ -4437,6 +4477,85 @@
     <message>
         <source>フォルダを足す</source>
         <translation>폴더 추가</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenMenu</name>
+    <message>
+        <source>速さとコマ送り</source>
+        <translation>속도와 프레임 이동</translation>
+    </message>
+    <message>
+        <source>繰り返し</source>
+        <translation>반복</translation>
+    </message>
+    <message>
+        <source>区切り</source>
+        <translation>챕터</translation>
+    </message>
+    <message>
+        <source>字幕と音声</source>
+        <translation>자막과 음성</translation>
+    </message>
+    <message>
+        <source>見え方</source>
+        <translation>보기</translation>
+    </message>
+    <message>
+        <source>高画質化</source>
+        <translation>화질 개선</translation>
+    </message>
+    <message>
+        <source>輪郭を整える</source>
+        <translation>윤곽 선명하게</translation>
+    </message>
+    <message>
+        <source>AI で細かく描き直す</source>
+        <translation>AI로 더 세밀하게 다시 그리기</translation>
+    </message>
+    <message>
+        <source>全画面</source>
+        <translation>전체 화면</translation>
+    </message>
+    <message>
+        <source>一覧</source>
+        <translation>목록</translation>
+    </message>
+    <message>
+        <source>タブに戻す</source>
+        <translation>탭으로 되돌리기</translation>
+    </message>
+    <message>
+        <source>別の窓にする</source>
+        <translation>별도 창으로</translation>
+    </message>
+    <message>
+        <source>スライドショー</source>
+        <translation>슬라이드쇼</translation>
+    </message>
+    <message>
+        <source>並べ方</source>
+        <translation>페이지 배치</translation>
+    </message>
+    <message>
+        <source>向き</source>
+        <translation>회전</translation>
+    </message>
+    <message>
+        <source>シャッフル</source>
+        <translation>셔플</translation>
+    </message>
+    <message>
+        <source>エフェクト</source>
+        <translation>효과</translation>
+    </message>
+    <message>
+        <source>エフェクトを流す</source>
+        <translation>효과 표시</translation>
+    </message>
+    <message>
+        <source>ランダムに替える</source>
+        <translation>무작위로 바꾸기</translation>
     </message>
 </context>
 <context>
