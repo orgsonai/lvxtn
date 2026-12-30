@@ -1,6 +1,14 @@
 #include "WindowPlace.h"
 
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QEvent>
+#include <QTemporaryFile>
+#include <QDir>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSettings>
@@ -95,6 +103,10 @@ void WindowPlace::show(QWindow *window)
     if (!m_carried && saved.value(kFull).toBool()) // やめた時に戻る姿も覚えるので、画面側の関数を通す
         QMetaObject::invokeMethod(window, "setFullscreen", Q_ARG(bool, true));
     window->installEventFilter(this);
+    if (window->isExposed() && !m_moved) {
+        m_moved = true;
+        QTimer::singleShot(250, this, &WindowPlace::toThisDesktop);
+    }
     const auto later = [this] { m_later.start(); };
     connect(window, &QWindow::widthChanged, this, later);
     connect(window, &QWindow::heightChanged, this, later);
@@ -111,6 +123,11 @@ void WindowPlace::show(QWindow *window)
 
 bool WindowPlace::eventFilter(QObject *object, QEvent *event)
 {
+    if (event->type() == QEvent::Expose && !m_moved && m_window->isExposed()) {
+        m_moved = true;
+        // 画面の側が前の場所へ置き終えてから移す
+        QTimer::singleShot(250, this, &WindowPlace::toThisDesktop);
+    }
     if (event->type() == QEvent::Close && !m_closing) {
         write();
         if (leaveFirst()) {
@@ -158,4 +175,58 @@ void WindowPlace::write()
         if (const QString id = qGuiApp->sessionId(); !id.isEmpty())
             saved.setValue(kSession, id);
     }
+}
+
+// 画面の側（xdg-session-management）は、前に閉じた時の仮想デスクトップへ窓を戻す。
+// 場所と大きさは戻してよいが、デスクトップは今見ている所にしたい（12-31 ユーザー指定）。
+// アプリから決める仕組みは Wayland に無いので、KWin に小さなスクリプトを渡して移してもらう。
+// KWin が無い・断られた時は、何もしない
+void WindowPlace::toThisDesktop()
+{
+    if (!m_first || !wayland() || qGuiApp->sessionId().isEmpty())
+        return; // 戻してもらっていなければ、もともと今のデスクトップに出る
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected() || !bus.interface() || !bus.interface()->isServiceRegistered(QStringLiteral("org.kde.KWin")))
+        return;
+    auto *script = new QTemporaryFile(QDir::tempPath() + QStringLiteral("/lvxtn-desktop-XXXXXX.js"), this);
+    if (!script->open()) {
+        delete script;
+        return;
+    }
+    script->write(QStringLiteral(
+        "const pid = %1;\n"
+        "for (const w of workspace.windowList()) {\n"
+        "    if (w.pid !== pid || !w.normalWindow || w.onAllDesktops\n"
+        "        || Array.from(w.desktops).includes(workspace.currentDesktop))\n"
+        "        continue;\n"
+        "    w.desktops = [workspace.currentDesktop];\n"
+        "    workspace.activeWindow = w;\n"
+        "}\n").arg(QCoreApplication::applicationPid()).toUtf8());
+    script->flush();
+    const QString plugin = QStringLiteral("lvxtn-desktop-%1").arg(QCoreApplication::applicationPid());
+    const QString kwin = QStringLiteral("org.kde.KWin");
+    const QString scripting = QStringLiteral("org.kde.kwin.Scripting");
+    QDBusMessage load = QDBusMessage::createMethodCall(kwin, QStringLiteral("/Scripting"), scripting, QStringLiteral("loadScript"));
+    load << script->fileName() << plugin;
+    auto *watch = new QDBusPendingCallWatcher(bus.asyncCall(load), this);
+    connect(watch, &QDBusPendingCallWatcher::finished, this, [=](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<int> reply = *call;
+        const auto unload = [=] {
+            bus.asyncCall(QDBusMessage::createMethodCall(kwin, QStringLiteral("/Scripting"), scripting, QStringLiteral("unloadScript")) << plugin);
+            script->deleteLater();
+        };
+        if (reply.isError() || reply.value() < 0) {
+            unload();
+            return;
+        }
+        // KWin 6 では /Scripting/Script<番号>
+        const QString path = QStringLiteral("/Scripting/Script%1").arg(reply.value());
+        auto *ran = new QDBusPendingCallWatcher(
+            bus.asyncCall(QDBusMessage::createMethodCall(kwin, path, QStringLiteral("org.kde.kwin.Script"), QStringLiteral("run"))), this);
+        connect(ran, &QDBusPendingCallWatcher::finished, this, [=](QDBusPendingCallWatcher *done) {
+            done->deleteLater();
+            QTimer::singleShot(1000, this, unload); // 走り終えるのを待ってから外す
+        });
+    });
 }
