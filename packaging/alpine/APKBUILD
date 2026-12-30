@@ -1,7 +1,7 @@
 # Maintainer: Zero to Ship <270548806+orgsonai@users.noreply.github.com>
 # 公開した版を、GitHub のソースから組み立てる。要る版（Qt 6.8 以上・mpv 0.42 以上）は edge にしか無い
 pkgname=lvxtn
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=0
 pkgdesc="Open videos, music and pictures in one window"
 url="https://github.com/orgsonai/lvxtn"
