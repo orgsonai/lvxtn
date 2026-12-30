@@ -1,6 +1,6 @@
 pkgbase = lvxtn
 	pkgdesc = Open videos, music and pictures in one window
-	pkgver = 0.1.1
+	pkgver = 0.2.0
 	pkgrel = 1
 	url = https://github.com/orgsonai/lvxtn
 	arch = x86_64
@@ -36,7 +36,7 @@ pkgbase = lvxtn
 	optdepends = soundfont-fluid: instrument sounds for MIDI
 	optdepends = noto-fonts-cjk: Japanese and other CJK fonts
 	options = !debug
-	source = lvxtn-0.1.1.tar.gz::https://github.com/orgsonai/lvxtn/archive/v0.1.1/lvxtn-0.1.1.tar.gz
-	sha256sums = b41c3491553416f77eab28fa6645259c17c8fc7b2aef24765f8182d0f399ebca
+	source = lvxtn-0.2.0.tar.gz::https://github.com/orgsonai/lvxtn/archive/v0.2.0/lvxtn-0.2.0.tar.gz
+	sha256sums = 4638a165061345e41528923420733474d4b56c1fa789df24982ee637c9b6d8da
 
 pkgname = lvxtn

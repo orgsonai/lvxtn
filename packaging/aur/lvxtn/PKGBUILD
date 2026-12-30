@@ -1,7 +1,7 @@
 # Maintainer: Zero to Ship
 # 公開した版を、GitHub のソースから組み立てる（AUR にもこのまま出せる）
 pkgname=lvxtn
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Open videos, music and pictures in one window'
 arch=(x86_64 aarch64)
@@ -19,7 +19,7 @@ optdepends=('kimageformats: AVIF, HEIC, JPEG XL, RAW, PSD and more pictures'
             'noto-fonts-cjk: Japanese and other CJK fonts')
 options=(!debug)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('b41c3491553416f77eab28fa6645259c17c8fc7b2aef24765f8182d0f399ebca')
+sha256sums=('4638a165061345e41528923420733474d4b56c1fa789df24982ee637c9b6d8da')
 
 build() {
     cmake -S "$pkgname-$pkgver" -B build -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr
